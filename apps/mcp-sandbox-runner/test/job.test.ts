@@ -217,12 +217,13 @@ describe("changed files", () => {
     expect(r.error).toBeUndefined();
   });
 
-  it("returns no files, and says why, over 2 MiB or for a patched path that is a symlink", () => {
-    const big = workspace((repo) => writeFileSync(join(repo, "svc-auth/pnpm-lock.yaml"), "x".repeat(MAX_FILES_BYTES)));
+  it("returns no files, and says why, over 1 MiB as JSON, for a symlink, a symlinked folder or a deletion", () => {
+    // Under the cap in raw bytes, over it once JSON escapes the quotes.
+    const big = workspace((repo) => writeFileSync(join(repo, "svc-auth/pnpm-lock.yaml"), '"'.repeat(MAX_FILES_BYTES / 2 + 10)));
     collect(big);
     const r = parseResult(emit(big));
     expect(r.files).toEqual([]);
-    expect(r.error).toMatch(/larger than 2097152 bytes/);
+    expect(r.error).toMatch(/larger than 1048576 bytes as JSON/);
     expect(() => readFileSync(join(big.meta, "files.b64"))).toThrow();
 
     const link = workspace((repo) => {
@@ -232,6 +233,21 @@ describe("changed files", () => {
     });
     collect(link);
     expect(parseResult(emit(link))).toMatchObject({ files: [], error: expect.stringContaining("not a regular file") });
+
+    const outside = mkdtempSync(join(tmpdir(), "sbx-outside-"));
+    writeFileSync(join(outside, "a.ts"), "secret\n");
+    const folder = workspace((repo) => {
+      execFileSync("rm", ["-r", join(repo, "svc-auth/src")]);
+      symlinkSync(outside, join(repo, "svc-auth/src"));
+    });
+    collect(folder);
+    expect(parseResult(emit(folder))).toMatchObject({ files: [], error: expect.stringContaining("not a regular file inside the repository") });
+
+    const deletion = workspace((repo) => {
+      writeFileSync(join(repo, "../meta/patch.diff"), "--- a/svc-auth/src/a.ts\n+++ /dev/null\n@@ -1 +0,0 @@\n-b\n");
+    });
+    collect(deletion);
+    expect(parseResult(emit(deletion))).toMatchObject({ files: [], error: expect.stringContaining("deletes a file") });
   });
 });
 

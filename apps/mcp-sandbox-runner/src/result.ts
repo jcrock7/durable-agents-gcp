@@ -15,7 +15,7 @@ export interface TestRun {
   /**
    * The repo-relative files as they stood after the install and the patch, before the tests ran:
    * `<service>/package.json`, `<service>/pnpm-lock.yaml` and every file the patch touched. At most
-   * 2 MiB in all; over that, empty and `error` says so. These are what a pull request pushes.
+   * 1 MiB as JSON; over that, empty and `error` says so. These are what a pull request pushes.
    */
   files: Array<{ path: string; content: string }>;
   /** The last 20,000 characters of the prepare and test output. */
@@ -50,20 +50,24 @@ interface Marker {
 
 const SAFE_FILE_PATH = /^[A-Za-z0-9._@+-]+(\/[A-Za-z0-9._@+-]+)*$/;
 
-/** The base64 JSON files blob; anything malformed, unsafe or over the cap gives an error and no files. */
+/**
+ * The base64 JSON files blob. Anything malformed or unsafe, over MAX_FILES_BYTES as JSON, or holding
+ * a credential in a URL (redaction would change what gets pushed) gives an error and no files.
+ */
 function readFiles(raw: unknown): { files: TestRun["files"]; error?: string } {
   if (typeof raw !== "string" || raw === "") return { files: [] };
   try {
-    const parsed: unknown = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
+    const json = Buffer.from(raw, "base64").toString("utf8");
+    if (Buffer.byteLength(json, "utf8") > MAX_FILES_BYTES) return { files: [], error: `the changed files are larger than ${MAX_FILES_BYTES} bytes as JSON; none are returned` };
+    const parsed: unknown = JSON.parse(json);
     if (!Array.isArray(parsed)) throw new Error("not a list");
-    let total = 0;
     const files: TestRun["files"] = [];
     for (const f of parsed as Array<Record<string, unknown>>) {
       if (typeof f?.path !== "string" || typeof f.content !== "string" || !SAFE_FILE_PATH.test(f.path) || f.path.split("/").some((s) => s === "." || s === "..")) throw new Error("a malformed entry");
-      total += Buffer.byteLength(f.content, "utf8");
-      if (total > MAX_FILES_BYTES) return { files: [], error: `the changed files are larger than ${MAX_FILES_BYTES} bytes; none are returned` };
-      files.push({ path: f.path, content: redactCredentials(f.content) });
+      if (redactCredentials(f.content) !== f.content) return { files: [], error: `${f.path} holds a URL with a credential; no files are returned` };
+      files.push({ path: f.path, content: f.content });
     }
+    if (Buffer.byteLength(JSON.stringify(files), "utf8") > MAX_FILES_BYTES) return { files: [], error: `the changed files are larger than ${MAX_FILES_BYTES} bytes as JSON; none are returned` };
     return { files };
   } catch (error) {
     return { files: [], error: `the changed files could not be read: ${error instanceof Error ? error.message : String(error)}` };

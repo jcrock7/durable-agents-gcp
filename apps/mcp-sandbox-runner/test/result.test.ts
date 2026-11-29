@@ -62,25 +62,44 @@ describe("parseResult", () => {
     });
   });
 
-  it("returns the files prepare recorded, redacted, and none when they are malformed or over 2 MiB", () => {
+  it("returns the files prepare recorded, and none when they are malformed, hold a credential or are over 1 MiB as JSON", () => {
     const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64");
     const files = [
       { path: "svc-auth/package.json", content: '{"dependencies":{"jsonwebtoken":"9.0.0"}}\n' },
-      { path: "svc-auth/pnpm-lock.yaml", content: "tarball: https://user:secret@registry.example/x.tgz\n" },
+      { path: "svc-auth/pnpm-lock.yaml", content: "lockfileVersion: '9.0'\n" },
     ];
     const r = parseResult(logWith({ files: b64(files) }));
-    expect(r.files[0]).toEqual(files[0]);
-    expect(r.files[1]!.content).toBe("tarball: https://user:***@registry.example/x.tgz\n");
+    expect(r.files).toEqual(files);
     expect(r.error).toBeUndefined();
     expect(parseResult(logWith({})).files).toEqual([]);
 
-    for (const bad of [b64([{ path: "../etc/passwd", content: "x" }]), b64({ path: "a" }), "!!not base64 json!!", b64([{ path: "svc-auth/big.js", content: "x".repeat(MAX_FILES_BYTES + 1) }])]) {
+    // Raw bytes under the cap, but JSON escaping (a quote becomes two characters) takes it over.
+    const quotes = '"'.repeat(MAX_FILES_BYTES / 2 + 10);
+    expect(Buffer.byteLength(quotes)).toBeLessThan(MAX_FILES_BYTES);
+    for (const bad of [
+      b64([{ path: "../etc/passwd", content: "x" }]),
+      b64({ path: "a" }),
+      "!!not base64 json!!",
+      b64([{ path: "svc-auth/big.js", content: "x".repeat(MAX_FILES_BYTES + 1) }]),
+      b64([{ path: "svc-auth/quotes.js", content: quotes }]),
+      b64([{ path: "svc-auth/pnpm-lock.yaml", content: "tarball: https://user:secret@registry.example/x.tgz\n" }]),
+    ]) {
       const r2 = parseResult(logWith({ files: bad }));
       expect(r2.files).toEqual([]);
-      expect(r2.error).toMatch(/changed files/);
+      expect(r2.error).toMatch(/changed files|credential/);
     }
-    const capped = parseResult(logWith({ phase: "done", files: "", filesError: "the changed files are larger than 2097152 bytes; none are returned" }));
+    const capped = parseResult(logWith({ phase: "done", files: "", filesError: "the changed files are larger than 1048576 bytes as JSON; none are returned" }));
     expect(capped).toMatchObject({ passed: true, files: [], error: expect.stringContaining("larger than") });
+  });
+
+  it("keeps a TestRun with files under Temporal's 2 MB payload limit", () => {
+    const content = '"\\'.repeat(MAX_FILES_BYTES / 4);
+    let n = 0;
+    const files: Array<{ path: string; content: string }> = [];
+    while (Buffer.byteLength(JSON.stringify([...files, { path: `svc-auth/src/f${n}.ts`, content }])) <= MAX_FILES_BYTES) files.push({ path: `svc-auth/src/f${n++}.ts`, content });
+    const r = parseResult(logWith({ files: Buffer.from(JSON.stringify(files)).toString("base64"), lockfileDiff: "x".repeat(100_000), report: "" }, "y".repeat(50_000)));
+    expect(r.files.length).toBe(files.length);
+    expect(Buffer.byteLength(JSON.stringify(r))).toBeLessThan(2 * 1000 * 1000);
   });
 
   it("keeps the lockfile diff and the step that stopped", () => {

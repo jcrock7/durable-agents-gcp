@@ -48,14 +48,29 @@ export function createSandboxServer(deps: SandboxServerDeps): McpServer {
     "run_tests",
     {
       description:
-        "Install and test one service of a public GitHub repository at an exact commit, in a locked-down Kubernetes Job: fetch the archive, install with scripts disabled (pnpm add <package>@<version> for an upgrade, else the frozen lockfile), apply the patch, then run the tests with no network. Returns passed, the phase that stopped (fetch, install, test or done), the exit code, a test summary, the package.json and lockfile diff, the files as they stood after install and patch (package.json, pnpm-lock.yaml and the patched files; at most 2 MiB, else none and an error), the last 20,000 characters of output and the duration. A retry with the same caseId and attempt picks up the same Job.",
+        "Install and test one service of a public GitHub repository at an exact commit, in a locked-down Kubernetes Job: fetch the archive, install with scripts disabled (pnpm add <package>@<version> for an upgrade, else the frozen lockfile), apply the patch, then run the tests with no network. Returns passed, the phase that stopped (fetch, install, test or done), the exit code, a test summary, the package.json and lockfile diff, the files as they stood after install and patch (package.json, pnpm-lock.yaml and the patched files; at most 1 MiB as JSON, else none and an error), the last 20,000 characters of output and the duration. A retry with the same caseId and attempt picks up the same Job.",
       inputSchema: RunInputSchema.shape,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     async (args, extra) =>
       guarded(async () => {
         const signals = [extra.signal, deps.signal, deps.runner.signal].filter((s): s is AbortSignal => s !== undefined);
-        return json(await runTests(deps.k8s, args, { ...deps.runner, ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}) }));
+        // With a progress token, report progress while the Job runs, so the client's timeout restarts.
+        const token = extra._meta?.progressToken;
+        const onProgress =
+          token === undefined
+            ? undefined
+            : (elapsedMs: number) =>
+                void extra
+                  .sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: Math.round(elapsedMs / 1_000), message: `sandbox run in progress, ${Math.round(elapsedMs / 1_000)}s` } })
+                  .catch(() => undefined);
+        return json(
+          await runTests(deps.k8s, args, {
+            ...deps.runner,
+            ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}),
+            ...(onProgress ? { onProgress } : {}),
+          }),
+        );
       }),
   );
 

@@ -137,15 +137,19 @@ export const REPO_CONFIG_FILES = [".npmrc", ".pnpmfile.cjs", ".pnpmfile.mjs", "p
 /** An empty, read-only file in the sandbox image, used as pnpm's user and global config. */
 export const EMPTY_NPMRC = "/etc/sandbox/npmrc";
 
-/** Most bytes of file content a run hands back (TestRun.files). */
-export const MAX_FILES_BYTES = 2 * 1024 * 1024;
+/**
+ * Most bytes of the files a run hands back (TestRun.files), measured on their JSON serialization,
+ * so a TestRun with files stays well under Temporal's 2 MB payload limit.
+ */
+export const MAX_FILES_BYTES = 1024 * 1024;
 
 /**
  * Node program run by prepare after the install and the patch: the service's package.json and
  * pnpm-lock.yaml and every file the patch wrote (its "+++ b/" paths), as they stand in the
  * workspace, base64 JSON in /meta/files.b64. /meta is read-only to the test container, so the
- * tests cannot change what is handed back. Over MAX_FILES_BYTES, or a path that is not a regular
- * file inside the repo, it writes /meta/files.error instead. Arguments: repo dir, meta dir.
+ * tests cannot change what is handed back. Over MAX_FILES_BYTES (as JSON), a path that is not a
+ * regular file whose real path is inside the repo, or a patch that deletes a file, it writes
+ * /meta/files.error instead. Arguments: repo dir, meta dir.
  */
 const COLLECT_FILES = `
 const fs = require("node:fs"); const path = require("node:path");
@@ -154,15 +158,19 @@ const svc = process.env.SBX_SERVICE; const max = ${MAX_FILES_BYTES};
 const paths = [svc + "/package.json", svc + "/pnpm-lock.yaml"];
 let diff = ""; try { diff = fs.readFileSync(path.join(meta, "patch.diff"), "utf8"); } catch {}
 for (const line of diff.split("\\n")) { const m = /^\\+\\+\\+ b\\/([^\\t\\r\\n]+)/.exec(line); if (m && !paths.includes(m[1].trim())) paths.push(m[1].trim()); }
-const files = []; let total = 0; let error = "";
-for (const p of paths) {
-  const full = path.resolve(repo, p);
-  if (!full.startsWith(path.resolve(repo) + path.sep)) { error = "a patched path is outside the repository: " + p; break; }
+const files = []; let total = 2; let error = "";
+if (diff.split("\\n").some((l) => /^\\+\\+\\+ \\/dev\\/null/.test(l))) error = "the patch deletes a file, which a pull request push cannot do";
+const root = fs.realpathSync(repo);
+for (const p of error ? [] : paths) {
+  const full = path.resolve(root, p);
   let st; try { st = fs.lstatSync(full); } catch { continue; }
-  if (!st.isFile()) { error = p + " is not a regular file"; break; }
-  total += st.size;
-  if (total > max) { error = "the changed files are larger than " + max + " bytes; none are returned"; break; }
-  files.push({ path: p, content: fs.readFileSync(full, "utf8") });
+  let real = ""; try { real = fs.realpathSync(full); } catch {}
+  if (!st.isFile() || real !== full || !real.startsWith(root + path.sep)) { error = p + " is not a regular file inside the repository"; break; }
+  if (st.size > max) { error = "the changed files are larger than " + max + " bytes as JSON; none are returned"; break; }
+  const entry = { path: p, content: fs.readFileSync(full, "utf8") };
+  total += Buffer.byteLength(JSON.stringify(entry)) + 1;
+  if (total > max) { error = "the changed files are larger than " + max + " bytes as JSON; none are returned"; break; }
+  files.push(entry);
 }
 if (error) fs.writeFileSync(path.join(meta, "files.error"), error);
 else fs.writeFileSync(path.join(meta, "files.b64"), Buffer.from(JSON.stringify(files)).toString("base64"));
@@ -219,7 +227,7 @@ const meta = process.argv[1] || "/meta"; const work = process.argv[2] || "/work"
 const read = (p, max) => { try { const s = fs.readFileSync(p, "utf8"); return s.length > max ? s.slice(-max) : s; } catch { return ""; } };
 const whole = (p, max) => { try { const s = fs.readFileSync(p, "utf8"); return s.length > max ? "" : s; } catch { return ""; } };
 const code = Number.parseInt(process.env.SBX_RESULT_EXIT ?? "", 10);
-const out = { phase: process.env.SBX_RESULT_PHASE, exitCode: Number.isFinite(code) ? code : null, lockfileDiff: read(meta + "/lockfile.diff", 100000), report: read(work + "/report.tap", 200000), files: whole(meta + "/files.b64", ${MAX_FILES_BYTES * 4}) };
+const out = { phase: process.env.SBX_RESULT_PHASE, exitCode: Number.isFinite(code) ? code : null, lockfileDiff: read(meta + "/lockfile.diff", 100000), report: read(work + "/report.tap", 200000), files: whole(meta + "/files.b64", ${MAX_FILES_BYTES * 2}) };
 const filesError = read(meta + "/files.error", 2000); if (filesError) out.filesError = filesError;
 const error = process.env.SBX_RESULT_ERROR; if (error) out.error = error;
 process.stdout.write("\\n${MARKER} " + JSON.stringify(out) + "\\n");

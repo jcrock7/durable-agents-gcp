@@ -52,6 +52,12 @@ describe("checkDiffPolicy", () => {
     expect(checkDiffPolicy(d, "svc-auth", 40)).toMatchObject({ ok: false, violations: [expect.stringContaining("touches a test file")] });
   });
 
+  it("refuses a patch that deletes a file, plain or git style", () => {
+    const plain = ["--- a/svc-auth/src/old.ts", "+++ /dev/null", "@@ -1,1 +0,0 @@", "-export const x = 1;", ""].join("\n");
+    const git = ["diff --git a/svc-auth/src/old.ts b/svc-auth/src/old.ts", "deleted file mode 100644", "--- a/svc-auth/src/old.ts", "+++ /dev/null", "@@ -1,1 +0,0 @@", "-export const x = 1;", ""].join("\n");
+    for (const d of [plain, git]) expect(checkDiffPolicy(d, "svc-auth", 40)).toMatchObject({ ok: false, violations: [expect.stringContaining("svc-auth/src/old.ts: the patch deletes the file")] });
+  });
+
   it("refuses more than maxLines changed lines", () => {
     expect(checkDiffPolicy(diff("svc-auth/src/token.ts", 40), "svc-auth", 40).ok).toBe(true);
     expect(checkDiffPolicy(diff("svc-auth/src/token.ts", 41), "svc-auth", 40)).toMatchObject({ ok: false, violations: [expect.stringContaining("41 lines")] });

@@ -31,6 +31,13 @@ export interface RunnerOptions extends JobSettings {
   pollMs?: number;
   /** Stops waiting (the Job is left running for a retry to attach to). */
   signal?: AbortSignal;
+  /**
+   * Called every `progressMs` while the run is in flight, so the server can send MCP progress
+   * notifications: they keep the client's request alive (its timeout restarts on progress).
+   */
+  onProgress?: (elapsedMs: number) => void;
+  /** Default 30 s. */
+  progressMs?: number;
   log?: (msg: string, fields?: Record<string, unknown>) => void;
 }
 
@@ -128,6 +135,24 @@ async function readLogs(k8s: SandboxK8s, namespace: string, pod: V1Pod | undefin
 
 /** Validates the input, runs the Job and returns its TestRun. Throws for invalid input, cancellation, or when the Job cannot be created. */
 export async function runTests(k8s: SandboxK8s, raw: RunInput, opts: RunnerOptions): Promise<TestRun> {
+  const { onProgress } = opts;
+  if (!onProgress) return runJob(k8s, raw, opts);
+  const start = Date.now();
+  const timer = setInterval(() => {
+    try {
+      onProgress(Date.now() - start);
+    } catch {
+      // a progress report that fails must not stop the run
+    }
+  }, opts.progressMs ?? 30_000);
+  try {
+    return await runJob(k8s, raw, opts);
+  } finally {
+    clearInterval(timer);
+  }
+}
+
+async function runJob(k8s: SandboxK8s, raw: RunInput, opts: RunnerOptions): Promise<TestRun> {
   const input = parseRunInput(raw);
   if (input.patch !== undefined) {
     const policy = checkDiffPolicy(input.patch, input.service, PATCH_LINE_CEILING);

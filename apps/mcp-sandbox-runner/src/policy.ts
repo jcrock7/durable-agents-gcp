@@ -161,6 +161,10 @@ export function checkDiffPolicy(diff: string, service: string, maxLines: number,
     if (v) violations.push(v);
   }
 
+  // A deletion cannot be pushed (push_files writes files, it never removes one), so the pull request
+  // would differ from what was tested.
+  for (const f of files) if (f.newPath === null) violations.push(`${f.oldPath}: the patch deletes the file; a patch may only change or add files`);
+
   const lines = files.reduce((n, f) => n + f.added.length + f.removed, 0);
   if (lines > maxLines) violations.push(`the patch changes ${lines} lines, more than the limit of ${maxLines}`);
 

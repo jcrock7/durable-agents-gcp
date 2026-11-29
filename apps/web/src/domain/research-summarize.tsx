@@ -1,10 +1,10 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { DOCS } from "../docs.js";
 import { caseHash } from "../routes.js";
-import { caseTag, costText, dateTime, plain, postJson, titleCase, until, usd, type AnyState } from "../api.js";
+import { caseTag, costText, plain, postJson, titleCase, usd, type AnyState } from "../api.js";
 import { clock, StepStrip, stepTime, type Step } from "../StepStrip.js";
-import { Fact, ReviewBar, type ActionProps, type CaseProps } from "../CaseParts.js";
-import { Mark, MarkLegend, SheetColumns, SheetHead } from "../sheet.js";
+import { Fact, KvRow, preparedLine, ReviewBar, RuleLine, type ActionProps, type CaseProps } from "../CaseParts.js";
+import { MarkLegend, SheetColumns, SheetHead } from "../sheet.js";
 import { vocab } from "../vocab.js";
 
 // The Research Analyst's case sheet: its domain layer (research words and layout), built from shared parts.
@@ -64,13 +64,10 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
             <h3>Key Points</h3>
             <ul className="rules">
               {(s.draft.keyPoints as string[]).map((p, i) => (
-                <li key={i} className={cov && (cov.pointSources[i]?.length ?? 0) === 0 ? "crit" : "note"}>
-                  <span className="sr">{cov && (cov.pointSources[i]?.length ?? 0) === 0 ? "Uncited point:" : "Point:"}</span>
-                  <div>
-                    {p}
-                    {cov && <span className="rule-text">{(cov.pointSources[i]?.length ?? 0) === 0 ? "Cites no source" : `Cites ${cov.pointSources[i]!.map((n) => `[${n}]`).join(" ")}`}</span>}
-                  </div>
-                </li>
+                <RuleLine key={i} tone={cov && (cov.pointSources[i]?.length ?? 0) === 0 ? "crit" : "note"} label={cov && (cov.pointSources[i]?.length ?? 0) === 0 ? "Uncited point:" : "Point:"}>
+                  {p}
+                  {cov && <span className="rule-text">{(cov.pointSources[i]?.length ?? 0) === 0 ? "Cites no source" : `Cites ${cov.pointSources[i]!.map((n) => `[${n}]`).join(" ")}`}</span>}
+                </RuleLine>
               ))}
             </ul>
           </>
@@ -100,31 +97,11 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
       <section className="sec" aria-labelledby="cov-h">
         <h2 id="cov-h">{v.figures}</h2>
         <dl className="kv">
-          <dt>Sources gathered</dt>
-          <dd>
-            {cov.sources}
-            <Mark k="totalled" />
-          </dd>
-          <dt>Cited in the brief</dt>
-          <dd>
-            {cov.cited.length}
-            <Mark k="rule" />
-          </dd>
-          <dt>Not cited</dt>
-          <dd>
-            {cov.uncited.length}
-            <Mark k="rule" />
-          </dd>
-          <dt>Marked unrelated</dt>
-          <dd>
-            {cov.unrelated.length}
-            <Mark k="recorded" />
-          </dd>
-          <dt>Key points</dt>
-          <dd>
-            {cov.points}
-            <Mark k="recorded" />
-          </dd>
+          <KvRow k="Sources gathered" v={cov.sources} mark="totalled" />
+          <KvRow k="Cited in the brief" v={cov.cited.length} mark="rule" />
+          <KvRow k="Not cited" v={cov.uncited.length} mark="rule" />
+          <KvRow k="Marked unrelated" v={cov.unrelated.length} mark="recorded" />
+          <KvRow k="Key points" v={cov.points} mark="recorded" />
         </dl>
       </section>
     ),
@@ -132,30 +109,13 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
       <section className="sec" aria-labelledby="rrun-h">
         <h2 id="rrun-h">This Run</h2>
         <dl className="kv">
-          <dt>Question</dt>
-          <dd>{question ?? "Not recorded"}</dd>
-          <dt>Searches</dt>
-          <dd>{(s.queries ?? []).length ? (s.queries as string[]).map((q) => `“${q}”`).join(", ") : "–"}</dd>
-          <dt>Model cost</dt>
-          <dd>
-            {costText(summary)}
-            <Mark k={summary.costRecorded === false ? "absent" : "totalled"} />
-          </dd>
+          <KvRow k="Question" v={question ?? "Not recorded"} />
+          <KvRow k="Searches" v={(s.queries ?? []).length ? (s.queries as string[]).map((q) => `“${q}”`).join(", ") : "–"} />
+          <KvRow k="Model cost" v={costText(summary)} mark={summary.costRecorded === false ? "absent" : "totalled"} />
           {usage.map((u, i) => (
-            <Fragment key={i}>
-              <dt>{titleCase(u.step)}</dt>
-              <dd>
-                {u.model} · {usd(u.costUsd ?? 0, 4)}
-                <Mark k="recorded" />
-              </dd>
-            </Fragment>
+            <KvRow key={i} k={titleCase(u.step)} v={<>{u.model} · {usd(u.costUsd ?? 0, 4)}</>} mark="recorded" />
           ))}
-          {s.lastFeedback && (
-            <>
-              <dt>Last feedback</dt>
-              <dd>{s.lastFeedback}</dd>
-            </>
-          )}
+          {s.lastFeedback && <KvRow k="Last feedback" v={s.lastFeedback} />}
         </dl>
       </section>
     ),
@@ -166,19 +126,7 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
         <div className="sheet">
           <SheetHead
             title={<span id="case-h">{summary.needsPerson ? `Approve the brief on “${question ?? "an unrecorded question"}”?` : (question ?? summary.title)}</span>}
-            prepared={
-              deadline ? (
-                <span className="deadline">
-                  <b>Decide within {until(deadline.expiresAt)}</b> (by {dateTime(deadline.expiresAt)}). {deadline.onExpiry}
-                </span>
-              ) : !question ? (
-                "This run started before the portal kept the question; the brief is shown as written."
-              ) : !summary.needsPerson && summary.reason ? (
-                `${plain(summary.reason)}.`
-              ) : (
-                "Prepared by the run · decided by a person"
-              )
-            }
+            prepared={preparedLine({ deadline, summary, note: question ? undefined : "This run started before the portal kept the question; the brief is shown as written." })}
             refLine={`${v.case} ${summary.ref || summary.workflowId}`}
             refSub={<span className={`tag ${tagClass}${summary.needsPerson ? " solid" : ""}`}>{summary.needsPerson ? "Needs Decision" : tagText}</span>}
           />

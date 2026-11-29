@@ -277,6 +277,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@agents/mcp-github':
+        specifier: workspace:*
+        version: link:../../../apps/mcp-github
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)

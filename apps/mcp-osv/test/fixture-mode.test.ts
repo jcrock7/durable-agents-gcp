@@ -108,8 +108,17 @@ describe("fixture mode (OSV_FIXTURES_DIR)", () => {
     const ask = (version: string) => f("https://api.osv.dev/v1/query", { method: "POST", body: JSON.stringify({ package: { name: "clean", ecosystem: "npm" }, version }) });
     expect(await (await ask("1.0.0")).json()).toEqual({ vulns: [] });
     await expect(ask("1.0.1")).rejects.toThrow(/no recorded OSV response for clean@1\.0\.1/);
-    // Names that exist on Object.prototype are not recordings.
-    await expect(f("https://api.osv.dev/v1/query", { method: "POST", body: JSON.stringify({ package: { name: "constructor", ecosystem: "npm" }, version: "" }) })).rejects.toThrow(/no recorded OSV response/);
+    await expect(ask("")).rejects.toThrow(/no recorded OSV response for clean@/);
+  });
+
+  it("looks queries up by recording only, whatever the package is called", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "osv-fixtures-"));
+    mkdirSync(join(dir, "osv"));
+    writeFileSync(join(dir, "osv", "queries.json"), JSON.stringify({ "__proto__@1.0.0": [{ id: "GHSA-p" }] }));
+    const f = fixtureFetch(dir, network());
+    const ask = (name: string) => f("https://api.osv.dev/v1/query", { method: "POST", body: JSON.stringify({ package: { name, ecosystem: "npm" }, version: "1.0.0" }) });
+    expect(await (await ask("__proto__")).json()).toEqual({ vulns: [{ id: "GHSA-p" }] });
+    for (const name of ["constructor", "toString", "hasOwnProperty"]) await expect(ask(name)).rejects.toThrow(new RegExp(`no recorded OSV response for ${name}@1\\.0\\.0`));
   });
 
   it("refuses every query when queries.json is missing", async () => {

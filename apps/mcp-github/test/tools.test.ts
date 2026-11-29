@@ -654,6 +654,17 @@ describe("github MCP server", () => {
       }
     });
 
+    it("follows a GET redirect to codeload, refuses one to any other host, and refuses a redirected POST", async () => {
+      const hops: Record<string, string> = { "https://api.github.com/a": "https://codeload.github.com/b", "https://api.github.com/evil": "https://example.com/c" };
+      const f = allowlistedFetch((async (input: string) => {
+        const next = hops[String(input)];
+        return next ? new Response(null, { status: 302, headers: { location: next } }) : new Response("done");
+      }) as unknown as typeof fetch);
+      expect(await (await f("https://api.github.com/a")).text()).toBe("done");
+      await expect(f("https://api.github.com/evil")).rejects.toThrow(/not allowed: https:\/\/example\.com/);
+      await expect(f("https://api.github.com/a", { method: "POST" })).rejects.toThrow(/redirect of a POST request/);
+    });
+
     it("times out an API call and a tarball download, raced even if the fetch ignores its signal", async () => {
       const hang = (() => new Promise<Response>(() => undefined)) as unknown as typeof fetch;
       const f = allowlistedFetch(hang, { timeoutMs: 30, tarballTimeoutMs: 80 });

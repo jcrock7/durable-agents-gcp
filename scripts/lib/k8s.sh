@@ -325,7 +325,7 @@ ensure_github_token() {
   kubectl -n "$NS" create configmap mcp-github-settings --from-literal="GITHUB_REPO=${repo}" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
   # The worker reads the repo (FLEET_GITHUB_REPO) from this ConfigMap at start: restart it if it changed.
-  if [[ -n "$previous" && "$previous" != "$repo" ]]; then
+  if [[ "$previous" != "$repo" ]] && kubectl -n "$NS" get deployment/worker >/dev/null 2>&1; then
     kubectl -n "$NS" rollout restart deployment/worker >/dev/null 2>&1 || true
   fi
   printf '%s' "$token" | kubectl -n "$NS" create secret generic mcp-github-token --from-file=token=/dev/stdin \
@@ -347,6 +347,7 @@ ensure_cve_sweep_schedule() {
   local flags=(--schedule-id cve-fleet-sweep --cron "17 6 * * *" --overlap-policy Skip
     --workflow-id cve-fleet-sweep --type fleetSweep --task-queue cve-remediator --input '{}')
   local t=(kubectl -n "$NS" exec temporal-0 -- temporal)
+  # update replaces the whole definition (so it also resets any pause or edits made in the UI).
   if "${t[@]}" schedule describe --schedule-id cve-fleet-sweep >/dev/null 2>&1; then
     "${t[@]}" schedule update "${flags[@]}" >/dev/null \
       && log "Temporal Schedule cve-fleet-sweep updated (daily 06:17 UTC)" \

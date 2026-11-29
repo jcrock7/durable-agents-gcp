@@ -293,7 +293,7 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
                       </a>
                       <span className="agent-state">
                         {" "}
-                        · {a.needsPerson ? `${a.needsPerson} waiting` : label.toLowerCase()} · evals {a.evals?.rate ?? "not run"}
+                        · {a.needsPerson ? `${a.needsPerson} waiting` : label.toLowerCase()} · evals {a.evals ? `${a.evals.rate}${a.evals.set === "tuned" ? " (tuned set)" : ""}` : "not run"}
                         <Mark k={a.evals?.rate ? "recorded" : "absent"} />
                       </span>
                     </div>

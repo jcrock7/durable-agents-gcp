@@ -1,5 +1,9 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildJob, jobName, parseRunInput } from "../dist/index.js";
+import { buildJob, jobName, MAX_FILES_BYTES, parseResult, parseRunInput } from "../dist/index.js";
 
 const input = parseRunInput({ repo: "acme/cve-fleet", sha: "a".repeat(40), service: "svc-auth", caseId: "cve-svc-auth-jsonwebtoken", attempt: "upgrade-1", upgrade: { package: "jsonwebtoken", version: "9.0.0" } });
 const base = { image: "sandbox:1", limits: { cpu: "1", memory: "2Gi", installTimeoutSec: 300, testTimeoutSec: 600 } };
@@ -165,6 +169,69 @@ describe("buildJob", () => {
     const b = buildJob({ ...parseRunInput({ ...input, sha: "b".repeat(40) }), ...base }).metadata!.annotations!["sandbox.agents/input"];
     expect(a).toMatch(/^[0-9a-f]{64}$/);
     expect(a).not.toBe(b);
+  });
+});
+
+describe("changed files", () => {
+  const patch = "--- a/svc-auth/src/a.ts\n+++ b/svc-auth/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n";
+  const containers = () => {
+    const pod = buildJob({ ...parseRunInput({ ...input, patch }), ...base }).spec!.template.spec!;
+    return { init: pod.initContainers![0]!, test: pod.containers[0]! };
+  };
+  /** A workspace as prepare leaves it: repo/<service> after install and patch, and /meta. */
+  const workspace = (extra: (repo: string) => void = () => {}) => {
+    const dir = mkdtempSync(join(tmpdir(), "sbx-files-"));
+    const repo = join(dir, "repo");
+    const meta = join(dir, "meta");
+    mkdirSync(join(repo, "svc-auth/src"), { recursive: true });
+    mkdirSync(meta);
+    writeFileSync(join(repo, "svc-auth/package.json"), '{"dependencies":{"jsonwebtoken":"9.0.0"}}\n');
+    writeFileSync(join(repo, "svc-auth/pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    writeFileSync(join(repo, "svc-auth/src/a.ts"), "b\n");
+    writeFileSync(join(repo, "svc-auth/README.md"), "untouched\n");
+    writeFileSync(join(meta, "patch.diff"), patch);
+    extra(repo);
+    return { dir, repo, meta };
+  };
+  const collect = (ws: { repo: string; meta: string }) =>
+    execFileSync(process.execPath, ["-e", envOf(containers().init).SBX_COLLECT_FILES!, ws.repo, ws.meta], { env: { SBX_SERVICE: "svc-auth", PATH: process.env.PATH } });
+  const emit = (ws: { dir: string; meta: string }) =>
+    execFileSync(process.execPath, ["-e", envOf(containers().test).SBX_EMIT_RESULT!, ws.meta, ws.dir], { env: { SBX_RESULT_PHASE: "done", SBX_RESULT_EXIT: "0", PATH: process.env.PATH } });
+
+  it("prepare records them into /meta after the patch, before the test container runs", () => {
+    const { init, test } = containers();
+    const script = init.args!.join("\n");
+    expect(script.indexOf('node -e "$SBX_COLLECT_FILES" /work/repo /meta')).toBeGreaterThan(script.indexOf("patch -d /work/repo"));
+    expect(script.indexOf("SBX_COLLECT_FILES")).toBeLessThan(script.indexOf("printf '%s' ok > /meta/step"));
+    expect(envOf(test)).not.toHaveProperty("SBX_COLLECT_FILES");
+    expect(test.volumeMounts).toContainEqual({ name: "meta", mountPath: "/meta", readOnly: true });
+  });
+
+  it("collects package.json, the lockfile and the patched files, and emits them in the marker", () => {
+    const ws = workspace();
+    collect(ws);
+    const out = emit(ws).toString();
+    const r = parseResult(Buffer.from(out));
+    expect(r.files.map((f) => f.path)).toEqual(["svc-auth/package.json", "svc-auth/pnpm-lock.yaml", "svc-auth/src/a.ts"]);
+    expect(r.files[2]!.content).toBe("b\n");
+    expect(r.error).toBeUndefined();
+  });
+
+  it("returns no files, and says why, over 2 MiB or for a patched path that is a symlink", () => {
+    const big = workspace((repo) => writeFileSync(join(repo, "svc-auth/pnpm-lock.yaml"), "x".repeat(MAX_FILES_BYTES)));
+    collect(big);
+    const r = parseResult(emit(big));
+    expect(r.files).toEqual([]);
+    expect(r.error).toMatch(/larger than 2097152 bytes/);
+    expect(() => readFileSync(join(big.meta, "files.b64"))).toThrow();
+
+    const link = workspace((repo) => {
+      writeFileSync(join(repo, "outside.ts"), "secret\n");
+      execFileSync("rm", [join(repo, "svc-auth/src/a.ts")]);
+      symlinkSync(join(repo, "outside.ts"), join(repo, "svc-auth/src/a.ts"));
+    });
+    collect(link);
+    expect(parseResult(emit(link))).toMatchObject({ files: [], error: expect.stringContaining("not a regular file") });
   });
 });
 

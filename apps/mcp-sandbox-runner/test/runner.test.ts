@@ -57,6 +57,12 @@ describe("runTests", () => {
     expect(k8s.deleted).toEqual([jobName(input)]);
   });
 
+  it("hands back the files the run recorded", async () => {
+    const files = [{ path: "svc-auth/package.json", content: "{}\n" }];
+    const k8s = fakeK8s({ podPhase: "Succeeded", testLog: `ok\n${marker({ files: Buffer.from(JSON.stringify(files)).toString("base64") })}` });
+    expect((await runTests(k8s, input, opts)).files).toEqual(files);
+  });
+
   it("runs a Job to completion, reads both logs, and leaves the finished Job to its TTL", async () => {
     const k8s = fakeK8s({ podPhase: "Succeeded", prepareLog: "installed\n", testLog: `ok\n${marker({ lockfileDiff: "d" })}` });
     const r = await runTests(k8s, input, opts);

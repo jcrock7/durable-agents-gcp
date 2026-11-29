@@ -112,6 +112,7 @@ const failure = (start: number, error: string, extra: Partial<TestRun> = {}): Te
   exitCode: null,
   summary: { total: 0, failed: 0, failures: [] },
   lockfileDiff: "",
+  files: [],
   log: "",
   durationMs: Date.now() - start,
   ...extra,

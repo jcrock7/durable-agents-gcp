@@ -1,6 +1,6 @@
 // Parses what a sandbox Job printed into a TestRun. Logs are untrusted and can be huge or binary:
 // they are decoded leniently, only a bounded tail is kept, and parsing never throws.
-import { MARKER } from "./job.js";
+import { MARKER, MAX_FILES_BYTES } from "./job.js";
 
 export type Phase = "fetch" | "install" | "test" | "done";
 
@@ -12,6 +12,12 @@ export interface TestRun {
   summary: { total: number; failed: number; failures: Array<{ name: string; message: string }> };
   /** Unified diff of the service's package.json and pnpm-lock.yaml made by the install. */
   lockfileDiff: string;
+  /**
+   * The repo-relative files as they stood after the install and the patch, before the tests ran:
+   * `<service>/package.json`, `<service>/pnpm-lock.yaml` and every file the patch touched. At most
+   * 2 MiB in all; over that, empty and `error` says so. These are what a pull request pushes.
+   */
+  files: Array<{ path: string; content: string }>;
   /** The last 20,000 characters of the prepare and test output. */
   log: string;
   durationMs: number;
@@ -37,7 +43,31 @@ interface Marker {
   exitCode: number | null;
   lockfileDiff: string;
   report: string;
+  files: TestRun["files"];
+  filesError?: string;
   error?: string;
+}
+
+const SAFE_FILE_PATH = /^[A-Za-z0-9._@+-]+(\/[A-Za-z0-9._@+-]+)*$/;
+
+/** The base64 JSON files blob; anything malformed, unsafe or over the cap gives an error and no files. */
+function readFiles(raw: unknown): { files: TestRun["files"]; error?: string } {
+  if (typeof raw !== "string" || raw === "") return { files: [] };
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
+    if (!Array.isArray(parsed)) throw new Error("not a list");
+    let total = 0;
+    const files: TestRun["files"] = [];
+    for (const f of parsed as Array<Record<string, unknown>>) {
+      if (typeof f?.path !== "string" || typeof f.content !== "string" || !SAFE_FILE_PATH.test(f.path) || f.path.split("/").some((s) => s === "." || s === "..")) throw new Error("a malformed entry");
+      total += Buffer.byteLength(f.content, "utf8");
+      if (total > MAX_FILES_BYTES) return { files: [], error: `the changed files are larger than ${MAX_FILES_BYTES} bytes; none are returned` };
+      files.push({ path: f.path, content: redactCredentials(f.content) });
+    }
+    return { files };
+  } catch (error) {
+    return { files: [], error: `the changed files could not be read: ${error instanceof Error ? error.message : String(error)}` };
+  }
 }
 
 function readMarker(text: string): Marker | null {
@@ -59,6 +89,11 @@ function readMarker(text: string): Marker | null {
       exitCode: r.exitCode as number | null,
       lockfileDiff: typeof r.lockfileDiff === "string" ? r.lockfileDiff.slice(0, MAX_LOCKFILE_DIFF) : "",
       report: typeof r.report === "string" ? r.report : "",
+      ...(() => {
+        const f = readFiles(r.files);
+        const filesError = typeof r.filesError === "string" && r.filesError ? redactCredentials(r.filesError.slice(0, MAX_MESSAGE)) : f.error;
+        return { files: filesError ? [] : f.files, ...(filesError ? { filesError } : {}) };
+      })(),
       ...(typeof r.error === "string" && r.error ? { error: redactCredentials(r.error.slice(0, MAX_MESSAGE)) } : {}),
     };
   } catch {
@@ -163,7 +198,7 @@ export function parseResult(testLog: Buffer, prepareLog?: Buffer): TestRun {
     const clean = redactCredentials(human);
     const log = clean.length > LOG_LIMIT ? clean.slice(-LOG_LIMIT) : clean;
     if (!marker) {
-      return { passed: false, phase: "fetch", exitCode: null, summary: { total: 0, failed: 0, failures: [] }, lockfileDiff: "", log, durationMs: 0, error: "the sandbox printed no result marker" };
+      return { passed: false, phase: "fetch", exitCode: null, summary: { total: 0, failed: 0, failures: [] }, lockfileDiff: "", files: [], log, durationMs: 0, error: "the sandbox printed no result marker" };
     }
     return {
       passed: marker.phase === "done" && marker.exitCode === 0,
@@ -171,11 +206,12 @@ export function parseResult(testLog: Buffer, prepareLog?: Buffer): TestRun {
       exitCode: marker.exitCode,
       summary: parseTap(marker.report),
       lockfileDiff: redactCredentials(marker.lockfileDiff),
+      files: marker.files,
       log,
       durationMs: 0,
-      ...(marker.error ? { error: marker.error } : {}),
+      ...(marker.error || marker.filesError ? { error: [marker.error, marker.filesError].filter(Boolean).join("; ") } : {}),
     };
   } catch (error) {
-    return { passed: false, phase: "fetch", exitCode: null, summary: { total: 0, failed: 0, failures: [] }, lockfileDiff: "", log: "", durationMs: 0, error: `the sandbox output could not be read: ${String(error)}` };
+    return { passed: false, phase: "fetch", exitCode: null, summary: { total: 0, failed: 0, failures: [] }, lockfileDiff: "", files: [], log: "", durationMs: 0, error: `the sandbox output could not be read: ${String(error)}` };
   }
 }

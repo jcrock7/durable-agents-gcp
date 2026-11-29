@@ -137,6 +137,37 @@ export const REPO_CONFIG_FILES = [".npmrc", ".pnpmfile.cjs", ".pnpmfile.mjs", "p
 /** An empty, read-only file in the sandbox image, used as pnpm's user and global config. */
 export const EMPTY_NPMRC = "/etc/sandbox/npmrc";
 
+/** Most bytes of file content a run hands back (TestRun.files). */
+export const MAX_FILES_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Node program run by prepare after the install and the patch: the service's package.json and
+ * pnpm-lock.yaml and every file the patch wrote (its "+++ b/" paths), as they stand in the
+ * workspace, base64 JSON in /meta/files.b64. /meta is read-only to the test container, so the
+ * tests cannot change what is handed back. Over MAX_FILES_BYTES, or a path that is not a regular
+ * file inside the repo, it writes /meta/files.error instead. Arguments: repo dir, meta dir.
+ */
+const COLLECT_FILES = `
+const fs = require("node:fs"); const path = require("node:path");
+const repo = process.argv[1] || "/work/repo"; const meta = process.argv[2] || "/meta";
+const svc = process.env.SBX_SERVICE; const max = ${MAX_FILES_BYTES};
+const paths = [svc + "/package.json", svc + "/pnpm-lock.yaml"];
+let diff = ""; try { diff = fs.readFileSync(path.join(meta, "patch.diff"), "utf8"); } catch {}
+for (const line of diff.split("\\n")) { const m = /^\\+\\+\\+ b\\/([^\\t\\r\\n]+)/.exec(line); if (m && !paths.includes(m[1].trim())) paths.push(m[1].trim()); }
+const files = []; let total = 0; let error = "";
+for (const p of paths) {
+  const full = path.resolve(repo, p);
+  if (!full.startsWith(path.resolve(repo) + path.sep)) { error = "a patched path is outside the repository: " + p; break; }
+  let st; try { st = fs.lstatSync(full); } catch { continue; }
+  if (!st.isFile()) { error = p + " is not a regular file"; break; }
+  total += st.size;
+  if (total > max) { error = "the changed files are larger than " + max + " bytes; none are returned"; break; }
+  files.push({ path: p, content: fs.readFileSync(full, "utf8") });
+}
+if (error) fs.writeFileSync(path.join(meta, "files.error"), error);
+else fs.writeFileSync(path.join(meta, "files.b64"), Buffer.from(JSON.stringify(files)).toString("base64"));
+`;
+
 /** Writes the stopping step and exit code for the test container, then exits 0 so the test container still runs and reports. */
 const PREPARE_SCRIPT = `
 set -u
@@ -176,6 +207,7 @@ if [ -n "\${SBX_PATCH_B64:-}" ]; then
   patch -d /work/repo -p1 --batch --forward --no-backup-if-mismatch -i /meta/patch.diff
   code=$?; [ "$code" -eq 0 ] || stop install "$code" "the patch did not apply"
 fi
+node -e "$SBX_COLLECT_FILES" /work/repo /meta || stop install 1 "collecting the changed files failed"
 printf '%s' ok > /meta/step
 echo "sandbox: prepared"
 `;
@@ -183,9 +215,12 @@ echo "sandbox: prepared"
 /** Node program that prints the marker line. It reads only files and env, never argv from the repo. */
 const EMIT_RESULT = `
 const fs = require("node:fs");
+const meta = process.argv[1] || "/meta"; const work = process.argv[2] || "/work";
 const read = (p, max) => { try { const s = fs.readFileSync(p, "utf8"); return s.length > max ? s.slice(-max) : s; } catch { return ""; } };
+const whole = (p, max) => { try { const s = fs.readFileSync(p, "utf8"); return s.length > max ? "" : s; } catch { return ""; } };
 const code = Number.parseInt(process.env.SBX_RESULT_EXIT ?? "", 10);
-const out = { phase: process.env.SBX_RESULT_PHASE, exitCode: Number.isFinite(code) ? code : null, lockfileDiff: read("/meta/lockfile.diff", 100000), report: read("/work/report.tap", 200000) };
+const out = { phase: process.env.SBX_RESULT_PHASE, exitCode: Number.isFinite(code) ? code : null, lockfileDiff: read(meta + "/lockfile.diff", 100000), report: read(work + "/report.tap", 200000), files: whole(meta + "/files.b64", ${MAX_FILES_BYTES * 4}) };
+const filesError = read(meta + "/files.error", 2000); if (filesError) out.filesError = filesError;
 const error = process.env.SBX_RESULT_ERROR; if (error) out.error = error;
 process.stdout.write("\\n${MARKER} " + JSON.stringify(out) + "\\n");
 `;
@@ -272,6 +307,7 @@ export function buildJob(spec: ValidRunInput & JobSettings): V1Job {
         SBX_PATCH_B64: spec.patch === undefined ? undefined : Buffer.from(spec.patch, "utf8").toString("base64"),
         SBX_FETCH_TIMEOUT: String(fetchTimeout),
         SBX_INSTALL_TIMEOUT: String(installTimeout),
+        SBX_COLLECT_FILES: COLLECT_FILES,
       }),
     ],
     resources,

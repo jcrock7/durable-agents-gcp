@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { MARKER, parseResult } from "../dist/index.js";
+import { MARKER, MAX_FILES_BYTES, parseResult } from "../dist/index.js";
 
 const TAP = `TAP version 13
 # Subtest: issues a token
@@ -60,6 +60,27 @@ describe("parseResult", () => {
         { name: "verify > rejects a bad signature", message: "Expected values to be strictly equal:\n1 !== 2" },
       ],
     });
+  });
+
+  it("returns the files prepare recorded, redacted, and none when they are malformed or over 2 MiB", () => {
+    const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64");
+    const files = [
+      { path: "svc-auth/package.json", content: '{"dependencies":{"jsonwebtoken":"9.0.0"}}\n' },
+      { path: "svc-auth/pnpm-lock.yaml", content: "tarball: https://user:secret@registry.example/x.tgz\n" },
+    ];
+    const r = parseResult(logWith({ files: b64(files) }));
+    expect(r.files[0]).toEqual(files[0]);
+    expect(r.files[1]!.content).toBe("tarball: https://user:***@registry.example/x.tgz\n");
+    expect(r.error).toBeUndefined();
+    expect(parseResult(logWith({})).files).toEqual([]);
+
+    for (const bad of [b64([{ path: "../etc/passwd", content: "x" }]), b64({ path: "a" }), "!!not base64 json!!", b64([{ path: "svc-auth/big.js", content: "x".repeat(MAX_FILES_BYTES + 1) }])]) {
+      const r2 = parseResult(logWith({ files: bad }));
+      expect(r2.files).toEqual([]);
+      expect(r2.error).toMatch(/changed files/);
+    }
+    const capped = parseResult(logWith({ phase: "done", files: "", filesError: "the changed files are larger than 2097152 bytes; none are returned" }));
+    expect(capped).toMatchObject({ passed: true, files: [], error: expect.stringContaining("larger than") });
   });
 
   it("keeps the lockfile diff and the step that stopped", () => {

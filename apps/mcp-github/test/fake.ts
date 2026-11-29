@@ -46,7 +46,7 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
   const tarballs: Record<string, Uint8Array> = {};
   const calls: Array<{ method: string; url: string; headers: Headers }> = [];
   let counter = 0;
-  const hooks: { failNext?: (method: string, path: string) => Response | undefined } = {};
+  const hooks: { failNext?: (method: string, path: string) => Response | undefined; dropResponse?: (method: string, path: string) => boolean; truncateTrees?: boolean } = {};
 
   const putBlob = (text: string) => {
     const id = sha("blob", text);
@@ -159,7 +159,7 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
     if (method === "GET" && (m = /^\/git\/trees\/(\w+)$/.exec(path))) {
       const t = trees.get(m[1]!);
       if (!t) return notFound();
-      return json({ sha: m[1], truncated: false, tree: [...t].map(([p, e]) => ({ path: p, mode: e.mode, type: "blob", sha: e.sha })) });
+      return json({ sha: m[1], truncated: !!hooks.truncateTrees, tree: [...t].map(([p, e]) => ({ path: p, mode: e.mode, type: "blob", sha: e.sha })) });
     }
     if (method === "POST" && path === "/git/blobs") return json({ sha: putBlob(body.content) }, 201);
     if (method === "POST" && path === "/git/trees") {
@@ -218,7 +218,7 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
       return json([...issues].reverse().slice((page - 1) * per, page * per).map(issueJson));
     }
     if (method === "POST" && path === "/issues") {
-      const bad = (body.assignees ?? []).filter((a: string) => !(opts.assignable?.(a) ?? !a.includes("/")));
+      const bad = (body.assignees ?? []).filter((a: string) => !(opts.assignable?.(a) ?? !/[/@]/.test(a)));
       if (bad.length > 0) return invalid("Validation Failed", [{ resource: "Issue", field: "assignees", code: "invalid", value: bad[0] }]);
       const number = ++counter;
       issues.push({ number, title: body.title, body: body.body, labels: body.labels ?? [], assignees: body.assignees ?? [], comments: [], pull: false });
@@ -254,7 +254,9 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
     if (injected) return injected;
     let body: unknown;
     if (typeof init?.body === "string" && init.body) body = JSON.parse(init.body);
-    return handle(method, url, headers, body);
+    const res = await handle(method, url, headers, body);
+    // The request took effect, but the caller never sees the answer.
+    return hooks.dropResponse?.(method, url.pathname) ? new Response(JSON.stringify({ message: "Bad Gateway" }), { status: 502 }) : res;
   };
 
   return {
@@ -272,6 +274,8 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
     tarballs,
     treeFiles,
     putCommit,
+    putTree,
+    putBlob,
     fileAt: (commitSha: string, path: string) => {
       const e = treeFiles(commitSha).get(path);
       return e ? { text: blobs.get(e.sha)!, mode: e.mode } : undefined;

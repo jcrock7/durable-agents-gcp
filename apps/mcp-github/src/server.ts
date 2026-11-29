@@ -137,8 +137,12 @@ export function createGithubServer(deps: GithubServerDeps): McpServer {
   server.registerTool(
     "add_issue_comment",
     {
-      description: "Comment on an issue or pull request. Skipped (existed true) when the newest comment already has the same text. Workflow only.",
-      inputSchema: { number: z.number().int().positive(), body: z.string().min(1).max(65_000) },
+      description: "Comment on an issue or pull request. With `key`, a hidden marker makes it idempotent: any comment on the issue with that key is returned (existed true); make the key unique per purpose, for example the case id plus the reminder day. Without `key`, it is skipped only when the newest comment has the same text. Workflow only.",
+      inputSchema: {
+        number: z.number().int().positive(),
+        body: z.string().min(1).max(65_000),
+        key: z.string().min(1).max(200).regex(/^[A-Za-z0-9._:@/-]+$/, "key may use letters, digits and . _ : @ / -").optional(),
+      },
       annotations: write,
     },
     async (a) => guarded(() => tools.addIssueComment(a)),
@@ -148,7 +152,7 @@ export function createGithubServer(deps: GithubServerDeps): McpServer {
     "create_issue",
     {
       description:
-        "Open an issue, or return the one that carries the same key in its hidden marker (existed true). Labels are created if missing. Assignees GitHub refuses (team handles) are dropped and named in the body. Workflow only.",
+        "Open an issue, or return the one that carries the same key in its hidden marker (existed true). The match includes closed issues, so a key must be unique per case and purpose (a reopened problem needs a new key). Labels are created if missing. Assignees GitHub refuses (team handles) are dropped and named in the body. Workflow only.",
       inputSchema: {
         key: z.string().min(1).max(200).regex(/^[A-Za-z0-9._:@/-]+$/, "key may use letters, digits and . _ : @ / -"),
         title: z.string().min(1).max(300),

@@ -25,7 +25,7 @@ export interface GithubTools {
   createBranch(a: { branch: string; sha: string }): Promise<{ created: boolean }>;
   pushFiles(a: { branch: string; baseSha: string; message: string; files: Array<{ path: string; content: string }> }): Promise<{ commitSha: string }>;
   createPullRequest(a: { head: string; title: string; body: string; labels: string[] }): Promise<{ number: number; url: string; existed: boolean }>;
-  addIssueComment(a: { number: number; body: string }): Promise<{ id: number; url: string; existed: boolean }>;
+  addIssueComment(a: { number: number; body: string; key?: string }): Promise<{ id: number; url: string; existed: boolean }>;
   createIssue(a: { key: string; title: string; body: string; labels: string[]; assignees?: string[] }): Promise<{ number: number; url: string; existed: boolean }>;
 }
 
@@ -35,6 +35,7 @@ const messageOf = (error: unknown): string => {
   return `${e?.message ?? ""} ${JSON.stringify(e?.response?.data ?? "")}`;
 };
 const encodePath = (p: string) => p.split("/").map(encodeURIComponent).join("/");
+export const commentMarker = (key: string) => `<!-- cve-remediator:comment:${key} -->`;
 export const issueMarker = (key: string) => `<!-- cve-remediator:${key} -->`;
 
 export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetch }): GithubTools {
@@ -174,7 +175,12 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
       const { data: base } = await octokit.request("GET /repos/{owner}/{repo}/git/commits/{commit_sha}", { ...r, commit_sha: baseSha });
       // Keep the mode of a file that already exists (an executable stays executable); paths not listed are untouched.
       const { data: baseTree } = await octokit.request("GET /repos/{owner}/{repo}/git/trees/{tree_sha}", { ...r, tree_sha: base.tree.sha, recursive: "1" });
-      const modes = new Map(baseTree.tree.flatMap((e) => (e.type === "blob" && e.path && e.mode ? [[e.path, e.mode] as const] : [])));
+      if (baseTree.truncated) throw new Error("the repository tree is too large to list; refusing to push without knowing the existing file modes");
+      const modes = new Map(baseTree.tree.flatMap((e) => (e.path && e.mode ? [[e.path, e.mode] as const] : [])));
+      for (const f of files) {
+        const mode = modes.get(f.path);
+        if (mode === "120000" || mode === "160000") throw new Error(`${f.path} is a ${mode === "120000" ? "symlink" : "submodule"}; refusing to overwrite it`);
+      }
       const entries: Array<{ path: string; mode: "100644" | "100755"; type: "blob"; sha: string }> = [];
       for (const f of files) {
         const { data: blob } = await octokit.request("POST /repos/{owner}/{repo}/git/blobs", { ...r, content: f.content, encoding: "utf-8" });
@@ -191,29 +197,60 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
         throw new Error(`branch ${branch} is at ${head}, not baseSha ${baseSha}`);
       }
       const { data: commit } = await octokit.request("POST /repos/{owner}/{repo}/git/commits", { ...r, message, tree: tree.sha, parents: [baseSha] });
-      await octokit.request("PATCH /repos/{owner}/{repo}/git/refs/{ref}", { ...r, ref: `heads/${branch}`, sha: commit.sha, force: false });
+      try {
+        await octokit.request("PATCH /repos/{owner}/{repo}/git/refs/{ref}", { ...r, ref: `heads/${branch}`, sha: commit.sha, force: false });
+      } catch (error) {
+        // A concurrent retry may have moved the branch to an equivalent commit (same tree, parent baseSha).
+        const now = await getRefSha(branch);
+        if (now !== undefined && now !== baseSha) {
+          const { data: c } = await octokit.request("GET /repos/{owner}/{repo}/git/commits/{commit_sha}", { ...r, commit_sha: now });
+          if (c.tree.sha === tree.sha && c.parents.length === 1 && c.parents[0]!.sha === baseSha) return { commitSha: now };
+        }
+        throw error;
+      }
       return { commitSha: commit.sha };
     },
 
     async createPullRequest({ head, title, body, labels }) {
       assertBranch(head);
+      // Adding labels is additive, so a retry that finds the PR (its labels may be missing after a partial failure) repeats it.
+      const applyLabels = async (n: number) => {
+        if (labels.length > 0) await octokit.request("POST /repos/{owner}/{repo}/issues/{issue_number}/labels", { ...r, issue_number: n, labels });
+      };
+      const existing = async (p: { number: number; html_url: string }) => {
+        await ensureLabels(labels);
+        await applyLabels(p.number);
+        return { number: p.number, url: p.html_url, existed: true };
+      };
       const found = await findOpenPull(head);
-      if (found) return { number: found.number, url: found.html_url, existed: true };
+      if (found) return existing(found);
       await ensureLabels(labels);
       let created;
       try {
         ({ data: created } = await octokit.request("POST /repos/{owner}/{repo}/pulls", { ...r, head, base: BASE_BRANCH, title, body }));
       } catch (error) {
         const again = statusOf(error) === 422 ? await findOpenPull(head) : undefined; // a concurrent retry opened it
-        if (again) return { number: again.number, url: again.html_url, existed: true };
+        if (again) return existing(again);
         throw error;
       }
-      if (labels.length > 0) await octokit.request("POST /repos/{owner}/{repo}/issues/{issue_number}/labels", { ...r, issue_number: created.number, labels });
+      await applyLabels(created.number);
       return { number: created.number, url: created.html_url, existed: false };
     },
 
-    async addIssueComment({ number, body }) {
-      // Idempotent against a retry: the newest comment already has this body.
+    async addIssueComment({ number, body, key }) {
+      if (key !== undefined) {
+        // Idempotent by key: any comment on the issue carrying the hidden marker is the one.
+        const marker = commentMarker(key);
+        for (let page = 1; page <= MAX_ISSUE_PAGES; page++) {
+          const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues/{issue_number}/comments", { ...r, issue_number: number, per_page: 100, page });
+          const hit = data.find((c) => (c.body ?? "").includes(marker));
+          if (hit) return { id: Number(hit.id), url: hit.html_url, existed: true };
+          if (data.length < 100) break;
+        }
+        const { data } = await octokit.request("POST /repos/{owner}/{repo}/issues/{issue_number}/comments", { ...r, issue_number: number, body: `${body}\n\n${marker}` });
+        return { id: Number(data.id), url: data.html_url, existed: false };
+      }
+      // Without a key: skipped when the newest comment already has this body (a retry).
       const { data: issue } = await octokit.request("GET /repos/{owner}/{repo}/issues/{issue_number}", { ...r, issue_number: number });
       if (issue.comments > 0) {
         const { data: last } = await octokit.request("GET /repos/{owner}/{repo}/issues/{issue_number}/comments", { ...r, issue_number: number, per_page: 1, page: issue.comments });
@@ -233,17 +270,20 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
         if (data.length < 100) break;
       }
       await ensureLabels(labels);
-      const withMarker = `${body}\n\n${marker}`;
-      const create = (text: string, who?: string[]) =>
-        octokit.request("POST /repos/{owner}/{repo}/issues", { ...r, title, body: text, labels, ...(who && who.length > 0 ? { assignees: who } : {}) });
+      // Users are assigned; team handles (with a slash) cannot be, so they go in the body as a mention.
+      const handles = (assignees ?? []).map((a) => a.replace(/^@/, ""));
+      const users = handles.filter((h) => !h.includes("/"));
+      const teams = handles.filter((h) => h.includes("/"));
+      const mention = (hs: string[]) => (hs.length > 0 ? `\n\nOwner (CODEOWNERS): ${hs.map((h) => `@${h}`).join(", ")}` : "");
+      const create = (text: string, who: string[]) =>
+        octokit.request("POST /repos/{owner}/{repo}/issues", { ...r, title, body: text, labels, ...(who.length > 0 ? { assignees: who } : {}) });
       let created;
       try {
-        ({ data: created } = await create(withMarker, assignees));
+        ({ data: created } = await create(`${body}${mention(teams)}\n\n${marker}`, users));
       } catch (error) {
-        if (statusOf(error) !== 422 || !assignees || assignees.length === 0 || !/assignee/i.test(messageOf(error))) throw error;
-        // Team handles from CODEOWNERS are not assignable users: open the issue without them and name the owners in the body.
-        const note = `Owner (CODEOWNERS): ${assignees.map((a) => (a.startsWith("@") ? a : `@${a}`)).join(", ")}`;
-        ({ data: created } = await create(`${body}\n\n${note}\n\n${marker}`));
+        if (statusOf(error) !== 422 || users.length === 0 || !/assignee/i.test(messageOf(error))) throw error;
+        // GitHub refused the assignees (for example an unknown user): open the issue without them and name them in the body.
+        ({ data: created } = await create(`${body}${mention(handles)}\n\n${marker}`, []));
       }
       return { number: created.number, url: created.html_url, existed: false };
     },

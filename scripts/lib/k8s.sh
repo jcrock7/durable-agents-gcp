@@ -331,6 +331,10 @@ ensure_github_token() {
 wait_for_mcp() {
   local d
   for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv mcp-github mcp-sandbox-runner; do
+    if [[ "$d" == mcp-github ]] && ! kubectl -n "$NS" get secret mcp-github-token >/dev/null 2>&1; then
+      warn "mcp-github skipped: Secret mcp-github-token does not exist (set FLEET_GITHUB_TOKEN and FLEET_GITHUB_REPO in .env and apply again)"
+      continue
+    fi
     kubectl -n "$NS" rollout status "deployment/$d" --timeout=3m >/dev/null \
       || warn "$d not ready yet: kubectl -n $NS logs deploy/$d"
   done

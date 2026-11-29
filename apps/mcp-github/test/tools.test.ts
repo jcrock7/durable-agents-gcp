@@ -171,6 +171,56 @@ describe("github MCP server", () => {
       expect(gh.refs[`heads/${BRANCH}`]).toBe(gh.baseSha);
     });
 
+    it("returns the equivalent commit a concurrent retry already put on the branch when the ref update fails", async () => {
+      await ok("create_branch", { branch: BRANCH, sha: gh.baseSha });
+      const first = (await push()).structuredContent!.commitSha as string;
+      // Put the branch back to baseSha, then let a "concurrent" call win just before our PATCH.
+      gh.refs[`heads/${BRANCH}`] = gh.baseSha;
+      gh.hooks.failNext = (method, path) => {
+        if (method === "PATCH" && path.includes("/git/refs/")) {
+          gh.refs[`heads/${BRANCH}`] = first;
+          return new Response(JSON.stringify({ message: "Update is not a fast forward" }), { status: 422 });
+        }
+        return undefined;
+      };
+      expect((await push()).structuredContent!.commitSha).toBe(first);
+    });
+
+    it("rethrows when the ref update fails and the head is not an equivalent commit", async () => {
+      await ok("create_branch", { branch: BRANCH, sha: gh.baseSha });
+      const other = gh.putCommit({ tree: gh.commits.get(gh.baseSha)!.tree, parents: [gh.baseSha], message: "someone else" });
+      gh.hooks.failNext = (method, path) => {
+        if (method === "PATCH" && path.includes("/git/refs/")) {
+          gh.refs[`heads/${BRANCH}`] = other;
+          return new Response(JSON.stringify({ message: "Update is not a fast forward" }), { status: 422 });
+        }
+        return undefined;
+      };
+      expect((await push()).isError).toBe(true);
+      expect(gh.refs[`heads/${BRANCH}`]).toBe(other);
+    });
+
+    it("fails clearly on a truncated tree listing and refuses to overwrite a symlink or submodule", async () => {
+      await ok("create_branch", { branch: BRANCH, sha: gh.baseSha });
+      gh.hooks.truncateTrees = true;
+      const t = await push();
+      expect(t.isError).toBe(true);
+      expect(t.content[0]!.text).toMatch(/too large/);
+      gh.hooks.truncateTrees = false;
+
+      const tree = new Map(gh.treeFiles(gh.baseSha));
+      tree.set("link", { mode: "120000", sha: gh.putBlob("package.json") });
+      tree.set("sub", { mode: "160000", sha: gh.baseSha });
+      const withLinks = gh.putCommit({ tree: gh.putTree(tree), parents: [gh.baseSha], message: "links" });
+      gh.refs[`heads/${BRANCH}`] = withLinks;
+      for (const path of ["link", "sub"]) {
+        const r = await push({ baseSha: withLinks, files: [{ path, content: "x" }] });
+        expect(r.isError, path).toBe(true);
+        expect(r.content[0]!.text).toMatch(/refusing to overwrite/);
+      }
+      expect(gh.refs[`heads/${BRANCH}`]).toBe(withLinks);
+    });
+
     it("refuses a branch that does not exist", async () => {
       expect((await push()).isError).toBe(true);
     });
@@ -197,6 +247,28 @@ describe("github MCP server", () => {
       expect(gh.calls.filter((c) => c.method === "POST" && c.url.endsWith("/labels") && !c.url.includes("/issues/"))).toHaveLength(1);
     });
 
+    it("labels the PR on a retry after the first POST /pulls response was lost", async () => {
+      await ok("create_branch", { branch: BRANCH, sha: gh.baseSha });
+      let dropped = false;
+      gh.hooks.dropResponse = (method, path) => method === "POST" && path.endsWith("/pulls") && !dropped && (dropped = true);
+      expect((await call("create_pull_request", pr)).isError).toBe(true);
+      expect(gh.pulls).toHaveLength(1);
+      expect(gh.issues[0]!.labels).toEqual([]);
+      const retry = await ok("create_pull_request", pr);
+      expect(retry).toMatchObject({ number: gh.pulls[0]!.number, existed: true });
+      expect(gh.issues[0]!.labels).toEqual(["security", "cve-remediator"]);
+      expect([...gh.labels].sort()).toEqual(["cve-remediator", "security"]);
+    });
+
+    it("labels the PR on a retry after the label POST failed", async () => {
+      await ok("create_branch", { branch: BRANCH, sha: gh.baseSha });
+      let failed = false;
+      gh.hooks.failNext = (method, path) => (method === "POST" && path.endsWith("/labels") && path.includes("/issues/") && !failed && (failed = true) ? new Response("{}", { status: 500 }) : undefined);
+      expect((await call("create_pull_request", pr)).isError).toBe(true);
+      expect((await ok("create_pull_request", pr)).existed).toBe(true);
+      expect(gh.issues[0]!.labels).toEqual(["security", "cve-remediator"]);
+    });
+
     it("targets main and fails when the head branch is missing", async () => {
       expect((await call("create_pull_request", pr)).isError).toBe(true);
       expect(gh.pulls).toHaveLength(0);
@@ -209,6 +281,7 @@ describe("github MCP server", () => {
         if (method === "GET" && path.endsWith("/pulls") && lists++ === 0) {
           // the first lookup sees nothing; the PR is opened right after
           gh.pulls.push({ number: 77, state: "open", head: BRANCH, merged: false, title: "x", body: "", mergeable: null });
+          gh.issues.push({ number: 77, title: "x", body: "", labels: [], assignees: [], comments: [], pull: true });
           return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
         }
         return undefined;
@@ -227,6 +300,17 @@ describe("github MCP server", () => {
       expect((await ok("add_issue_comment", { number, body: "second" })).existed).toBe(false);
       expect(gh.issues.find((i) => i.number === number)!.comments.map((c) => c.body)).toEqual(["reminder", "second"]);
       expect((await call("add_issue_comment", { number: 4040, body: "x" })).isError).toBe(true);
+    });
+
+    it("with a key, posts once however many comments follow, and once per key", async () => {
+      await ok("create_branch", { branch: BRANCH, sha: gh.baseSha });
+      const { number } = await ok("create_pull_request", { head: BRANCH, title: "t", body: "b", labels: [] });
+      const a = await ok("add_issue_comment", { number, body: "reminder", key: "case-1:remind-3" });
+      expect(a.existed).toBe(false);
+      await ok("add_issue_comment", { number, body: "something else" });
+      expect(await ok("add_issue_comment", { number, body: "reminder", key: "case-1:remind-3" })).toMatchObject({ id: a.id, existed: true });
+      expect((await ok("add_issue_comment", { number, body: "reminder", key: "case-1:remind-7" })).existed).toBe(false);
+      expect(gh.issues.find((i) => i.number === number)!.comments).toHaveLength(3);
     });
   });
 
@@ -249,14 +333,23 @@ describe("github MCP server", () => {
       expect((await ok("create_issue", issue)).existed).toBe(false);
     });
 
-    it("retries without assignees on a 422 for them and names the owner team in the body", async () => {
-      const r = await ok("create_issue", { ...issue, assignees: ["fleet-org/svc-auth-owners", "octocat"] });
-      expect(r.existed).toBe(false);
+    it("strips a leading @, leaves team handles out of the assignees and mentions them in the body", async () => {
+      const r = await ok("create_issue", { ...issue, assignees: ["@fleet-org/svc-auth-owners", "@octocat"] });
+      const made = gh.issues.find((i) => i.number === r.number)!;
+      expect(made.assignees).toEqual(["octocat"]);
+      expect(made.body).toContain("@fleet-org/svc-auth-owners");
+      expect(made.body).toContain("<!-- cve-remediator:svc-auth/jsonwebtoken -->");
+      expect(gh.calls.filter((c) => c.method === "POST" && c.url.endsWith("/issues"))).toHaveLength(1);
+    });
+
+    it("retries without assignees on a 422 for them and names them in the body", async () => {
+      gh = fakeGitHub({ assignable: () => false });
+      await client.close();
+      client = await connect(gh.fetch);
+      const r = await ok("create_issue", { ...issue, assignees: ["octocat"] });
       const made = gh.issues.find((i) => i.number === r.number)!;
       expect(made.assignees).toEqual([]);
-      expect(made.body).toContain("@fleet-org/svc-auth-owners");
       expect(made.body).toContain("@octocat");
-      expect(made.body).toContain("<!-- cve-remediator:svc-auth/jsonwebtoken -->");
       expect(gh.calls.filter((c) => c.method === "POST" && c.url.endsWith("/issues"))).toHaveLength(2);
     });
 

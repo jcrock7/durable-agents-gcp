@@ -58,8 +58,6 @@ export interface AgentEntry {
   keyAlias?: string;
   tools: string[];
   models: string;
-  /** Pass rate from the agent's latest eval run, with where it came from. */
-  evals?: { rate: string; source: string; passed?: number; total?: number };
   /** The agent's configured clocks, read from its config so the portal never restates them. */
   schedule?: {
     /** Days a proposal waits for a reviewer before the case expires to a specialist. */
@@ -98,7 +96,6 @@ export const AGENTS: AgentEntry[] = [
     ],
     tools: ["erp-read", "erp-write", "docs", "match-engine"],
     models: "fast · smart",
-    evals: { rate: "97.9%", passed: 92, total: 94, source: "agents/general/invoice-exception-resolver/evals/RESULTS.md" },
     schedule: { reviewDays: invoiceConfig.review.days, receipt: { reminderDays: [...invoiceConfig.wait.reminderDays], escalateDays: invoiceConfig.wait.escalateDays } },
     approval: { amountCents: invoiceConfig.approval.amountCents, alwaysFor: [...invoiceConfig.approval.alwaysFor] },
     vocabulary: {

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Agent, Mission } from "./api.js";
-import { Chevrons, Flag, List, Logo, Radar } from "./icons.js";
+import { Chevrons, Flag, Gauge, List, Logo, Radar } from "./icons.js";
 
-export type View = "overview" | "needs" | "cases" | "agent";
+export type View = "overview" | "needs" | "cases" | "evals" | "agent";
 
 const monogram = (name: string) =>
   name
@@ -93,6 +93,11 @@ export function Sidebar(props: {
         <List />
         {!collapsed && <span className={`grow ${text}`}>All Cases</span>}
         {short("Cases")}
+      </a>
+      <a href="#/evals" className={`nav-item${view === "evals" ? " current" : ""}`} aria-current={view === "evals" ? "page" : undefined} title="Evals">
+        <Gauge />
+        {!collapsed && <span className={`grow ${text}`}>Evals</span>}
+        {short("Evals")}
       </a>
 
       {!collapsed && <div className={`side-label ${text}`}>Agents</div>}

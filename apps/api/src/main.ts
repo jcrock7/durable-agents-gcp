@@ -5,6 +5,7 @@
 //   POD_NAMESPACE      for the Kubernetes API (default agents)
 //   WEB_DIR            built web UI (default ../web next to dist)
 //   SKILLS_DIR         agents' skills, <dir>/<agentId>/<skill>/SKILL.md (default ../skills next to dist)
+//   EVALS_DIR          agents' eval sets and run records, <dir>/<agentId>/{sets.json,runs/} (default ../evals next to dist)
 //   PORTAL_LOCAL_USER  who is signed in when there is no IAP header (local development)
 //   PORTAL_MANUAL_COST_PER_CASE_USD  what a case costs to work by hand; unset hides the comparison
 //   DEMO_CONTROLS      "true" adds /api/demo/* (sample case, kill worker); needs ERP_DEMO_URL
@@ -34,6 +35,7 @@ const app = buildApp({
   webDir: process.env.WEB_DIR ?? fileURLToPath(new URL("../web/", import.meta.url)),
   localUser: process.env.PORTAL_LOCAL_USER,
   skillsDir: process.env.SKILLS_DIR ?? fileURLToPath(new URL("../skills/", import.meta.url)),
+  evalsDir: process.env.EVALS_DIR ?? fileURLToPath(new URL("../evals/", import.meta.url)),
   manualCostPerCaseUsd: Number(process.env.PORTAL_MANUAL_COST_PER_CASE_USD) > 0 ? Number(process.env.PORTAL_MANUAL_COST_PER_CASE_USD) : undefined,
   demo: demo ? { erp: pgErpDemoSource(process.env.ERP_DEMO_URL!) } : undefined,
   temporalUiUrl: process.env.TEMPORAL_UI_URL || undefined,

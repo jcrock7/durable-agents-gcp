@@ -18,8 +18,10 @@ COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     pnpm install --offline --frozen-lockfile --store-dir /pnpm-store
 RUN pnpm exec tsc -b apps/mcp-docs
-# Same generator and seed as the ERP seed, so documents and database rows agree.
-RUN node agents/general/invoice-exception-resolver/dist/data/cli.js /generated
+# Same generator and seed as the ERP seed, so documents and database rows agree. ERP_SEED picks
+# another seed (the held-out eval set, scripts/local/invoice-evals.sh); the default is the demo ERP.
+ARG ERP_SEED=20931
+RUN node agents/general/invoice-exception-resolver/dist/data/cli.js /generated "${ERP_SEED}"
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     pnpm --filter @agents/mcp-docs deploy --prod --legacy --store-dir /pnpm-store /out
 

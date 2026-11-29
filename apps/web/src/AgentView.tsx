@@ -3,7 +3,8 @@ import { cents, postJson, titleCase, usd, usePoll, type Agent, type CaseDetail }
 import { CaseTable } from "./CaseTable.js";
 import { CaseView } from "./CaseView.js";
 import { DOMAIN } from "./domain/index.js";
-import { DOCS, docLink, repoLink } from "./docs.js";
+import { DOCS, docLink } from "./docs.js";
+import { ranNote, setLabel } from "./evals.js";
 import { Term } from "./Glossary.js";
 import { Mark, MarkLegend, SheetHead } from "./sheet.js";
 import { caseHash, liveHash, setHashQuery } from "./routes.js";
@@ -47,7 +48,6 @@ export function AgentView({
       ? "Gateway aliases, with the model each routes to now. Both tiers route to the same model in this deployment; the gateway config can point them at different ones"
       : "Gateway aliases, with the model each routes to now";
   const { Actions, Empty } = DOMAIN[agent.id] ?? {};
-  const evalHref = agent.evals?.source ? repoLink(agent.evals.source) : undefined;
 
   if (caseId) {
     if (detail.error && !detail.data) return <div className="page"><div className="error">Could not load the case: {detail.error}</div></div>;
@@ -115,9 +115,10 @@ export function AgentView({
                     <Term term="Eval pass rate">Eval pass rate</Term>
                   </td>
                   <td className="basis">
-                    {agent.evals?.passed != null && agent.evals.total != null ? (
-                      <a href={evalHref} target="_blank" rel="noreferrer">
-                        {agent.evals.passed} of {agent.evals.total} labelled cases ↗
+                    {agent.evals ? (
+                      <a href={`#/evals?agent=${agent.id}`}>
+                        {agent.evals.passed} of {agent.evals.total} cases, {setLabel(agent.evals.set)}
+                        {ranNote(agent.evals) ? ` (${ranNote(agent.evals)})` : ""}
                       </a>
                     ) : (
                       "Latest eval run"

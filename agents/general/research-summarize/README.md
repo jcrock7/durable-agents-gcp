@@ -131,4 +131,4 @@ pnpm test     # from the repo root: builds, then runs every test
 | `src/client.ts` | Typed start / progress / review helpers for the API |
 | `src/index.ts` | What the worker registers |
 
-Review happens in the agent portal (`apps/web`, as the Research Analyst). Not yet: an eval suite (`evals/`, ADR-0009).
+Review happens in the agent portal (`apps/web`, as the Research Analyst).

@@ -5,6 +5,8 @@ export interface FakeOptions {
   /** Phase of the Job's pod; undefined means the Job never gets a pod (quota exhausted). */
   podPhase?: "Pending" | "Running" | "Succeeded" | "Failed";
   waitingReason?: string;
+  /** The pod's PodScheduled condition is False with this reason (for example Unschedulable). */
+  unscheduledReason?: string;
   /** The Job's terminal condition; derived from podPhase when left out. */
   jobCondition?: { type: "Complete" | "Failed"; reason?: string };
   prepareLog?: string | Buffer;
@@ -12,27 +14,38 @@ export interface FakeOptions {
   testExitCode?: number;
   /** Jobs already in the namespace. */
   existing?: V1Job[];
+  /** A Job another runner creates between this runner's readJob (null) and its createJob. */
+  raceJob?: V1Job;
   /** readJob throws this many times after its first call (the runner's check for an existing Job). */
   readFailures?: number;
 }
 
-export type FakeK8s = SandboxK8s & { created: V1Job[]; deleted: string[]; logReads: string[] };
+export type FakeK8s = SandboxK8s & { created: V1Job[]; deleted: string[]; logReads: string[]; podQueries: string[]; jobs: Map<string, V1Job> };
 
 export function fakeK8s(o: FakeOptions = {}): FakeK8s {
-  const jobs = new Map<string, V1Job>((o.existing ?? []).map((j) => [j.metadata!.name!, j]));
+  let uids = 0;
+  const withUid = (j: V1Job): V1Job => ({ ...j, metadata: { ...j.metadata, uid: j.metadata?.uid ?? `uid-${++uids}` } });
+  const jobs = new Map<string, V1Job>((o.existing ?? []).map((j) => [j.metadata!.name!, withUid(j)]));
   let readFailures = o.readFailures ?? 0;
   let reads = 0;
+  let race = o.raceJob;
   const condition = o.jobCondition ?? (o.podPhase === "Succeeded" ? { type: "Complete" as const } : o.podPhase === "Failed" ? { type: "Failed" as const, reason: "BackoffLimitExceeded" } : undefined);
   const fake: FakeK8s = {
     created: [],
     deleted: [],
     logReads: [],
+    podQueries: [],
+    jobs,
     async createJob(namespace, job) {
       if (namespace !== "sandbox") throw new Error(`unexpected namespace ${namespace}`);
       const name = job.metadata!.name!;
+      if (race) {
+        jobs.set(race.metadata!.name!, withUid(race));
+        race = undefined;
+      }
       if (jobs.has(name)) return "exists";
       fake.created.push(job);
-      jobs.set(name, job);
+      jobs.set(name, withUid(job));
       return "created";
     },
     async readJob(_ns, name) {
@@ -44,13 +57,16 @@ export function fakeK8s(o: FakeOptions = {}): FakeK8s {
       if (!job) return null;
       return { ...job, status: condition ? { conditions: [{ type: condition.type, status: "True", reason: condition.reason }] } : { active: 1 } };
     },
-    async listPods(_ns, jobName) {
-      if (!jobs.has(jobName) || o.podPhase === undefined) return [];
+    async listPods(_ns, controllerUid) {
+      fake.podQueries.push(controllerUid);
+      const job = [...jobs.values()].find((j) => j.metadata!.uid === controllerUid);
+      if (!job || o.podPhase === undefined) return [];
       const terminated = o.podPhase === "Succeeded" || o.podPhase === "Failed";
       const pod: V1Pod = {
-        metadata: { name: `${jobName}-abcde`, creationTimestamp: new Date() },
+        metadata: { name: `${job.metadata!.name}-abcde`, creationTimestamp: new Date() },
         status: {
           phase: o.podPhase,
+          ...(o.unscheduledReason ? { conditions: [{ type: "PodScheduled", status: "False", reason: o.unscheduledReason, message: "0/3 nodes are available" }] } : {}),
           containerStatuses: [
             {
               name: "test",

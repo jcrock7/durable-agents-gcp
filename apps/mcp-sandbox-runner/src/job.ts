@@ -12,7 +12,8 @@
 //
 // No input value is ever spliced into a script. Every value goes in as an env var, the scripts are
 // constants that quote those vars, and every value is validated (parseRunInput) before it gets here.
-// The patch goes in as an env var too and is written to a file with printf '%s'.
+// Kubernetes expands $(VAR) and $$ in env values, command and args, so free text never goes in as is:
+// the patch travels base64-encoded (SBX_PATCH_B64) and is decoded with `base64 -d` into a file.
 //
 // The image (apps/sandbox-image, Task 4) needs: sh, node, pnpm, curl, tar, gzip, patch, diff and
 // coreutils `timeout`, and runs as uid 1000.
@@ -22,15 +23,17 @@ import semver from "semver";
 import { z } from "zod";
 
 export const MARKER = "@@SANDBOX_RESULT@@";
-export const EGRESS_PROXY = "http://sandbox-egress:3128";
 export const DEFAULT_PROXY_SECRET = "sandbox-egress-auth";
 /** Kubernetes expands $(SANDBOX_PROXY_PASSWORD) from the env var listed before it; the value never appears in the Job spec. */
 const PROXY_URL = "http://sandbox:$(SANDBOX_PROXY_PASSWORD)@sandbox-egress:3128";
 
+/** 90,000 bytes is 120,000 characters of base64, under the kernel's 131,072-byte cap on one env string. */
+export const MAX_PATCH_BYTES = 90_000;
+
 const packageName = z
   .string()
   .max(214)
-  .regex(/^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/, "not a valid npm package name");
+  .regex(/^(@[a-z0-9~][a-z0-9-._~]*\/)?[a-z0-9~][a-z0-9-._~]*$/, "not a valid npm package name");
 const version = z
   .string()
   .max(256)
@@ -60,7 +63,13 @@ export const RunInputSchema = z.object({
     .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/, "must be a single directory name")
     .describe("The service directory at the repo root, for example svc-auth"),
   upgrade: z.object({ package: packageName, version }).optional().describe("Upgrade this direct dependency to this exact version before testing"),
-  patch: z.string().min(1).max(200_000).refine((p) => !p.includes("\0"), "must not contain NUL bytes").optional().describe("A unified diff (paths from the repo root) to apply after install"),
+  patch: z
+    .string()
+    .min(1)
+    .refine((p) => !p.includes("\0"), "must not contain NUL bytes")
+    // base64 of this many bytes stays well under Linux's 128 KiB limit for one env string.
+    .refine((p) => Buffer.byteLength(p, "utf8") <= MAX_PATCH_BYTES, `must be at most ${MAX_PATCH_BYTES} bytes`)
+    .optional().describe("A unified diff (paths from the repo root) to apply after install"),
   caseId: z
     .string()
     .max(63)
@@ -124,7 +133,7 @@ umask 077
 stop() { printf '%s' "$1" > /meta/step; printf '%s' "$2" > /meta/exit; printf '%s' "$3" > /meta/error; echo "sandbox: $3 (exit $2)"; exit 0; }
 mkdir -p /work/repo "$HOME"
 echo "sandbox: fetching the repository archive"
-curl -fsSL --proto '=https' --max-time 120 --max-filesize 524288000 -o /work/src.tgz "https://codeload.github.com/\${SBX_REPO}/tar.gz/\${SBX_SHA}"
+curl -fsSL --proto '=https' --max-time "$SBX_FETCH_TIMEOUT" --max-filesize 524288000 -o /work/src.tgz "https://codeload.github.com/\${SBX_REPO}/tar.gz/\${SBX_SHA}"
 code=$?; [ "$code" -eq 0 ] || stop fetch "$code" "fetching the repository archive failed"
 tar -xzf /work/src.tgz -C /work/repo --strip-components=1 --no-same-owner --no-same-permissions
 code=$?; rm -f /work/src.tgz; [ "$code" -eq 0 ] || stop fetch "$code" "unpacking the repository archive failed"
@@ -135,7 +144,7 @@ cp package.json /meta/package.json.before
 if [ -f pnpm-lock.yaml ] && [ ! -L pnpm-lock.yaml ]; then cp pnpm-lock.yaml /meta/pnpm-lock.yaml.before; else : > /meta/pnpm-lock.yaml.before; fi
 if [ -n "\${SBX_UPGRADE_PACKAGE:-}" ]; then
   echo "sandbox: pnpm add (upgrade)"
-  timeout -k 10 "$SBX_INSTALL_TIMEOUT" pnpm ${PNPM_FLAGS} add --save-exact "\${SBX_UPGRADE_PACKAGE}@\${SBX_UPGRADE_VERSION}"
+  timeout -k 10 "$SBX_INSTALL_TIMEOUT" pnpm ${PNPM_FLAGS} add --save-exact -- "\${SBX_UPGRADE_PACKAGE}@\${SBX_UPGRADE_VERSION}"
 else
   echo "sandbox: pnpm install --frozen-lockfile"
   timeout -k 10 "$SBX_INSTALL_TIMEOUT" pnpm ${PNPM_FLAGS} install --frozen-lockfile
@@ -145,9 +154,9 @@ code=$?; [ "$code" -eq 0 ] || stop install "$code" "installing dependencies fail
   diff -u --label "a/\${SBX_SERVICE}/package.json" --label "b/\${SBX_SERVICE}/package.json" /meta/package.json.before package.json
   diff -u --label "a/\${SBX_SERVICE}/pnpm-lock.yaml" --label "b/\${SBX_SERVICE}/pnpm-lock.yaml" /meta/pnpm-lock.yaml.before pnpm-lock.yaml
 } > /meta/lockfile.diff
-if [ -n "\${SBX_PATCH:-}" ]; then
+if [ -n "\${SBX_PATCH_B64:-}" ]; then
   echo "sandbox: applying the patch"
-  printf '%s' "$SBX_PATCH" > /meta/patch.diff
+  printf '%s' "$SBX_PATCH_B64" | base64 -d > /meta/patch.diff || stop install 1 "the patch could not be decoded"
   patch -d /work/repo -p1 --batch --forward --no-backup-if-mismatch -i /meta/patch.diff
   code=$?; [ "$code" -eq 0 ] || stop install "$code" "the patch did not apply"
 fi
@@ -199,9 +208,11 @@ const LOCKED_DOWN = { allowPrivilegeEscalation: false, readOnlyRootFilesystem: t
 export function buildJob(spec: ValidRunInput & JobSettings): V1Job {
   const { limits } = spec;
   const resources = { requests: { cpu: limits.cpu, memory: limits.memory }, limits: { cpu: limits.cpu, memory: limits.memory } };
-  // Leave the outer deadlines headroom for the fetch, the summary and pod start.
-  const installTimeout = Math.max(30, limits.installTimeoutSec - 60);
-  const testTimeout = Math.max(30, limits.testTimeoutSec - 30);
+  // The step budgets (each `timeout` adds up to 10 s to kill) fit inside activeDeadlineSeconds
+  // (install + test) with about a minute to spare for pod start, unpacking and the summary.
+  const fetchTimeout = Math.min(60, Math.floor(limits.installTimeoutSec / 4));
+  const installTimeout = Math.max(30, limits.installTimeoutSec - fetchTimeout - 30);
+  const testTimeout = Math.max(30, limits.testTimeoutSec - 60);
   const common = {
     HOME: "/work/.home",
     npm_config_store_dir: "/work/.pnpm-store",
@@ -237,7 +248,8 @@ export function buildJob(spec: ValidRunInput & JobSettings): V1Job {
         SBX_SHA: spec.sha,
         SBX_UPGRADE_PACKAGE: spec.upgrade?.package,
         SBX_UPGRADE_VERSION: spec.upgrade?.version,
-        SBX_PATCH: spec.patch,
+        SBX_PATCH_B64: spec.patch === undefined ? undefined : Buffer.from(spec.patch, "utf8").toString("base64"),
+        SBX_FETCH_TIMEOUT: String(fetchTimeout),
         SBX_INSTALL_TIMEOUT: String(installTimeout),
       }),
     ],

@@ -27,8 +27,8 @@ export function kubernetesSandboxK8s(kc?: KubeConfig): SandboxK8s {
         throw error;
       }
     },
-    async listPods(namespace, jobName) {
-      const list = await core.listNamespacedPod({ namespace, labelSelector: `batch.kubernetes.io/job-name=${jobName}` });
+    async listPods(namespace, controllerUid) {
+      const list = await core.listNamespacedPod({ namespace, labelSelector: `batch.kubernetes.io/controller-uid=${controllerUid}` });
       return list.items;
     },
     async readLog(namespace, name, container) {

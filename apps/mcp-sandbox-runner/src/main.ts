@@ -79,9 +79,13 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     res.writeHead(405, { allow: "POST" }).end();
     return;
   }
-  const server = createSandboxServer({ k8s, runner });
+  // A client that goes away (for example after its own timeout) stops this run's polling; the Job
+  // keeps running, and the activity's retry attaches to it by name.
+  const abort = new AbortController();
+  const server = createSandboxServer({ k8s, runner, signal: abort.signal });
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on("close", () => {
+    if (!res.writableFinished) abort.abort();
     void transport.close();
     void server.close();
   });

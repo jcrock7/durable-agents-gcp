@@ -1,7 +1,9 @@
-// Runs one sandbox Job to the end: create it (or pick up the one an earlier try of the same
-// activity created), poll until it completes, fails or runs out of time, read both containers'
-// logs, and delete it. A Job that never gets a running pod (quota exhausted, image pull failure)
-// is given up on at the deadline with a clear error, and deleted.
+// Runs one sandbox Job to the end: create it (or attach to the one an earlier try of the same
+// activity created), poll until it completes, fails or runs out of time, and read both containers'
+// logs. A finished Job is left for its TTL, so a second caller attached to the same Job (an
+// activity retry after a client-side timeout) still reads the result. Only a Job the runner gives
+// up on is deleted: one that never gets a running pod (quota exhausted, image pull failure,
+// unschedulable), which fails fast on a reason that won't clear, or one still running at the deadline.
 import type { V1Job, V1Pod } from "@kubernetes/client-node";
 import { buildJob, jobName, parseRunInput, type JobSettings, type RunInput } from "./job.js";
 import { parseResult, type TestRun } from "./result.js";
@@ -13,7 +15,8 @@ export interface SandboxK8s {
   createJob(namespace: string, job: V1Job): Promise<"created" | "exists">;
   /** null when there is no such Job. */
   readJob(namespace: string, name: string): Promise<V1Job | null>;
-  listPods(namespace: string, jobName: string): Promise<V1Pod[]>;
+  /** The pods of the Job with this uid (label batch.kubernetes.io/controller-uid), so a recreated Job never sees an old one's pods. */
+  listPods(namespace: string, controllerUid: string): Promise<V1Pod[]>;
   /** Empty when the container never ran. */
   readLog(namespace: string, pod: string, container: string): Promise<Buffer>;
   /** Deletes with propagationPolicy Background; no error when the Job is already gone. */
@@ -26,14 +29,37 @@ export interface RunnerOptions extends JobSettings {
   deadlineMs?: number;
   /** Default 2 s. */
   pollMs?: number;
+  /** Stops waiting (the Job is left running for a retry to attach to). */
+  signal?: AbortSignal;
   log?: (msg: string, fields?: Record<string, unknown>) => void;
 }
 
 /** A patch run_tests applies still has to pass the path rules; the line limit is check_diff_policy's job. */
 const PATCH_LINE_CEILING = 10_000;
 const INPUT_ANNOTATION = "sandbox.agents/input";
+/** Waiting reasons that will not clear by themselves: give up at once instead of at the deadline. */
+const STUCK_WAITING = new Set(["ErrImagePull", "ImagePullBackOff", "InvalidImageName", "ErrImageNeverPull", "CreateContainerConfigError"]);
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+class Cancelled extends Error {
+  constructor() {
+    super("the run_tests request was cancelled; the sandbox Job is left running for a retry to pick up");
+  }
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new Cancelled());
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new Cancelled());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, Math.max(0, ms));
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
 
 function finished(job: V1Job): { type: "Complete" | "Failed"; reason?: string } | null {
   for (const c of job.status?.conditions ?? []) {
@@ -44,19 +70,20 @@ function finished(job: V1Job): { type: "Complete" | "Failed"; reason?: string } 
   return null;
 }
 
-/** A few tries for a call made before the Job exists, where a transient API error should not fail the run. */
-async function retrying<T>(fn: () => Promise<T>, pollMs: number, tries = 3): Promise<T> {
+/** A few tries for a call where a transient API error should not fail the run. */
+async function retrying<T>(fn: () => Promise<T>, pollMs: number, signal?: AbortSignal, tries = 3): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await fn();
     } catch (error) {
       if (i >= tries) throw error;
-      await sleep(pollMs);
+      await sleep(pollMs, signal);
     }
   }
 }
 
 const newest = (pods: V1Pod[]) => [...pods].sort((a, b) => new Date(b.metadata?.creationTimestamp ?? 0).getTime() - new Date(a.metadata?.creationTimestamp ?? 0).getTime())[0];
+const isPending = (pod: V1Pod) => (pod.status?.phase ?? "Pending") === "Pending";
 
 /** Why a pod is still pending, from its scheduling condition and container waiting states. */
 function pendingReason(pod: V1Pod): string {
@@ -69,6 +96,15 @@ function pendingReason(pod: V1Pod): string {
   }
   return reasons.length > 0 ? reasons.join("; ").slice(0, 1_000) : "pod Pending";
 }
+
+/** True when a pending pod will not start without someone changing something. */
+function stuck(pod: V1Pod): boolean {
+  const scheduled = pod.status?.conditions?.find((c) => c.type === "PodScheduled");
+  if (scheduled?.status === "False" && scheduled.reason === "Unschedulable") return true;
+  return [...(pod.status?.initContainerStatuses ?? []), ...(pod.status?.containerStatuses ?? [])].some((s) => STUCK_WAITING.has(s.state?.waiting?.reason ?? ""));
+}
+
+const NO_POD = "no pod was created (namespace quota exhausted, or pod creation refused)";
 
 const failure = (start: number, error: string, extra: Partial<TestRun> = {}): TestRun => ({
   passed: false,
@@ -89,14 +125,14 @@ async function readLogs(k8s: SandboxK8s, namespace: string, pod: V1Pod | undefin
   return { prepare: await read("prepare"), test: await read("test") };
 }
 
-/** Validates the input, runs the Job and returns its TestRun. Throws only for invalid input or when the Job cannot be created. */
+/** Validates the input, runs the Job and returns its TestRun. Throws for invalid input, cancellation, or when the Job cannot be created. */
 export async function runTests(k8s: SandboxK8s, raw: RunInput, opts: RunnerOptions): Promise<TestRun> {
   const input = parseRunInput(raw);
   if (input.patch !== undefined) {
     const policy = checkDiffPolicy(input.patch, input.service, PATCH_LINE_CEILING);
     if (!policy.ok) throw new Error(`the patch is refused by the diff policy: ${policy.violations.join("; ")}`);
   }
-  const { namespace } = opts;
+  const { namespace, signal } = opts;
   const log = opts.log ?? (() => undefined);
   const pollMs = opts.pollMs ?? 2_000;
   const job = buildJob({ ...input, ...opts, namespace });
@@ -106,72 +142,86 @@ export async function runTests(k8s: SandboxK8s, raw: RunInput, opts: RunnerOptio
   const start = Date.now();
   const deadline = start + (opts.deadlineMs ?? (activeDeadline + 120) * 1_000);
   const waited = () => `${Math.round((Date.now() - start) / 1_000)}s`;
+  const read = () => retrying(() => k8s.readJob(namespace, name), pollMs, signal);
 
-  // Create the Job, or reuse the one an earlier try of this activity created with the same input.
-  let existing = await retrying(() => k8s.readJob(namespace, name), pollMs);
-  if (existing && existing.metadata?.annotations?.[INPUT_ANNOTATION] !== digest) {
+  // Attach to this run's Job: reuse one with the same input digest, replace one built from other
+  // input, else create it. Every path ends with a read, so a create that lost a race is checked too.
+  let current: V1Job | null = null;
+  for (let round = 0; round < 4 && !current; round++) {
+    const existing = await read();
+    if (!existing) {
+      const created = await k8s.createJob(namespace, job);
+      log(created === "created" ? "created sandbox Job" : "a sandbox Job of this name appeared; checking it", { job: name });
+      continue;
+    }
+    if (existing.metadata?.annotations?.[INPUT_ANNOTATION] === digest) {
+      current = existing;
+      log("attached to sandbox Job", { job: name });
+      break;
+    }
     log("replacing a leftover Job built from different input", { job: name });
     await k8s.deleteJob(namespace, name);
-    while (existing && Date.now() < deadline) {
-      await sleep(Math.min(pollMs, deadline - Date.now()));
-      existing = await k8s.readJob(namespace, name).catch(() => existing);
+    let gone: V1Job | null = existing;
+    while (gone && Date.now() < deadline) {
+      await sleep(Math.min(pollMs, deadline - Date.now()), signal);
+      gone = await k8s.readJob(namespace, name).catch(() => gone);
     }
-    if (existing) return failure(start, `a leftover Job ${name} built from different input could not be removed in time`);
+    if (gone) return failure(start, `a leftover Job ${name} built from different input could not be removed in time`);
   }
-  if (!existing) {
-    const created = await k8s.createJob(namespace, job);
-    log(created === "created" ? "created sandbox Job" : "sandbox Job already exists; reusing it", { job: name });
-  } else {
-    log("reusing sandbox Job", { job: name });
+  if (!current) throw new Error(`could not create or attach to the sandbox Job ${name}`);
+  let uid = current.metadata?.uid ?? "";
+
+  // Gives up on an unfinished Job: deleted, since nothing will read it.
+  const giveUp = async (error: string, extra: Partial<TestRun> = {}) => {
+    await k8s.deleteJob(namespace, name).catch((e: unknown) => log("deleting the sandbox Job failed; its deadline and TTL will remove it", { job: name, error: String(e) }));
+    return failure(start, error, extra);
+  };
+  const pods = async () => newest(uid ? await k8s.listPods(namespace, uid).catch(() => []) : []);
+
+  let done: ReturnType<typeof finished> = finished(current);
+  while (!done) {
+    if (signal?.aborted) throw new Cancelled();
+    try {
+      const latest = await k8s.readJob(namespace, name);
+      if (!latest) return failure(start, `the sandbox Job ${name} disappeared before its result was read`);
+      uid = latest.metadata?.uid ?? uid;
+      done = finished(latest);
+      if (done) break;
+    } catch (error) {
+      log("reading the sandbox Job failed; retrying", { job: name, error: String(error) });
+    }
+    const pod = await pods();
+    if (pod && isPending(pod) && stuck(pod)) return giveUp(`the sandbox Job did not start within ${waited()}: ${pendingReason(pod)}`);
+    if (Date.now() >= deadline) break;
+    await sleep(Math.min(pollMs, deadline - Date.now()), signal);
   }
 
-  try {
-    let done: ReturnType<typeof finished> = null;
-    let vanished = false;
-    while (!done) {
-      try {
-        const current = await k8s.readJob(namespace, name);
-        if (!current) {
-          vanished = true;
-          break;
-        }
-        done = finished(current);
-        if (done) break;
-      } catch (error) {
-        log("reading the sandbox Job failed; retrying", { job: name, error: String(error) });
-      }
-      if (Date.now() >= deadline) break;
-      await sleep(Math.min(pollMs, deadline - Date.now()));
-    }
-
-    const pod = newest(await k8s.listPods(namespace, name).catch(() => []));
-    if (vanished) return failure(start, `the sandbox Job ${name} disappeared before its result was read`);
-
-    if (!done) {
-      if (!pod) return failure(start, `the sandbox Job did not start within ${waited()}: no pod was created (namespace quota exhausted, or pod creation refused)`);
-      if ((pod.status?.phase ?? "Pending") === "Pending") return failure(start, `the sandbox Job did not start within ${waited()}: ${pendingReason(pod)}`);
-      const logs = await readLogs(k8s, namespace, pod);
-      const partial = parseResult(logs.test, logs.prepare);
-      return failure(start, `the sandbox Job did not finish within ${waited()}`, { log: partial.log });
-    }
-
+  const pod = await pods();
+  if (!done) {
+    if (!pod) return giveUp(`the sandbox Job did not start within ${waited()}: ${NO_POD}`);
+    if (isPending(pod)) return giveUp(`the sandbox Job did not start within ${waited()}: ${pendingReason(pod)}`);
     const logs = await readLogs(k8s, namespace, pod);
-    const result = parseResult(logs.test, logs.prepare);
-    result.durationMs = Date.now() - start;
-    if (!pod) return { ...result, passed: false, error: `the sandbox Job ${done.type === "Failed" ? "failed" : "finished"} without a pod (${done.reason ?? "no reason given"})` };
-
-    // The marker comes from the sandbox's own script, but check it against what Kubernetes saw.
-    const testExit = pod.status?.containerStatuses?.find((s) => s.name === "test")?.state?.terminated?.exitCode;
-    if (result.passed && testExit !== 0) {
-      result.passed = false;
-      result.error = `the test container exited with ${testExit ?? "no exit code"}`;
-    }
-    if (done.reason === "DeadlineExceeded") {
-      result.passed = false;
-      result.error = `the sandbox Job hit its active deadline of ${activeDeadline}s${result.error ? `; ${result.error}` : ""}`;
-    }
-    return result;
-  } finally {
-    await k8s.deleteJob(namespace, name).catch((error: unknown) => log("deleting the sandbox Job failed; its TTL will remove it", { job: name, error: String(error) }));
+    return giveUp(`the sandbox Job did not finish within ${waited()}`, { log: parseResult(logs.test, logs.prepare).log });
   }
+
+  // Finished. The Job controller enforces activeDeadlineSeconds from Job start, Pending included,
+  // so a Job that never ran ends here as DeadlineExceeded rather than at the runner's deadline.
+  const stopped = done.reason === "DeadlineExceeded" ? `; the Job hit its active deadline of ${activeDeadline}s` : done.reason ? ` (${done.reason})` : "";
+  if (!pod) return failure(start, `the sandbox Job did not start: ${NO_POD}${stopped}`);
+  if (isPending(pod)) return failure(start, `the sandbox Job did not start: ${pendingReason(pod)}${stopped}`);
+
+  const logs = await readLogs(k8s, namespace, pod);
+  const result = parseResult(logs.test, logs.prepare);
+  result.durationMs = Date.now() - start;
+  // The marker comes from the sandbox's own script, but check it against what Kubernetes saw.
+  const testExit = pod.status?.containerStatuses?.find((s) => s.name === "test")?.state?.terminated?.exitCode;
+  if (result.passed && testExit !== 0) {
+    result.passed = false;
+    result.error = `the test container exited with ${testExit ?? "no exit code"}`;
+  }
+  if (done.reason === "DeadlineExceeded") {
+    result.passed = false;
+    result.error = `the sandbox Job hit its active deadline of ${activeDeadline}s${result.error ? `; ${result.error}` : ""}`;
+  }
+  return result;
 }

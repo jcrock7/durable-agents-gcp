@@ -41,6 +41,17 @@ describe("sandbox-runner MCP server", () => {
     expect(k8s.created).toHaveLength(1);
   });
 
+  it("stops a run_tests call when the request goes away, and leaves the Job running", async () => {
+    const k8s = fakeK8s({ podPhase: "Running" });
+    const abort = new AbortController();
+    const { call } = await connect({ k8s, runner: { ...runner, deadlineMs: 60_000 }, signal: abort.signal });
+    setTimeout(() => abort.abort(), 30);
+    const r = await call("run_tests", { repo: "acme/cve-fleet", sha: "e".repeat(40), service: "svc-auth", caseId: "cve-svc-auth-jsonwebtoken", attempt: "baseline" });
+    expect(r).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("cancelled") }] });
+    expect(k8s.created).toHaveLength(1);
+    expect(k8s.deleted).toEqual([]);
+  });
+
   it("reports bad input as a tool error and creates no Job", async () => {
     const k8s = fakeK8s();
     const { call } = await connect({ k8s, runner });

@@ -44,9 +44,10 @@ describe("buildJob", () => {
     const patch = "--- a/svc-auth/src/a.ts\n+++ b/svc-auth/src/a.ts\n@@ -1 +1 @@\n-a\n+b $(rm -rf /) `id`\n";
     const job = buildJob({ ...parseRunInput({ ...input, patch }), ...base });
     const [init, test] = [job.spec!.template.spec!.initContainers![0]!, job.spec!.template.spec!.containers[0]!];
-    expect(envOf(init)).toMatchObject({ SBX_REPO: "acme/cve-fleet", SBX_SHA: "a".repeat(40), SBX_SERVICE: "svc-auth", SBX_UPGRADE_PACKAGE: "jsonwebtoken", SBX_UPGRADE_VERSION: "9.0.0", SBX_PATCH: patch });
+    expect(envOf(init)).toMatchObject({ SBX_REPO: "acme/cve-fleet", SBX_SHA: "a".repeat(40), SBX_SERVICE: "svc-auth", SBX_UPGRADE_PACKAGE: "jsonwebtoken", SBX_UPGRADE_VERSION: "9.0.0", SBX_PATCH_B64: Buffer.from(patch).toString("base64") });
+    expect(envOf(init)).not.toHaveProperty("SBX_PATCH");
     expect(envOf(test)).toMatchObject({ SBX_SERVICE: "svc-auth" });
-    expect(envOf(test)).not.toHaveProperty("SBX_PATCH");
+    expect(envOf(test)).not.toHaveProperty("SBX_PATCH_B64");
     const scripts = [...(init.command ?? []), ...(init.args ?? []), ...(test.command ?? []), ...(test.args ?? [])].join("\n");
     for (const value of ["acme/cve-fleet", "a".repeat(40), "jsonwebtoken", "9.0.0", "rm -rf", "cve-svc-auth"]) expect(scripts).not.toContain(value);
     expect(scripts).toContain('"https://codeload.github.com/${SBX_REPO}/tar.gz/${SBX_SHA}"');
@@ -57,11 +58,54 @@ describe("buildJob", () => {
     expect(envOf(test).SBX_EMIT_RESULT).toContain("@@SANDBOX_RESULT@@");
   });
 
+  it("leaves Kubernetes no $(VAR) or $$ to expand anywhere but the proxy URLs", () => {
+    const patch = "--- a/svc-auth/src/a.ts\n+++ b/svc-auth/src/a.ts\n@@ -1 +1 @@\n-a\n+const p = `$(SANDBOX_PROXY_PASSWORD) $(HTTPS_PROXY) $${x}`;\n";
+    const pod = buildJob({ ...parseRunInput({ ...input, patch }), ...base }).spec!.template.spec!;
+    for (const c of [...pod.initContainers!, ...pod.containers]) {
+      for (const e of c.env ?? []) {
+        if (/^(HTTPS?_PROXY|https?_proxy)$/.test(e.name)) expect(e.value).toBe("http://sandbox:$(SANDBOX_PROXY_PASSWORD)@sandbox-egress:3128");
+        else expect(e.value ?? "", e.name).not.toContain("$");
+      }
+      const names = (c.env ?? []).map((e) => e.name);
+      for (const text of [...(c.command ?? []), ...(c.args ?? [])]) {
+        expect(text).not.toContain("$$");
+        for (const m of text.matchAll(/\$\(([A-Za-z_][A-Za-z0-9_]*)\)/g)) expect(names, `$(${m[1]}) in ${c.name}`).not.toContain(m[1]);
+      }
+    }
+  });
+
+  it("passes the patch byte for byte, $(VAR) and $$ included", () => {
+    const patch = "--- a/svc-auth/src/a.ts\n+++ b/svc-auth/src/a.ts\n@@ -1 +1 @@\n-a\n+const p = `$(SANDBOX_PROXY_PASSWORD) $${x} \u00e9`;\n";
+    const init = buildJob({ ...parseRunInput({ ...input, patch }), ...base }).spec!.template.spec!.initContainers![0]!;
+    expect(Buffer.from(envOf(init).SBX_PATCH_B64!, "base64").toString("utf8")).toBe(patch);
+    expect(init.args!.join("\n")).toContain("base64 -d");
+  });
+
+  it("keeps the encoded patch well under Linux's 128 KiB limit for one env string", () => {
+    const line = "+" + "x".repeat(99) + "\n";
+    const body = (n: number) => `--- a/svc-auth/src/a.ts\n+++ b/svc-auth/src/a.ts\n@@ -0,0 +1,${n} @@\n${line.repeat(n)}`;
+    expect(() => parseRunInput({ ...input, patch: body(950) })).toThrow();
+    const ok = parseRunInput({ ...input, patch: body(850) });
+    const init = buildJob({ ...ok, ...base }).spec!.template.spec!.initContainers![0]!;
+    expect(`SBX_PATCH_B64=${envOf(init).SBX_PATCH_B64}`.length).toBeLessThan(128 * 1024 - 4096);
+  });
+
+  it("fits every step's time budget inside the Job's active deadline, with headroom for pod start", () => {
+    const job = buildJob({ ...input, ...base });
+    const [init, test] = [job.spec!.template.spec!.initContainers![0]!, job.spec!.template.spec!.containers[0]!];
+    const budget = Number(envOf(init).SBX_FETCH_TIMEOUT) + Number(envOf(init).SBX_INSTALL_TIMEOUT) + Number(envOf(test).SBX_TEST_TIMEOUT) + 3 * 10;
+    expect(job.spec!.activeDeadlineSeconds).toBe(900);
+    expect(budget).toBeLessThanOrEqual(900 - 60);
+    expect(init.args!.join("\n")).toContain('--max-time "$SBX_FETCH_TIMEOUT"');
+  });
+
+  it("ends pnpm's options before the package spec", () => expect(buildJob({ ...input, ...base }).spec!.template.spec!.initContainers![0]!.args!.join("\n")).toContain("add --save-exact -- "));
+
   it("installs from the frozen lockfile when there is no upgrade", () => {
     const { upgrade: _, ...noUpgrade } = input;
     const init = buildJob({ ...parseRunInput(noUpgrade), ...base }).spec!.template.spec!.initContainers![0]!;
     expect(envOf(init)).not.toHaveProperty("SBX_UPGRADE_PACKAGE");
-    expect(envOf(init)).not.toHaveProperty("SBX_PATCH");
+    expect(envOf(init)).not.toHaveProperty("SBX_PATCH_B64");
     expect(init.args!.join("\n")).toContain("--frozen-lockfile");
   });
 
@@ -113,6 +157,8 @@ describe("parseRunInput", () => {
     ["attempt", { attempt: "1 2" }],
     ["patch", { patch: "--- a/x\0" }],
     ["upgrade", { upgrade: { package: "jsonwebtoken;id", version: "9.0.0" } }],
+    ["upgrade", { upgrade: { package: "-dash-first", version: "9.0.0" } }],
+    ["upgrade", { upgrade: { package: "@-x/y", version: "9.0.0" } }],
     ["upgrade", { upgrade: { package: "jsonwebtoken", version: "latest" } }],
     ["upgrade", { upgrade: { package: "jsonwebtoken", version: "9.0.0 || $(id)" } }],
   ])("refuses a bad %s", (_, bad) => expect(() => parseRunInput({ ...input, ...bad })).toThrow());

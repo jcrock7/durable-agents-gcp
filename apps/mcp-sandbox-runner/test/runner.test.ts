@@ -8,10 +8,10 @@ const marker = (r: Record<string, unknown>) => `${MARKER} ${JSON.stringify({ pha
 
 describe("runTests", () => {
   it("gives up at the deadline and deletes a Job that never starts", async () => {
-    const k8s = fakeK8s({ podPhase: "Pending", waitingReason: "ImagePullBackOff" });
+    const k8s = fakeK8s({ podPhase: "Pending", waitingReason: "ContainerCreating" });
     const r = await runTests(k8s, input, { ...opts, deadlineMs: 50 });
     expect(r).toMatchObject({ passed: false, phase: "fetch", exitCode: null, error: expect.stringContaining("did not start") });
-    expect(r.error).toContain("ImagePullBackOff");
+    expect(r.error).toContain("ContainerCreating");
     expect(k8s.deleted).toContain(jobName(input));
   });
 
@@ -22,6 +22,34 @@ describe("runTests", () => {
     expect(k8s.deleted).toEqual([jobName(input)]);
   });
 
+  it.each([
+    ["an image pull failure", { waitingReason: "ImagePullBackOff" }, "ImagePullBackOff"],
+    ["a bad image name", { waitingReason: "ErrImagePull" }, "ErrImagePull"],
+    ["an unschedulable pod", { unscheduledReason: "Unschedulable" }, "Unschedulable"],
+  ])("gives up at once on %s, without waiting for the deadline", async (_, o, reason) => {
+    const k8s = fakeK8s({ podPhase: "Pending", ...o });
+    const started = Date.now();
+    const r = await runTests(k8s, input, { ...opts, deadlineMs: 60_000 });
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(r).toMatchObject({ passed: false, phase: "fetch", error: expect.stringContaining("did not start") });
+    expect(r.error).toContain(reason);
+    expect(k8s.deleted).toEqual([jobName(input)]);
+  });
+
+  it("says a Job the controller stopped at its active deadline did not start, when its pod is still Pending", async () => {
+    const k8s = fakeK8s({ podPhase: "Pending", waitingReason: "ContainerCreating", jobCondition: { type: "Failed", reason: "DeadlineExceeded" } });
+    const r = await runTests(k8s, input, opts);
+    expect(r).toMatchObject({ passed: false, phase: "fetch", error: expect.stringContaining("did not start") });
+    expect(r.error).toContain("ContainerCreating");
+    expect(r.error).toContain("active deadline");
+  });
+
+  it("says a Job the controller stopped at its active deadline did not start, when it never got a pod", async () => {
+    const k8s = fakeK8s({ jobCondition: { type: "Failed", reason: "DeadlineExceeded" } });
+    const r = await runTests(k8s, input, opts);
+    expect(r).toMatchObject({ passed: false, error: expect.stringMatching(/did not start.*no pod/) });
+  });
+
   it("gives up at the deadline when a started Job does not finish", async () => {
     const k8s = fakeK8s({ podPhase: "Running" });
     const r = await runTests(k8s, input, { ...opts, deadlineMs: 50 });
@@ -29,7 +57,7 @@ describe("runTests", () => {
     expect(k8s.deleted).toEqual([jobName(input)]);
   });
 
-  it("runs a Job to completion, reads both logs and deletes the Job", async () => {
+  it("runs a Job to completion, reads both logs, and leaves the finished Job to its TTL", async () => {
     const k8s = fakeK8s({ podPhase: "Succeeded", prepareLog: "installed\n", testLog: `ok\n${marker({ lockfileDiff: "d" })}` });
     const r = await runTests(k8s, input, opts);
     expect(r).toMatchObject({ passed: true, phase: "done", exitCode: 0, lockfileDiff: "d", summary: { total: 4, failed: 0 }, log: "installed\nok\n" });
@@ -38,7 +66,30 @@ describe("runTests", () => {
     expect(k8s.created).toHaveLength(1);
     expect(k8s.created[0]!.metadata!.namespace).toBe("sandbox");
     expect(k8s.logReads).toEqual([`${jobName(input)}-abcde/prepare`, `${jobName(input)}-abcde/test`]);
-    expect(k8s.deleted).toEqual([jobName(input)]);
+    expect(k8s.deleted).toEqual([]);
+  });
+
+  it("finds the Job's pods by its controller uid", async () => {
+    const k8s = fakeK8s({ podPhase: "Succeeded", testLog: marker({}) });
+    await runTests(k8s, input, opts);
+    expect(k8s.podQueries).toEqual([k8s.jobs.get(jobName(input))!.metadata!.uid]);
+  });
+
+  it("gives both of two runs attached to the same Job the real result", async () => {
+    const k8s = fakeK8s({ podPhase: "Succeeded", testLog: marker({}) });
+    const [a, b] = await Promise.all([runTests(k8s, input, opts), runTests(k8s, input, opts)]);
+    expect(a.passed).toBe(true);
+    expect(b.passed).toBe(true);
+    expect(k8s.created).toHaveLength(1);
+    expect(k8s.deleted).toEqual([]);
+  });
+
+  it("stops polling when cancelled, and leaves the Job for a retry to pick up", async () => {
+    const k8s = fakeK8s({ podPhase: "Running" });
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 30);
+    await expect(runTests(k8s, input, { ...opts, deadlineMs: 60_000, signal: controller.signal })).rejects.toThrow(/cancelled/);
+    expect(k8s.deleted).toEqual([]);
   });
 
   it("reports failing tests as not passed, at phase test", async () => {
@@ -52,7 +103,7 @@ describe("runTests", () => {
     expect((await runTests(k8s, input, opts)).passed).toBe(false);
   });
 
-  it("explains a Job stopped by its active deadline", async () => {
+  it("explains a started Job stopped by its active deadline", async () => {
     const k8s = fakeK8s({ podPhase: "Failed", testExitCode: 137, jobCondition: { type: "Failed", reason: "DeadlineExceeded" }, testLog: "still running\n" });
     const r = await runTests(k8s, input, opts);
     expect(r).toMatchObject({ passed: false, error: expect.stringContaining("active deadline") });
@@ -64,7 +115,7 @@ describe("runTests", () => {
     const r = await runTests(k8s, input, opts);
     expect(r.passed).toBe(true);
     expect(k8s.created).toHaveLength(0);
-    expect(k8s.deleted).toEqual([jobName(input)]);
+    expect(k8s.deleted).toEqual([]);
   });
 
   it("replaces a leftover Job of the same name that was built from different input", async () => {
@@ -74,7 +125,17 @@ describe("runTests", () => {
     expect(r.passed).toBe(true);
     expect(k8s.created).toHaveLength(1);
     expect(k8s.created[0]!.metadata!.annotations!["sandbox.agents/input"]).not.toBe(stale.metadata!.annotations!["sandbox.agents/input"]);
-    expect(k8s.deleted).toEqual([jobName(input), jobName(input)]);
+    expect(k8s.deleted).toEqual([jobName(input)]);
+  });
+
+  it("checks the input digest of a Job that appeared between the read and the create", async () => {
+    const stale = buildJob({ ...parseRunInput({ ...input, sha: "d".repeat(40) }), ...opts });
+    const k8s = fakeK8s({ raceJob: stale, podPhase: "Succeeded", testLog: marker({}) });
+    const r = await runTests(k8s, input, opts);
+    expect(r.passed).toBe(true);
+    expect(k8s.deleted).toEqual([jobName(input)]);
+    expect(k8s.created).toHaveLength(1);
+    expect(k8s.jobs.get(jobName(input))!.metadata!.annotations!["sandbox.agents/input"]).toBe(buildJob({ ...parseRunInput(input), ...opts }).metadata!.annotations!["sandbox.agents/input"]);
   });
 
   it("keeps polling through a transient API error", async () => {

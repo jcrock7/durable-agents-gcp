@@ -7,6 +7,8 @@ import { runTests, type RunnerOptions, type SandboxK8s } from "./runner.js";
 export interface SandboxServerDeps {
   k8s: SandboxK8s;
   runner: RunnerOptions;
+  /** Aborted when the HTTP request goes away; run_tests then stops waiting and leaves the Job for a retry. */
+  signal?: AbortSignal;
 }
 
 const json = (value: object) => ({ content: [{ type: "text" as const, text: JSON.stringify(value) }], structuredContent: value as Record<string, unknown> });
@@ -50,7 +52,11 @@ export function createSandboxServer(deps: SandboxServerDeps): McpServer {
       inputSchema: RunInputSchema.shape,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    async (args) => guarded(async () => json(await runTests(deps.k8s, args, deps.runner))),
+    async (args, extra) =>
+      guarded(async () => {
+        const signals = [extra.signal, deps.signal, deps.runner.signal].filter((s): s is AbortSignal => s !== undefined);
+        return json(await runTests(deps.k8s, args, { ...deps.runner, ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}) }));
+      }),
   );
 
   return server;

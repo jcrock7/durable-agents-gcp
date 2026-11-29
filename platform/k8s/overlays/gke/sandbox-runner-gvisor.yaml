@@ -1,0 +1,22 @@
+# On GKE every sandbox Job runs under gVisor (GKE Sandbox): mcp-sandbox-runner sets
+# runtimeClassName: gvisor on the Job's pod when SANDBOX_RUNTIME_CLASS is set. k3d has no gVisor, so
+# only this overlay sets it.
+#
+# Autopilot (platform/modules/gke-autopilot): GKE Sandbox is built in from GKE 1.27.4-gke.800, and the
+# cluster's REGULAR release channel is well past that. There is no Sandbox node pool to create
+# (Autopilot has no node pools), and no node selector or toleration to add: the gvisor RuntimeClass
+# that GKE installs carries its own scheduling, and Autopilot puts such pods on sandbox nodes. So
+# nothing changes in Terraform. (A Standard cluster would need a node pool with
+# sandbox_config { sandbox_type = "gvisor" }; this platform has none.)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-sandbox-runner
+spec:
+  template:
+    spec:
+      containers:
+        - name: sandbox-runner
+          env:
+            - name: SANDBOX_RUNTIME_CLASS
+              value: gvisor

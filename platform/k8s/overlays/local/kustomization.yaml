@@ -32,6 +32,15 @@ configMapGenerator:
       disableNameSuffixHash: true
       annotations:
         config.kubernetes.io/local-config: "true"
+  # The sandbox-egress Service's ClusterIP (SANDBOX_EGRESS_IP), written by scripts/local/apply-k8s.sh
+  # after it applies platform/sandbox; see sandbox.env.example.
+  - name: sandbox-settings
+    envs:
+      - sandbox.env
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        config.kubernetes.io/local-config: "true"
 
 patches:
   - path: litellm-adc.yaml
@@ -53,6 +62,18 @@ replacements:
     targets:
       - select: { kind: Deployment, name: mcp-osv }
         fieldPaths: ["spec.template.spec.containers.[name=osv].image"]
+  - source: { kind: ConfigMap, name: image-settings, fieldPath: data.MCP_SANDBOX_RUNNER_IMAGE }
+    targets:
+      - select: { kind: Deployment, name: mcp-sandbox-runner }
+        fieldPaths: ["spec.template.spec.containers.[name=sandbox-runner].image"]
+  - source: { kind: ConfigMap, name: image-settings, fieldPath: data.SANDBOX_IMAGE_IMAGE }
+    targets:
+      - select: { kind: Deployment, name: mcp-sandbox-runner }
+        fieldPaths: ["spec.template.spec.containers.[name=sandbox-runner].env.[name=SANDBOX_IMAGE].value"]
+  - source: { kind: ConfigMap, name: sandbox-settings, fieldPath: data.SANDBOX_EGRESS_IP }
+    targets:
+      - select: { kind: Deployment, name: mcp-sandbox-runner }
+        fieldPaths: ["spec.template.spec.containers.[name=sandbox-runner].env.[name=SANDBOX_EGRESS_IP].value"]
   - source: { kind: ConfigMap, name: image-settings, fieldPath: data.WORKER_IMAGE }
     targets:
       - select: { kind: Deployment, name: worker }

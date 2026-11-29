@@ -65,9 +65,13 @@ log "wrote ${OVERLAY#"$REPO_ROOT"/}/cluster.env"
 "${REPO_ROOT}/scripts/gke/build-push.sh" mcp-docs
 "${REPO_ROOT}/scripts/gke/build-push.sh" mcp-match-engine
 "${REPO_ROOT}/scripts/gke/build-push.sh" mcp-osv
+"${REPO_ROOT}/scripts/gke/build-push.sh" mcp-sandbox-runner
+"${REPO_ROOT}/scripts/gke/build-push.sh" sandbox-image
 "${REPO_ROOT}/scripts/gke/build-push.sh" api
 
 if [[ "${1:-}" == "diff" ]]; then
+  write_sandbox_env "$OVERLAY"
+  kubectl diff -k "${REPO_ROOT}/platform/sandbox" || true
   kubectl diff -k "$OVERLAY" || true
   exit 0
 fi
@@ -79,6 +83,7 @@ kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f - >/d
 apply_secret iap-oauth-client Opaque "key=${IAP_OAUTH_CLIENT_SECRET}"
 ensure_platform_secrets gsm
 ensure_erp_secrets
+ensure_sandbox "$OVERLAY"
 kubectl apply -k "$OVERLAY"
 wait_for_services
 wait_for_mcp

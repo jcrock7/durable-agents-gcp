@@ -1,0 +1,182 @@
+# sandbox-egress: the only way out of a sandbox Job, and only for its `prepare` init container.
+# Squid (Canonical's ubuntu/squid image, pinned by digest) with:
+#   - basic auth as user "sandbox", password from Secret sandbox-egress-auth (key password). The apply
+#     scripts generate it (random hex, kept across runs); only the prepare container gets it, through
+#     a secretKeyRef in its own env, so the test container in the same pod cannot use the proxy even
+#     though the pod's NetworkPolicy lets it connect (it gets 407).
+#   - CONNECT only, to port 443 only, to registry.npmjs.org and codeload.github.com only (exact
+#     names, no reverse lookups); anything else gets 403. No caching, no plain HTTP forwarding.
+# Its own egress is limited to TCP 443 on public addresses plus DNS (networkpolicies.yaml).
+#
+# SANDBOX_EGRESS_IP: run pods have no DNS at all (the runner sets dnsPolicy None and a hostAliases
+# entry for sandbox-egress). The apply scripts read this Service's ClusterIP after applying it and
+# set it on the runner Deployment, rather than fixing an address here: one source of truth, and it
+# stays right if the k3d or GKE service range changes (k3d 10.43.0.0/16, GKE services_cidr in
+# platform/modules/network). The address only changes if the Service is deleted and created again,
+# and re-running the apply script picks the new one up.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sandbox-egress
+  namespace: sandbox
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sandbox-egress
+  namespace: sandbox
+data:
+  squid.conf: |
+    # Squid for the sandbox: an allow-list tunnel, not a cache. Runs as a non-root user with a
+    # read-only root filesystem; it writes only its pid file to /tmp and logs to stdout/stderr.
+    http_port 3128
+    visible_hostname sandbox-egress
+    httpd_suppress_version_string on
+    forwarded_for delete
+
+    # Who: user "sandbox" with the password in /etc/sandbox-egress-auth/password (auth.sh).
+    auth_param basic program /usr/bin/sh /etc/sandbox-egress/auth.sh
+    auth_param basic children 2 startup=1 idle=1
+    auth_param basic realm sandbox-egress
+    auth_param basic credentialsttl 5 minutes
+    acl sandbox_user proxy_auth sandbox
+
+    # Where: these two hosts exactly (-n: never match through a reverse DNS lookup), port 443, CONNECT.
+    acl allowed_hosts dstdomain -n registry.npmjs.org codeload.github.com
+    acl tls_port port 443
+    # CONNECT, to_localhost and to_linklocal are predefined.
+
+    http_access deny !CONNECT
+    http_access deny !tls_port
+    http_access deny !sandbox_user
+    http_access deny !allowed_hosts
+    http_access deny to_localhost
+    http_access deny to_linklocal
+    http_access allow CONNECT tls_port sandbox_user allowed_hosts
+    http_access deny all
+
+    # No cache, nothing written to disk.
+    cache deny all
+    cache_mem 8 MB
+    pid_filename /tmp/squid.pid
+    coredump_dir /tmp
+    netdb_filename none
+    logfile_rotate 0
+    access_log stdio:/dev/stdout
+    cache_log /dev/stderr
+    cache_store_log none
+    max_filedescriptors 1024
+    shutdown_lifetime 2 seconds
+    pinger_enable off
+  # Squid's basic auth helper protocol: one "user password" line in (URL-escaped; the password is hex
+  # and the user plain letters, so nothing is escaped), "OK" or "ERR" out. The password file is
+  # read on every request, so a new Secret value applies without a restart. Uses only shell builtins.
+  auth.sh: |
+    while read -r user pass rest; do
+      expected=""
+      read -r expected < /etc/sandbox-egress-auth/password || true
+      if [ -n "$expected" ] && [ -z "$rest" ] && [ "$user" = sandbox ] && [ "$pass" = "$expected" ]; then
+        echo OK
+      else
+        echo ERR
+      fi
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sandbox-egress
+  namespace: sandbox
+  labels:
+    app.kubernetes.io/name: sandbox-egress
+spec:
+  replicas: 1
+  # The quota leaves room for one proxy pod beside five sandbox pods, so replace it rather than
+  # surge a second one next to it.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sandbox-egress
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sandbox-egress
+    spec:
+      serviceAccountName: sandbox-egress
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 10
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 584792 # the image's own non-root user
+        runAsGroup: 584792
+        fsGroup: 584792
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: squid
+          # Squid 7.2 on Ubuntu 26.04 (stable channel), multi-arch index digest.
+          image: docker.io/ubuntu/squid:7.2-26.04_stable@sha256:51e524f1b8c72b5ce15c288ba0b1618771cee09dc1a317b0dd7d81dc4f441312
+          # Squid itself, not the image's pebble entrypoint (which tails log files and creates cache dirs).
+          command: ["/usr/sbin/squid-gnutls", "-N", "-f", "/etc/sandbox-egress/squid.conf"]
+          ports:
+            - name: proxy
+              containerPort: 3128
+          readinessProbe:
+            tcpSocket:
+              port: proxy
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: proxy
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/sandbox-egress
+              readOnly: true
+            - name: auth
+              mountPath: /etc/sandbox-egress-auth
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: sandbox-egress
+        - name: auth
+          secret:
+            secretName: sandbox-egress-auth
+            defaultMode: 0440 # group fsGroup: readable by squid's helper, no one else
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sandbox-egress
+  namespace: sandbox
+  labels:
+    app.kubernetes.io/name: sandbox-egress
+spec:
+  selector:
+    app.kubernetes.io/name: sandbox-egress
+  ports:
+    - name: proxy
+      port: 3128
+      targetPort: proxy

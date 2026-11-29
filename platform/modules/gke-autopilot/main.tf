@@ -42,6 +42,10 @@ resource "google_container_cluster" "this" {
     }
   }
 
+  # The release channel also keeps the cluster on versions the CVE Remediator's sandbox needs:
+  # Kubernetes 1.27+ (the batch.kubernetes.io/controller-uid Job label) and GKE 1.27.4-gke.800+ for
+  # GKE Sandbox on Autopilot, which needs no node pool: a pod asks for it with runtimeClassName
+  # gvisor (platform/k8s/overlays/gke/sandbox-runner-gvisor.yaml).
   release_channel {
     channel = var.release_channel
   }

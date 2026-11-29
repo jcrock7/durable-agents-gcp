@@ -22,6 +22,7 @@ Folders are named for **where and how often** you run them. The full order, with
 | `local/migrate-env.sh [old-env]` | Rebuilds `.env` on the current `.env.example` layout after the example gains settings: keeps every value you set, fills `GITHUB_REPOSITORY` and `IAP_MEMBERS` from git and gcloud if missing, keeps unknown keys at the end, saves the old file as `.env.bak-<timestamp>`. Prints key names only | `.env`, `.env.example` |
 | `local/load-secrets.sh` | Optional: copies `SECRET_*` values from `.env` into a k3d Secret `agent-secrets`, for third-party keys an agent may need. Not used by the platform | `SECRET_*` |
 | `local/mcp-verify.sh` | Port-forwards the MCP servers and checks them through the agent's allow-listed client: tools per server, one call each, write tools hidden from the model. Changes no data | — |
+| `local/sandbox-verify.sh` | CVE Remediator sandbox check, PASS or FAIL each: `run_tests` on a fleet service at baseline passes; a sandbox Job's test container cannot reach `example.com` (nor DNS, the API, or the proxy without its password); the egress proxy refuses `example.com` with 403 but serves `registry.npmjs.org`. Its test Jobs are deleted afterwards | `FLEET_GITHUB_REPO`, `FLEET_SERVICE`, `FLEET_REF` |
 | `local/erp-load.sh` | Resets the synthetic ERP (database `erp`) to its seeded state, dropping every resolution and outbox message | — |
 | `local/match-engine-load.sh [seconds] [concurrency]` | HPA demo: runs a load-test Job against match-engine in the cluster and prints CPU and replicas every 15 seconds as it scales up and back down | — |
 | `local/erp-event.sh receipt|reply INV-<n> [text]` | Invoice Exception Resolver demo: posts a goods receipt or a vendor reply in the synthetic ERP and signals the case to re-check at once | — |
@@ -40,7 +41,7 @@ Folders are named for **where and how often** you run them. The full order, with
 |---|---|
 | `common.sh` | `REPO_ROOT`, `load_env` (reads `.env`), `log` / `warn` / `die`, `require_cmd`, `refuse_root`. Turns on strict mode (`set -euo pipefail`), so any failed command stops the script |
 | `terraform.sh` | `tf_require_settings` (rejects placeholder values), `tf_ensure_state_bucket`, `tf_init`, `csv_to_json_list` |
-| `k8s.sh` | `install_cnpg_operator`, `apply_secret`, `ensure_platform_secrets` (Secret Manager on GKE, random on k3d), `wait_for_services`, `ensure_litellm_ui_admin` (creates the `admin` UI user and prints an invitation link until its password is set), `ensure_litellm_agent_keys` (one LiteLLM key per agent with the budget in `AGENT_BUDGETS_USD`, in Secret `litellm-agent-keys`), `wait_for_worker` |
+| `k8s.sh` | `install_cnpg_operator`, `apply_secret`, `ensure_platform_secrets` (Secret Manager on GKE, random on k3d), `wait_for_services`, `ensure_litellm_ui_admin` (creates the `admin` UI user and prints an invitation link until its password is set), `ensure_litellm_agent_keys` (one LiteLLM key per agent with the budget in `AGENT_BUDGETS_USD`, in Secret `litellm-agent-keys`), `ensure_sandbox` (namespace `sandbox`: the egress proxy password, `platform/sandbox`, and `SANDBOX_EGRESS_IP` into the overlay's `sandbox.env`), `wait_for_worker` |
 | `images.sh` | `image_tag` (commit, plus a timestamp for uncommitted changes), `build_image`, `record_image`, `k3d_registry_name` |
 
 Every runnable script starts the same way:

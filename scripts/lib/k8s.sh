@@ -242,14 +242,64 @@ load_erp() {
     "select count(*) || ' invoices, ' || (select count(*) from erp.exceptions where status = 'open') || ' open exceptions' from erp.invoices")"
 }
 
+# The CVE Remediator's test sandbox (platform/sandbox, namespace sandbox), applied before the overlay:
+#   ensure_sandbox <overlay dir>
+# 1. The namespace, then Secret sandbox-egress-auth (key password): the egress proxy's basic-auth
+#    password for user "sandbox", random hex, generated once and kept across runs. Only the proxy
+#    and the prepare container of a sandbox Job read it. Never printed; passed to kubectl on stdin.
+# 2. platform/sandbox: quota, RBAC for mcp-sandbox-runner, the egress proxy, network policies.
+# 3. The proxy Service's ClusterIP into <overlay>/sandbox.env (SANDBOX_EGRESS_IP), which the overlay
+#    sets on mcp-sandbox-runner. Read rather than fixed in the Service: see platform/sandbox/egress-proxy.yaml.
+SANDBOX_NS=sandbox
+
+sandbox_password() {
+  # 32 random bytes as hex. od rather than openssl, which Git Bash on Windows may not have.
+  od -An -N32 -tx1 /dev/urandom | tr -d ' \n'
+}
+
+ensure_sandbox() {
+  local overlay="$1" pw
+  kubectl apply -f "${REPO_ROOT}/platform/sandbox/namespace.yaml" >/dev/null
+  if kubectl -n "$SANDBOX_NS" get secret sandbox-egress-auth >/dev/null 2>&1; then
+    log "sandbox egress proxy password already exists; keeping it"
+  else
+    pw="$(sandbox_password)"
+    [[ "$pw" =~ ^[0-9a-f]{64}$ ]] || die "could not generate the sandbox egress proxy password"
+    printf 'password=%s\n' "$pw" \
+      | kubectl -n "$SANDBOX_NS" create secret generic sandbox-egress-auth --from-env-file=/dev/stdin --dry-run=client -o yaml \
+      | kubectl apply -f - >/dev/null
+    unset pw
+    log "created Secret sandbox-egress-auth in namespace ${SANDBOX_NS}"
+  fi
+  kubectl apply -k "${REPO_ROOT}/platform/sandbox"
+  write_sandbox_env "$overlay"
+  [[ -n "$(sandbox_egress_ip)" ]] || die "Service sandbox-egress has no ClusterIP: kubectl -n ${SANDBOX_NS} get svc sandbox-egress"
+  kubectl -n "$SANDBOX_NS" rollout status deployment/sandbox-egress --timeout=3m >/dev/null \
+    || warn "sandbox-egress not ready yet: kubectl -n ${SANDBOX_NS} logs deploy/sandbox-egress"
+}
+
+sandbox_egress_ip() {
+  kubectl -n "$SANDBOX_NS" get service sandbox-egress -o jsonpath='{.spec.clusterIP}' 2>/dev/null || true
+}
+
+# write_sandbox_env <overlay dir>: SANDBOX_EGRESS_IP from the live Service (empty before the first
+# apply, which only a diff sees).
+write_sandbox_env() {
+  local ip
+  ip="$(sandbox_egress_ip)"
+  [[ -z "$ip" || "$ip" =~ ^[0-9a-fA-F.:]+$ ]] || die "unexpected ClusterIP for sandbox-egress: ${ip}"
+  printf 'SANDBOX_EGRESS_IP=%s\n' "$ip" > "${1}/sandbox.env"
+  log "wrote ${1#"$REPO_ROOT"/}/sandbox.env (SANDBOX_EGRESS_IP=${ip:-unset until the first apply})"
+}
+
 # Wait for the MCP servers.
 wait_for_mcp() {
   local d
-  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv; do
+  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv mcp-sandbox-runner; do
     kubectl -n "$NS" rollout status "deployment/$d" --timeout=3m >/dev/null \
       || warn "$d not ready yet: kubectl -n $NS logs deploy/$d"
   done
-  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine, mcp-osv (check: scripts/local/mcp-verify.sh)"
+  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine, mcp-osv, mcp-sandbox-runner (check: scripts/local/mcp-verify.sh, scripts/local/sandbox-verify.sh)"
 }
 
 # The portal API's LiteLLM key (Secret litellm-portal-key, PORTAL_LITELLM_KEY): a user with the

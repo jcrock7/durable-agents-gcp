@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
+    { "path": "packages/telemetry" },
     { "path": "packages/agent-kit" },
     { "path": "agents/general/research-summarize" },
     { "path": "agents/general/invoice-exception-resolver" },

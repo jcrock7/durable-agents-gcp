@@ -170,6 +170,21 @@ The queue gives a case's slot back as soon as the case waits (for a person or a 
 
 The first run scored 78.7% on action. Its misses traced to a missing vendor id in the evidence prompt, a generator bug and an ambiguous policy line, all fixed; the policy fix was made after seeing the eval, so these numbers flatter unseen cases ([details](evals/RESULTS.md#how-this-run-differs-from-the-first-one)). Each case costs about half a cent on Flash-Lite, so a full run is about $0.50 on the agent's own key.
 
+### Tuned and held-out sets
+
+Because the policy was tuned on the labelled set, there is a second set the prompts and skills have never been checked against ([`evals/sets.json`](evals/sets.json)):
+
+| Set | Seed | Cases | Report | Run with |
+|---|---|---|---|---|
+| Tuned | 20931 (the demo ERP) | 96 | [`RESULTS.md`](evals/RESULTS.md) | `scripts/local/invoice-evals.sh` |
+| Held-out | 41207 | 95 (the demo invoice INV-20931 is the same in every seed, so it is left out) | [`RESULTS-heldout.md`](evals/RESULTS-heldout.md) | `EVAL_SET=heldout scripts/local/invoice-evals.sh` |
+
+- A held-out run builds a docs MCP server image for its seed, loads the ERP from it, runs, and then puts the demo image and ERP back, even if the run fails. The portal shows held-out data while it runs, so don't run it during a demo.
+- A complete run on real models also writes a run record to [`evals/runs/`](evals/runs/), which the portal's **Evals** page shows (commit it, then rebuild the portal image). Runs with `EVAL_LIMIT`, `EVAL_SCENARIOS`, `EVAL_PER_SCENARIO` or mock models are checks: their report goes to a temp folder and nothing is recorded.
+- Deploy the worker from the checkout before a recorded run: the record names the checkout's prompt version.
+- The two 2026-11-20 runs are backfilled records, holding only what `RESULTS.md` recorded then. The next tuned run rewrites `RESULTS.md`, including its hand-written comparison with the first run; the backfilled records keep the figures.
+- **Keep the held-out set held out.** Once a held-out run's misses lead to a prompt or skill change, that seed is no longer held out: set `heldOut: false` on it, rename it (for example `heldout-41207`), and add a new held-out seed. Its old runs keep saying they were held out when they ran.
+
 ## Demo (about 5 minutes, on k3d with `LOCAL_MODELS=flash-lite`)
 
 Set `T="kubectl -n agents exec temporal-0 -- temporal"` and start from a fresh ERP (`scripts/local/erp-load.sh`). Watch each case in the Temporal UI (`kubectl -n agents port-forward svc/temporal 8233:8233`) or with the `caseState` query.

@@ -35,7 +35,7 @@ export const RunRecordSchema = z.object({
   promptVersion: z.string().nullable(),
   casesHash: z.string().nullable(),
   casesPlanned: z.number().int(),
-  casesRan: z.number().int(),
+  casesRan: z.number().int().nullable(),
   errors: z.array(z.string()),
   totalCostUsd: z.number().nullable(),
   measures: z.array(MeasureSchema),

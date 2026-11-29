@@ -8,6 +8,7 @@ NS="${NS:-agents}"
 AGENT_BUDGETS_USD=(
   "research-summarize=2"
   "invoice-exception-resolver=3"
+  "cve-remediator=3"
 )
 
 # Install the CloudNativePG operator (pinned in platform/services/postgres/operator) and wait for it.
@@ -319,12 +320,42 @@ ensure_github_token() {
     unset token
     return 0
   fi
+  local previous
+  previous="$(kubectl -n "$NS" get configmap mcp-github-settings -o jsonpath='{.data.GITHUB_REPO}' 2>/dev/null || true)"
   kubectl -n "$NS" create configmap mcp-github-settings --from-literal="GITHUB_REPO=${repo}" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  # The worker reads the repo (FLEET_GITHUB_REPO) from this ConfigMap at start: restart it if it changed.
+  if [[ -n "$previous" && "$previous" != "$repo" ]]; then
+    kubectl -n "$NS" rollout restart deployment/worker >/dev/null 2>&1 || true
+  fi
   printf '%s' "$token" | kubectl -n "$NS" create secret generic mcp-github-token --from-file=token=/dev/stdin \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
   unset token
   log "github MCP server pinned to ${repo}; Secret mcp-github-token in place"
+}
+
+# The CVE Remediator's daily fleet sweep: Temporal Schedule cve-fleet-sweep, 06:17 UTC, starting workflow
+# fleetSweep on task queue cve-remediator with input {} (workflow ids cve-fleet-sweep-<time>). A sweep still
+# running when the next is due makes that one skip. Created, or updated if it exists, with the Temporal CLI
+# in the Temporal pod. Skipped with a warning without FLEET_GITHUB_REPO or Secret mcp-github-token, so
+# the sweep never fires against nothing. Run after Temporal is ready.
+ensure_cve_sweep_schedule() {
+  if [[ -z "${FLEET_GITHUB_REPO:-}" ]] || ! kubectl -n "$NS" get secret mcp-github-token >/dev/null 2>&1; then
+    warn "cve-fleet-sweep schedule skipped: needs FLEET_GITHUB_REPO in .env and Secret mcp-github-token (apply again once set)"
+    return 0
+  fi
+  local flags=(--schedule-id cve-fleet-sweep --cron "17 6 * * *" --overlap-policy Skip
+    --workflow-id cve-fleet-sweep --type fleetSweep --task-queue cve-remediator --input '{}')
+  local t=(kubectl -n "$NS" exec temporal-0 -- temporal)
+  if "${t[@]}" schedule describe --schedule-id cve-fleet-sweep >/dev/null 2>&1; then
+    "${t[@]}" schedule update "${flags[@]}" >/dev/null \
+      && log "Temporal Schedule cve-fleet-sweep updated (daily 06:17 UTC)" \
+      || warn "could not update Schedule cve-fleet-sweep: kubectl -n $NS exec temporal-0 -- temporal schedule describe --schedule-id cve-fleet-sweep"
+  else
+    "${t[@]}" schedule create "${flags[@]}" >/dev/null \
+      && log "Temporal Schedule cve-fleet-sweep created (daily 06:17 UTC)" \
+      || warn "could not create Schedule cve-fleet-sweep: is Temporal ready? (kubectl -n $NS get pod temporal-0)"
+  fi
 }
 
 # Wait for the MCP servers.

@@ -32,6 +32,15 @@ spec:
               value: temporal:7233
             - name: LITELLM_BASE_URL
               value: http://litellm:4000/v1
+            # The CVE Remediator's fleet repo (owner/name). The apply scripts write it to ConfigMap
+            # mcp-github-settings from FLEET_GITHUB_REPO in .env; without it the pod still starts and
+            # that agent's activities fail without retrying.
+            - name: FLEET_GITHUB_REPO
+              valueFrom:
+                configMapKeyRef:
+                  name: mcp-github-settings
+                  key: GITHUB_REPO
+                  optional: true
           # One LiteLLM virtual key per agent (LITELLM_KEY_<AGENT>), each with its own budget.
           # Created by the apply scripts; the worker never sees the master key.
           envFrom:

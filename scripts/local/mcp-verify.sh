@@ -4,14 +4,21 @@
 # server's tools, makes one read call per server, and checks that write tools stay hidden from
 # the model). Changes no data.
 #
-# Usage: scripts/local/mcp-verify.sh
+# With "cve": the CVE Remediator's servers (osv, github, sandbox-runner) and its verify script instead.
+#
+# Usage: scripts/local/mcp-verify.sh [cve]
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/k8s.sh"
 
 refuse_root
 require_cmd kubectl node pnpm
 
-AGENT="${REPO_ROOT}/agents/general/invoice-exception-resolver"
+WHICH="${1:-invoice}"
+case "$WHICH" in
+  invoice) AGENT="${REPO_ROOT}/agents/general/invoice-exception-resolver" ;;
+  cve)     AGENT="${REPO_ROOT}/agents/technology/cve-remediator" ;;
+  *) die "usage: scripts/local/mcp-verify.sh [cve]" ;;
+esac
 log "building the agent package"
 (cd "$REPO_ROOT" && pnpm install --frozen-lockfile >/dev/null && pnpm exec tsc -b "$AGENT")
 
@@ -23,20 +30,35 @@ forward() { # forward <service> <local-port>
   kubectl -n "$NS" port-forward "svc/$1" "$2:8080" >/dev/null 2>&1 &
   pids+=("$!")
 }
-forward mcp-erp-read 18081
-forward mcp-erp-write 18082
-forward mcp-docs 18083
-forward mcp-match-engine 18084
+if [[ "$WHICH" == cve ]]; then
+  forward mcp-osv 18085
+  forward mcp-github 18086
+  forward mcp-sandbox-runner 18087
+  ports=(18085 18086 18087)
+else
+  forward mcp-erp-read 18081
+  forward mcp-erp-write 18082
+  forward mcp-docs 18083
+  forward mcp-match-engine 18084
+  ports=(18081 18082 18083 18084)
+fi
 
-for port in 18081 18082 18083 18084; do
+for port in "${ports[@]}"; do
   for _ in $(seq 1 30); do
     (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null && break
     sleep 0.5
   done
 done
 
-MCP_ERP_READ_URL=http://localhost:18081/mcp \
-MCP_ERP_WRITE_URL=http://localhost:18082/mcp \
-MCP_DOCS_URL=http://localhost:18083/mcp \
-MCP_MATCH_ENGINE_URL=http://localhost:18084/mcp \
-  node "${AGENT}/dist/verify-mcp.js"
+if [[ "$WHICH" == cve ]]; then
+  MCP_OSV_URL=http://localhost:18085/mcp \
+  MCP_GITHUB_URL=http://localhost:18086/mcp \
+  MCP_SANDBOX_RUNNER_URL=http://localhost:18087/mcp \
+    node "${AGENT}/dist/verify-mcp.js"
+else
+  MCP_ERP_READ_URL=http://localhost:18081/mcp \
+  MCP_ERP_WRITE_URL=http://localhost:18082/mcp \
+  MCP_DOCS_URL=http://localhost:18083/mcp \
+  MCP_MATCH_ENGINE_URL=http://localhost:18084/mcp \
+    node "${AGENT}/dist/verify-mcp.js"
+fi

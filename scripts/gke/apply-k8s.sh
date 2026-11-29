@@ -94,6 +94,7 @@ ensure_litellm_ui_admin
 ensure_litellm_agent_keys
 ensure_litellm_portal_key
 wait_for_worker
+ensure_cve_sweep_schedule
 
 # 5. Report.
 host="$(terraform -chdir="$CLUSTER_DIR" output -raw app_hostname)"

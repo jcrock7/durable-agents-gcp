@@ -98,3 +98,50 @@ describe("allowlistedFetch", () => {
     expect(inner.calls).toHaveLength(3);
   });
 });
+
+describe("timeouts and size caps", () => {
+  const hang = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+
+  it("allowlistedFetch rejects a request that never resolves, with the short timeout for api calls and the long one for tarballs", async () => {
+    const f = allowlistedFetch(hang, { timeoutMs: 30, tarballTimeoutMs: 400 });
+    const t0 = Date.now();
+    await expect(f("https://api.osv.dev/v1/query")).rejects.toThrow(/timed out after 30 ms/);
+    expect(Date.now() - t0).toBeLessThan(300);
+    await expect(f("https://registry.npmjs.org/a/-/a-1.0.0.tgz")).rejects.toThrow(/timed out after 400 ms/);
+  });
+
+  it("a stalled upstream makes scan_lockfile return a tool error", async () => {
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    await createOsvServer({ fetch: hang, timeoutMs: 30 }).connect(s);
+    const other = new Client({ name: "t", version: "1" });
+    await other.connect(c);
+    const r = (await other.callTool({ name: "scan_lockfile", arguments: { lockfile: fleetLockfile("svc-reports") } })) as Result;
+    expect(r.isError).toBe(true);
+    expect(r.content[0]?.text).toMatch(/timed out/);
+    await other.close();
+  });
+
+  it("refuses a chunked tarball body over the cap without a content-length", async () => {
+    const { MAX_TARBALL_BYTES } = await import("../dist/release-notes.js");
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += chunk.length;
+        controller.enqueue(chunk);
+      },
+    });
+    const url = "https://registry.npmjs.org/pkg/-/pkg-2.0.0.tgz";
+    const f = fixtureFetch({ "https://registry.npmjs.org/pkg": { name: "pkg", versions: { "2.0.0": { dist: { tarball: url } } } } });
+    const inner = async (input: string | URL | Request, init?: RequestInit) => (String(input) === url ? new Response(body) : f(input, init));
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    await createOsvServer({ fetch: inner as typeof fetch }).connect(s);
+    const other = new Client({ name: "t", version: "1" });
+    await other.connect(c);
+    const r = (await other.callTool({ name: "get_release_notes", arguments: { package: "pkg", from: "1.0.0", to: "2.0.0" } })) as Result;
+    expect(r.isError).toBe(true);
+    expect(r.content[0]?.text).toMatch(/byte limit/);
+    expect(sent).toBeLessThan(MAX_TARBALL_BYTES + 8 * chunk.length);
+    await other.close();
+  });
+});

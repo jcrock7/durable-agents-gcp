@@ -5,7 +5,7 @@ import type { Fetch } from "./osv.js";
 import { getPackument } from "./versions.js";
 
 export const MAX_TEXT = 20_000;
-const MAX_TARBALL_BYTES = 32 * 1024 * 1024;
+export const MAX_TARBALL_BYTES = 32 * 1024 * 1024;
 const MAX_UNPACKED_BYTES = 128 * 1024 * 1024;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -95,9 +95,21 @@ async function download(fetch: Fetch, url: string): Promise<Uint8Array> {
   if (!res.ok) throw new Error(`tarball download failed: HTTP ${res.status}`);
   const length = Number(res.headers.get("content-length") ?? 0);
   if (length > MAX_TARBALL_BYTES) throw new Error(`tarball is ${length} bytes, over the ${MAX_TARBALL_BYTES} byte limit`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.length > MAX_TARBALL_BYTES) throw new Error(`tarball is over the ${MAX_TARBALL_BYTES} byte limit`);
-  return bytes;
+  // Count while streaming, so a body without a content-length cannot grow past the cap in memory.
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const reader = res.body?.getReader();
+  for (;;) {
+    const part = await reader?.read();
+    if (!part || part.done) break;
+    total += part.value.length;
+    if (total > MAX_TARBALL_BYTES) {
+      await reader!.cancel().catch(() => undefined);
+      throw new Error(`tarball is over the ${MAX_TARBALL_BYTES} byte limit`);
+    }
+    chunks.push(part.value);
+  }
+  return Buffer.concat(chunks);
 }
 
 export async function getReleaseNotes(fetch: Fetch, args: { package: string; from: string; to: string }): Promise<ReleaseNotes> {

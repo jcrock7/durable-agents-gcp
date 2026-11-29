@@ -9,7 +9,15 @@ import { chooseFix, getPackument } from "./versions.js";
 export const ALLOWED_FETCH_HOSTS: readonly string[] = ["api.osv.dev", "registry.npmjs.org"];
 
 /** Wraps a fetch so it only talks to api.osv.dev and registry.npmjs.org over https, and never follows a redirect. */
-export function allowlistedFetch(inner: Fetch): Fetch {
+export interface FetchTimeouts {
+  /** Per request, for advisory and packument calls. Default 20 s. */
+  timeoutMs?: number;
+  /** Per request, for tarball (.tgz) downloads. Default 60 s. */
+  tarballTimeoutMs?: number;
+}
+
+export function allowlistedFetch(inner: Fetch, timeouts: FetchTimeouts = {}): Fetch {
+  const { timeoutMs = 20_000, tarballTimeoutMs = 60_000 } = timeouts;
   return ((input: string | URL | Request, init?: RequestInit) => {
     let url: URL;
     try {
@@ -20,11 +28,23 @@ export function allowlistedFetch(inner: Fetch): Fetch {
     if (url.protocol !== "https:" || url.username || url.password || url.port || !ALLOWED_FETCH_HOSTS.includes(url.hostname)) {
       return Promise.reject(new Error(`request not allowed: ${url.protocol}//${url.host} (only ${ALLOWED_FETCH_HOSTS.join(" and ")} over https)`));
     }
-    return inner(input, { ...init, redirect: "error" });
+    const ms = url.pathname.endsWith(".tgz") ? tarballTimeoutMs : timeoutMs;
+    const timeout = AbortSignal.timeout(ms);
+    const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    // The signal also aborts a real fetch mid-body; the race covers a fetch that ignores it.
+    const expired = new Promise<never>((_, reject) => {
+      const fail = () => reject(new Error(`request to ${url.host}${url.pathname} timed out after ${ms} ms`));
+      if (signal.aborted) fail();
+      else signal.addEventListener("abort", fail, { once: true });
+    });
+    const request = inner(input, { ...init, redirect: "error", signal });
+    request.catch(() => undefined);
+    expired.catch(() => undefined);
+    return Promise.race([request, expired]);
   }) as Fetch;
 }
 
-export interface OsvServerDeps {
+export interface OsvServerDeps extends FetchTimeouts {
   /** The fetch used for every outbound call; wrapped so only the two allowed hosts are reachable. Default: global fetch. */
   fetch?: Fetch;
 }
@@ -57,7 +77,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 /** One instance per request (stateless Streamable HTTP). */
 export function createOsvServer(deps: OsvServerDeps = {}): McpServer {
-  const fetch = allowlistedFetch(deps.fetch ?? globalThis.fetch);
+  const fetch = allowlistedFetch(deps.fetch ?? globalThis.fetch, deps);
   const server = new McpServer({ name: "osv", version: "0.1.0" });
   const readOnly = { readOnlyHint: true, idempotentHint: true };
   const guarded = async (fn: () => Promise<ReturnType<typeof json>>) => {

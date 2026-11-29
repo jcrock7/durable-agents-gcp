@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Agent, Mission } from "./api.js";
 import { Chevrons, Flag, List, Logo, Radar } from "./icons.js";
 
-export type View = "overview" | "needs" | "cases" | "agent";
+export type View = "overview" | "needs" | "cases" | "evals" | "agent";
 
 const monogram = (name: string) =>
   name

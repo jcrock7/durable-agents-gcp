@@ -10,12 +10,13 @@ export interface Route {
   health?: boolean;
 }
 
-/** Routes: #/overview[/health] · #/cases · #/cases/needs · #/agent/<agentId>[/case/<workflowId>[/live]] */
+/** Routes: #/overview[/health] · #/cases · #/cases/needs · #/evals[?agent=<agentId>] · #/agent/<agentId>[/case/<workflowId>[/live]] */
 export function parseHash(hash: string): Route {
   const m = /^#\/agent\/([a-z0-9-]+)(?:\/case\/([a-z0-9-]+)(\/live)?)?/.exec(hash);
   if (m) return { view: "agent", agent: m[1], case: m[2], ...(m[3] ? { live: true } : {}) };
   if (hash.startsWith("#/cases/needs")) return { view: "needs" };
   if (hash.startsWith("#/cases")) return { view: "cases" };
+  if (hash.startsWith("#/evals")) return { view: "evals" };
   return { view: "overview", health: hash.startsWith("#/overview/health") };
 }
 

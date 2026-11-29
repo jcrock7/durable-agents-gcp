@@ -167,6 +167,8 @@ describe("runToolLoop", () => {
     expect(outcomes).toEqual(expect.arrayContaining(["erp:get_invoice ok", "erp:post_resolution refused"]));
     expect(result.calls.every((c) => c.caller === "model")).toBe(true);
     expect(result.usage.inputTokens).toBe(20);
+    // The order the model asked for the calls, whatever order they finished in.
+    expect(result.toolCallOrder).toEqual(["call-erp__get_invoice-0", "call-erp__post_resolution-1"]);
   });
 
   it("stops at the step limit", async () => {
@@ -220,5 +222,65 @@ describe("replay cache", () => {
     expect(box.calls[0]!.id).toBe("call-42");
     await box.call("erp:get_invoice", { id: "INV-1" }, "activity");
     expect(box.calls[1]!.id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe("per-call timeout", () => {
+  /** A tool that answers after `ms`, sending a progress notification every `everyMs` when the client asks for progress. */
+  function slowServer(ms: number, everyMs?: number): McpServer {
+    const server = new McpServer({ name: "slow", version: "1.0.0" });
+    server.registerTool("wait", { description: "Answers late", inputSchema: {} }, async (_args, extra) => {
+      const token = extra._meta?.progressToken;
+      let n = 0;
+      const timer =
+        everyMs && token !== undefined
+          ? setInterval(() => void extra.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: ++n } }), everyMs)
+          : undefined;
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      if (timer) clearInterval(timer);
+      return { content: [{ type: "text", text: "done" }] };
+    });
+    return server;
+  }
+  const slowBox = (server: McpServer) => {
+    toolbox = new McpToolbox({
+      policy: { allow: ["slow:wait"] },
+      connect: async () => {
+        const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+        await server.connect(serverSide);
+        return connectTransport("slow", clientSide);
+      },
+    });
+    return toolbox;
+  };
+
+  it("fails a call that runs past timeoutMs, and waits for one within it", async () => {
+    await expect(slowBox(slowServer(300)).call("slow:wait", {}, "activity", { timeoutMs: 50 })).rejects.toThrow(/timed out/i);
+    await toolbox!.close();
+    const ok = await slowBox(slowServer(100)).call("slow:wait", {}, "activity", { timeoutMs: 2_000 });
+    expect(ok.content[0]?.text).toBe("done");
+  });
+
+  it("restarts the timeout when the server reports progress", async () => {
+    const ok = await slowBox(slowServer(300, 30)).call("slow:wait", {}, "activity", { timeoutMs: 120 });
+    expect(ok.content[0]?.text).toBe("done");
+  });
+
+  it("passes the timeout to the connection; a bare signal still works", async () => {
+    const seen: unknown[] = [];
+    toolbox = new McpToolbox({
+      policy,
+      connect: async (server) => {
+        const c = await connectInMemory(erpServer());
+        return { ...c, callTool: (n, a, s, o) => (seen.push({ signal: s !== undefined, o }), c.callTool(n, a, s, o)) };
+      },
+    });
+    const controller = new AbortController();
+    await toolbox.call("erp:get_invoice", { id: "INV-1" }, "activity", controller.signal);
+    await toolbox.call("erp:get_invoice", { id: "INV-1" }, "activity", { signal: controller.signal, timeoutMs: 5_000 });
+    expect(seen).toEqual([
+      { signal: true, o: undefined },
+      { signal: true, o: { timeoutMs: 5_000 } },
+    ]);
   });
 });

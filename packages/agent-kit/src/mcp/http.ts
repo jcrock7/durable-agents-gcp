@@ -38,8 +38,14 @@ export async function connectTransport(server: string, transport: Transport): Pr
       }
       return cached;
     },
-    async callTool(name, args, signal) {
-      const result = await client.callTool({ name, arguments: args }, undefined, signal ? { signal } : undefined);
+    async callTool(name, args, signal, options) {
+      const timeout = options?.timeoutMs;
+      // With a timeout, ask for progress (onprogress sends a progress token) so a server that reports it keeps the call alive.
+      const request = {
+        ...(signal ? { signal } : {}),
+        ...(timeout !== undefined ? { timeout, resetTimeoutOnProgress: true, onprogress: () => {} } : {}),
+      };
+      const result = await client.callTool({ name, arguments: args }, undefined, Object.keys(request).length > 0 ? request : undefined);
       return result as McpCallResult;
     },
     async close() {

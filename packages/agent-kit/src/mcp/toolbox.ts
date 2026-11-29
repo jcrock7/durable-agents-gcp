@@ -3,7 +3,7 @@ import { ApplicationFailure } from "@temporalio/common";
 import { jsonSchema, tool, type ToolCallRepairFunction, type ToolSet } from "ai";
 import { FailureType } from "../failure-types.js";
 import { AllowList, parseToolRef, type ToolPolicy } from "./allowlist.js";
-import type { McpCallResult, McpConnection, McpToolInfo, ToolCallRecord, ToolCaller } from "./types.js";
+import type { McpCallOptions, McpCallResult, McpConnection, McpToolInfo, ToolCallRecord, ToolCaller } from "./types.js";
 
 export interface McpToolboxOptions {
   policy: ToolPolicy;
@@ -68,8 +68,19 @@ export class McpToolbox {
    * Call one tool. Refuses (non-retryable `ToolNotAllowed`) anything outside the allow-list, and
    * write tools when the caller is the model. A tool that reports an error returns normally with
    * `isError`; a transport failure throws and is retried by the activity's policy.
+   *
+   * The fourth argument is an abort signal, or `{ signal, timeoutMs }` for a tool that runs longer
+   * than the MCP SDK's default request timeout (60 s).
    */
-  async call(ref: string, args: Record<string, unknown>, caller: ToolCaller, signal?: AbortSignal, id: string = randomUUID()): Promise<McpCallResult> {
+  async call(
+    ref: string,
+    args: Record<string, unknown>,
+    caller: ToolCaller,
+    signalOrOptions?: AbortSignal | (McpCallOptions & { signal?: AbortSignal }),
+    id: string = randomUUID(),
+  ): Promise<McpCallResult> {
+    const { signal, ...options } = signalOrOptions === undefined || signalOrOptions instanceof AbortSignal ? { signal: signalOrOptions } : signalOrOptions;
+    const callOptions = options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : undefined;
     const { server, tool: name } = parseToolRef(ref);
     const startedAt = Date.now();
     const base = { id, ref, server, tool: name, caller, args, at: new Date(startedAt).toISOString() };
@@ -87,7 +98,8 @@ export class McpToolbox {
     }
 
     try {
-      const result = await (await this.connection(server)).callTool(name, args, signal);
+      const connection = await this.connection(server);
+      const result = await (callOptions ? connection.callTool(name, args, signal, callOptions) : connection.callTool(name, args, signal));
       const record: ToolCallRecord = {
         ...base,
         outcome: result.isError ? "error" : "ok",

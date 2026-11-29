@@ -13,10 +13,19 @@ export interface McpCallResult {
   isError?: boolean;
 }
 
+/** Per-call settings for `tools/call`. */
+export interface McpCallOptions {
+  /**
+   * How long to wait for the result, in ms, restarted whenever the server reports progress.
+   * Default: the MCP SDK's request timeout (60 s). Set it for tools that run for minutes.
+   */
+  timeoutMs?: number;
+}
+
 /** One open session with one MCP server. The HTTP implementation is in http.ts; tests use in-memory ones. */
 export interface McpConnection {
   listTools(): Promise<McpToolInfo[]>;
-  callTool(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<McpCallResult>;
+  callTool(name: string, args: Record<string, unknown>, signal?: AbortSignal, options?: McpCallOptions): Promise<McpCallResult>;
   close(): Promise<void>;
 }
 

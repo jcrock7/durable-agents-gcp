@@ -292,6 +292,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@agents/cve-remediator':
+        specifier: workspace:*
+        version: link:../../agents/technology/cve-remediator
       '@agents/invoice-exception-resolver':
         specifier: workspace:*
         version: link:../../agents/general/invoice-exception-resolver

@@ -6,6 +6,7 @@ import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { z } from "zod";
 import { registerDemo, type ErpDemoSource } from "./demo.js";
+import { remediationOf } from "./remediation.js";
 import { IAP_JWT_HEADER, isCrossSite, type IapVerifier } from "./iap.js";
 import { classifyFailover, condenseHistory, lastWorker } from "./live.js";
 import { AGENTS, MCP_SERVERS, agentById, agentForWorkflow, type AgentEntry } from "./registry.js";
@@ -113,6 +114,23 @@ export function identity(req: FastifyRequest, fallback = "local-user"): string {
   return typeof h === "string" && h ? h.replace(/^accounts\.google\.com:/, "") : fallback;
 }
 
+/**
+ * A case title from the agent's templates ("{package} {current} in {service}"): the first whose
+ * fields the state has all recorded. Undefined when none fits.
+ */
+export function titleFrom(templates: string[] | undefined, state: AnyState): string | undefined {
+  for (const t of templates ?? []) {
+    let complete = true;
+    const text = t.replace(/\{([A-Za-z0-9_.]+)\}/g, (_, path: string) => {
+      const v = path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as AnyState)[k] : undefined), state);
+      if (v == null || v === "" || typeof v === "object") complete = false;
+      return String(v ?? "");
+    });
+    if (complete) return text;
+  }
+  return undefined;
+}
+
 export function summarize(agent: AgentEntry, run: RunInfo, state: AnyState | undefined, ended?: { reason?: string; identity?: string }): CaseSummary {
   const temporalStatus = run.status;
   const base = { workflowId: run.workflowId, agentId: agent.id, temporalStatus, startedAt: run.startTime, closedAt: run.closeTime };
@@ -147,7 +165,7 @@ export function summarize(agent: AgentEntry, run: RunInfo, state: AnyState | und
     amountCents: typeof state.adjustment?.amountCents === "number" ? state.adjustment.amountCents : undefined,
     vendorName: factsOf(state)?.vendorName,
     ref: String(state.invoiceId ?? run.workflowId),
-    title: `${state.invoiceId ?? run.workflowId} · ${String(type).replace(/_/g, " ")}`,
+    title: titleFrom(agent.caseTitle, state) ?? `${state.invoiceId ?? run.workflowId} · ${String(type).replace(/_/g, " ")}`,
     stage: stopped ? temporalStatus.toLowerCase() : String(state.stage),
     status: stopped ? temporalStatus.toLowerCase() : (state.status ?? null),
     needsPerson: !stopped && state.stage === "awaiting_review",
@@ -365,11 +383,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       facts: facts ?? null,
       evidence: evidenceSummaries(state, facts?.dueDate),
       decision: decisionOf(state) ?? null,
-      writes: writesOf(state),
+      writes: writesOf(state, agent.writes),
       threshold: thresholdOf(state) ?? null,
-      personReasons: personReasonsOf(state),
-      deadline: deadlineOf(state, agent.schedule?.reviewDays ?? daysOf(state?.reviewTimeout)) ?? null,
+      personReasons: personReasonsOf(state, agent),
+      deadline: deadlineOf(state, agent.schedule?.reviewDays ?? daysOf(state?.reviewTimeout), agent.schedule?.onExpiry) ?? null,
       research: agent.id === "research-summarize" ? (researchOf(state) ?? null) : undefined,
+      remediation: agent.id === "cve-remediator" ? (remediationOf(state) ?? null) : undefined,
     };
   });
 
@@ -438,7 +457,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const { workflowId } = req.params;
     const body = RecheckBody.safeParse(req.body);
     const agent = ID.test(workflowId) ? agentForWorkflow(workflowId) : undefined;
-    if (agent?.id !== "invoice-exception-resolver" || !body.success) return reply.code(400).send({ error: "invalid request" });
+    if (!agent?.built || !agent.recheck || !body.success) return reply.code(400).send({ error: "invalid request" });
     await temporal.signal(workflowId, "recheck", { reason: `${body.data.reason} (${identity(req, deps.localUser)})` });
     cache.clear();
     return { ok: true };
@@ -450,6 +469,24 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (!body.success) return reply.code(400).send({ error: "invalid request" });
     const workflowId = `exception-queue-${Date.now()}`;
     await temporal.start("resolveExceptionQueue", "invoice-exception-resolver", workflowId, { limit: body.data.limit });
+    return { workflowId };
+  });
+
+  // One advisory from the portal: scan the fleet and start or join a case per affected service. One run
+  // per advisory at a time; asking again while it runs opens the one already running.
+  const AdvisoryBody = z.object({ advisory: z.string().regex(/^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/) });
+  app.post("/api/agents/cve-remediator/advisory", async (req, reply) => {
+    const body = AdvisoryBody.safeParse(req.body ?? {});
+    if (!body.success) return reply.code(400).send({ error: "give a GitHub advisory id, e.g. GHSA-8cf7-32gw-wr33" });
+    const { advisory } = body.data;
+    const agent = agentById("cve-remediator")!;
+    const workflowId = `cve-advisory-${advisory.toLowerCase()}`;
+    try {
+      await temporal.start("remediateAdvisory", agent.taskQueue!, workflowId, { advisory });
+    } catch (error) {
+      if ((error as Error | undefined)?.name === "WorkflowExecutionAlreadyStartedError") return { workflowId, alreadyRunning: true };
+      throw error;
+    }
     return { workflowId };
   });
 

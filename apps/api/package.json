@@ -17,6 +17,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@agents/cve-remediator": "workspace:*",
     "@agents/invoice-exception-resolver": "workspace:*",
     "@fastify/static": "10.1.10",
     "@temporalio/client": "1.25.0",

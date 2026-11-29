@@ -1,9 +1,12 @@
-// What a case's decision was and who allowed each write to the ERP, read from the run's recorded
-// timeline and tool calls. Kept here so the browser never parses workflow text to find these facts.
+// What a case's decision was and who allowed each write to a system of record, read from the run's
+// recorded timeline and tool calls. Kept here so the browser never parses workflow text to find these
+// facts. The helpers take an agent's own words (its registry entry) as data and never branch on which
+// agent a case belongs to; without them they keep the wording of the first agent, the Invoice Resolver.
+import type { AgentEntry, WriteTool } from "./registry.js";
 
 type AnyState = Record<string, any>;
 
-/** One write to the ERP and what allowed it: a person's decision or a named workflow rule. */
+/** One write to a system of record and what allowed it: a person's decision or a named workflow rule. */
 export interface WriteRecord {
   /** The tool, e.g. "erp-write:set_invoice_hold". */
   ref: string;
@@ -65,17 +68,29 @@ export function decisionOf(state: AnyState | undefined): DecisionRecord | undefi
   };
 }
 
-/** Each successful ERP write, with what allowed it. */
-export function writesOf(state: AnyState | undefined): WriteRecord[] {
+/**
+ * Each successful write, with what allowed it. `tools` names the agent's write tools (its registry
+ * entry); without it, the ERP write tools and their accounts-payable rules.
+ */
+export function writesOf(state: AnyState | undefined, tools?: Record<string, WriteTool>): WriteRecord[] {
   if (!state) return [];
   const d = decisionOf(state)!;
-  const calls: AnyState[] = (state.toolCalls ?? []).filter((c: AnyState) => String(c.ref).startsWith("erp-write:") && c.outcome === "ok");
+  const isWrite = (ref: string) => (tools ? Object.hasOwn(tools, ref) : ref.startsWith("erp-write:"));
+  const calls: AnyState[] = (state.toolCalls ?? []).filter((c: AnyState) => isWrite(String(c.ref)) && c.outcome === "ok");
   const after = (at: string, since?: string) => since !== undefined && Date.parse(at) >= Date.parse(since);
   const endsWithSpecialist = ["blocked", "escalated", "expired"].includes(String(state.status ?? "")) || state.route?.path === "escalate";
   return calls.map((c): WriteRecord => {
     const ref = String(c.ref);
     const at = String(c.at);
-    const base = { ref, label: LABEL[ref] ?? ref, at };
+    const tool = tools?.[ref];
+    const base = { ref, label: tool?.label ?? LABEL[ref] ?? ref, at };
+    if (tools) {
+      // The agent's own write tools: a person's decision, a published rule, or the approval rules.
+      if (after(at, d.escalatedAt)) return { ...base, by: "person", who: d.reviewer, why: `Escalated by ${d.reviewer ?? "a reviewer"}.` };
+      if (tool?.rule) return { ...base, by: "rule", why: tool.rule };
+      if (after(at, d.approvedAt)) return { ...base, by: "person", who: d.reviewer, why: `Approved by ${d.reviewer ?? "a reviewer"}.` };
+      return { ...base, by: "rule", why: "Within the approval rules: no rule required a person for this change." };
+    }
     if (after(at, d.escalatedAt)) return { ...base, by: "person", who: d.reviewer, why: `${d.reviewer ?? "The reviewer"} escalated the case; the hold keeps the invoice unpaid until the specialist acts.` };
     if (after(at, d.approvedAt)) return { ...base, by: "person", who: d.reviewer, why: `Approved by ${d.reviewer ?? "a reviewer"}.` };
     if (ref === "erp-write:post_resolution" && c.args?.action === "cleared_by_rematch") {
@@ -102,7 +117,8 @@ export function thresholdOf(state: AnyState | undefined): Threshold | undefined 
 
 /** Why a case needed a person, grouped for a business reader: the policy, a risk, or the evidence. */
 export interface PersonReason {
-  kind: "approval_line" | "always" | "policy_conflict" | "hold" | "fraud" | "low_confidence" | "evidence" | "citations" | "type_mismatch" | "guardrail";
+  /** `rule`: a recorded reason the portal has no specific wording for; its label is the agent's word or the code in plain words. */
+  kind: "approval_line" | "always" | "policy_conflict" | "hold" | "fraud" | "low_confidence" | "evidence" | "citations" | "type_mismatch" | "guardrail" | "rule";
   group: "policy" | "risk" | "evidence";
   label: string;
   /** The rule's recorded text, exact, for the technical reader. */
@@ -116,8 +132,18 @@ const ACTION_LABEL: Record<string, string> = {
 };
 const usd0 = (cents: number) => `$${Math.round(cents / 100).toLocaleString("en-US")}`;
 
-/** The route's recorded reasons in plain language. Empty when no rule sent the case to a person. */
-export function personReasonsOf(state: AnyState | undefined): PersonReason[] {
+/** A reason code ("exposure_unknown") as a sentence start ("Exposure unknown"). */
+const sentence = (code: string) => {
+  const t = code.replace(/[_-]+/g, " ").trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+/**
+ * The route's recorded reasons in plain language. Empty when no rule sent the case to a person.
+ * `agent` gives the agent's words for its own reason codes and its always-needs-a-person list; a
+ * reason with no wording is still listed, in neutral words.
+ */
+export function personReasonsOf(state: AnyState | undefined, agent?: Pick<AgentEntry, "approval" | "reasons">): PersonReason[] {
   if (!state) return [];
   const out: PersonReason[] = [];
   const add = (r: PersonReason, rule?: string) => {
@@ -134,8 +160,21 @@ export function personReasonsOf(state: AnyState | undefined): PersonReason[] {
     else if (first) add({ kind: "evidence", group: "evidence", label: "The evidence did not settle the case" }, first);
     return out;
   }
+  // Ended with a person before any route was recorded (for example a check that failed first): the recorded reason.
+  if (!route && state.status === "escalated" && out.length === 0) {
+    const why: string[] = (state.reasons ?? []).map(String).filter(Boolean);
+    if (why.length) add({ kind: "evidence", group: "evidence", label: "The agent handed the case to a person" }, why.join("; "));
+    return out;
+  }
   if (!route?.needsPerson) return out;
   for (const r of reasons) {
+    const own = agent?.reasons?.[r];
+    if (own || /^[a-z]+(?:_[a-z]+)+$/.test(r)) {
+      // A reason code: the agent's word for it, or the code itself in plain words.
+      const always = agent?.approval?.alwaysFor.includes(r) ?? false;
+      out.push({ kind: always ? "always" : "rule", group: own?.group ?? "policy", label: own?.label ?? (always ? `${sentence(r)} always needs a person` : sentence(r)), rule: r });
+      continue;
+    }
     const line = /amount (\d+(?:\.\d+)?) is over the (\d+(?:\.\d+)?) approval line/.exec(r);
     if (line) add({ kind: "approval_line", group: "policy", label: `Over the ${usd0(Number(line[2]) * 100)} approval line` }, r);
     else if (/ always needs a person$/.test(r)) add({ kind: "always", group: "policy", label: `${ACTION_LABEL[r.replace(/ always needs a person$/, "")] ?? "This action"} always needs a person` }, r);
@@ -184,15 +223,20 @@ export function researchOf(state: AnyState | undefined): ResearchCoverage | unde
   };
 }
 
-/** When a waiting proposal expires, and what happens then. Only while the case waits on a reviewer. */
-export function deadlineOf(state: AnyState | undefined, reviewDays: number | undefined): { expiresAt: string; onExpiry: string } | undefined {
+/**
+ * When a waiting proposal expires, and what happens then. Only while the case waits on a reviewer.
+ * `onExpiry` is the agent's own sentence (its registry schedule); without it, the shared wording.
+ */
+export function deadlineOf(state: AnyState | undefined, reviewDays: number | undefined, onExpiry?: string): { expiresAt: string; onExpiry: string } | undefined {
   if (!state || !reviewDays || state.stage !== "awaiting_review") return undefined;
   const waiting = lastAt(Array.isArray(state.timeline) ? state.timeline : [], /^waiting for approval$/i);
   if (!waiting) return undefined;
   return {
     expiresAt: new Date(Date.parse(String(waiting.at)) + reviewDays * 86_400_000).toISOString(),
-    onExpiry: state.invoiceId
-      ? "If nobody decides by then, the invoice is put on hold and the case goes to a specialist."
-      : "If nobody decides by then, the run ends as expired and the brief is not approved.",
+    onExpiry:
+      onExpiry ??
+      (state.invoiceId
+        ? "If nobody decides by then, the invoice is put on hold and the case goes to a specialist."
+        : "If nobody decides by then, the run ends as expired and the brief is not approved."),
   };
 }

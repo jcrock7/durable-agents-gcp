@@ -1,6 +1,8 @@
 // Demo controls for the Live Run view (docs/superpowers/specs/2026-11-20-live-run-view-design.md).
-// Registered only when DEMO_CONTROLS=true: start a sample invoice case, and hard-kill the worker
-// running a model step so the audience watches Temporal fail the case over to another worker.
+// Registered only when DEMO_CONTROLS=true: start a sample invoice case or a sample vulnerability case,
+// and hard-kill the worker running a model step so the audience watches Temporal fail the case over
+// to another worker.
+import { caseIdOf } from "@agents/cve-remediator/client";
 import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { z } from "zod";
@@ -19,6 +21,16 @@ export interface ErpDemoSource {
 /** The seeded price-variance demo invoice (data/generate.ts DEMO_INVOICE_ID). */
 export const SAMPLE_INVOICE = "INV-20931";
 export const SAMPLE_PREFIX = `${SAMPLE_INVOICE.toLowerCase()}-demo-`;
+/**
+ * The CVE Remediator's sample: the clean-patch fleet case, scenario 1 of
+ * agents/technology/cve-remediator/evals/labels.json (a test keeps the two equal), the case the
+ * smoke run uses. Its case id is fixed (cve-<service>-<package>), so there is one sample at a time.
+ * Unlike the invoice pool, the fleet repo is not reset from here: after a sample's pull request is
+ * merged the next sample finds nothing to fix, until agents/technology/cve-remediator/fleet/reset.sh
+ * puts the fleet back.
+ */
+export const CVE_SAMPLE = { service: "svc-catalog", package: "semver", advisories: ["GHSA-c2qf-rxjj-qqgw"] };
+
 /** Activities that heartbeat, so a killed worker is noticed within the 20s heartbeat timeout. */
 export const MODEL_ACTIVITIES = ["readInvoice", "gatherEvidence", "proposeResolution", "draftMessage"];
 
@@ -46,6 +58,20 @@ export function registerDemo(app: FastifyInstance, deps: { temporal: TemporalSou
     const suffix = invoiceId.slice(SAMPLE_INVOICE.length + 1).toLowerCase();
     const workflowId = `${SAMPLE_PREFIX}${suffix}-${Date.now().toString(36)}`;
     await temporal.start("resolveInvoiceException", "invoice-exception-resolver", workflowId, { invoiceId, exceptionId });
+    return { workflowId };
+  });
+
+  app.post("/api/demo/cve-sample", async () => {
+    const workflowId = caseIdOf(CVE_SAMPLE.service, CVE_SAMPLE.package);
+    // One sample at a time: a second press opens the one already running.
+    const [current] = await temporal.listRuns(`WorkflowType = 'remediateVulnerability' AND WorkflowId = '${workflowId}' AND ExecutionStatus = 'Running'`, 1);
+    if (current) return { workflowId };
+    try {
+      await temporal.start("remediateVulnerability", "cve-remediator", workflowId, { ...CVE_SAMPLE, advisories: [...CVE_SAMPLE.advisories] });
+    } catch (error) {
+      // Two presses at once: the second finds the first's run.
+      if ((error as Error | undefined)?.name !== "WorkflowExecutionAlreadyStartedError") throw error;
+    }
     return { workflowId };
   });
 

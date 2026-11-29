@@ -97,7 +97,7 @@ describe("GET /api/cases/:id/live", () => {
   it("live rejects queue and unknown workflow ids with 400", async () => {
     expect((await app.inject("/api/cases/exception-queue-123/live")).statusCode).toBe(400);
     expect((await app.inject("/api/cases/..%2Fx/live")).statusCode).toBe(400);
-    expect((await app.inject("/api/cases/cve-1/live")).statusCode).toBe(400);
+    expect((await app.inject("/api/cases/incident-1/live")).statusCode).toBe(400);
     expect((await app.inject("/api/cases/inv-404/live")).statusCode).toBe(404);
   });
 

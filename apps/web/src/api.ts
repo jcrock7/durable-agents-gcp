@@ -15,8 +15,9 @@ export interface Agent {
   modelTiers?: Array<{ alias: string; model: string | null }>;
   evals?: { rate: string; source: string; passed?: number; total?: number };
   /** The agent's configured clocks (from its config, via the API). */
-  schedule?: { reviewDays: number; receipt?: { reminderDays: number[]; escalateDays: number } };
-  approval?: { amountCents: number; alwaysFor: string[] };
+  schedule?: { reviewDays: number; receipt?: { reminderDays: number[]; escalateDays: number }; onExpiry?: string };
+  /** An agent with no approval line has no amount. */
+  approval?: { amountCents?: number; alwaysFor: string[] };
   guardrails?: string[];
   /** This agent's words and case-page recipe, from the agent registry. */
   vocabulary?: Partial<Vocabulary>;
@@ -164,6 +165,8 @@ export interface CaseDetail {
   deadline?: { expiresAt: string; onExpiry: string } | null;
   /** A research draft's coverage: cited, uncited and unrelated sources, and each point's sources. */
   research?: { question?: string; points: number; sources: number; cited: number[]; uncited: number[]; unrelated: number[]; pointSources: number[][] } | null;
+  /** A pull request case: the branch and files approving pushes, the findings the draft cites, the highest severity. */
+  remediation?: { branch?: string; baseSha?: string; files: string[]; cited: string[]; highestSeverity?: string } | null;
 }
 
 export interface PersonReason {
@@ -370,7 +373,7 @@ export function plain(text: string | null | undefined): string {
     .replace(/^([a-z])(\S*)/, (m, first: string, rest: string) => (/[-.@_\d]/.test(rest) ? m : first.toUpperCase() + rest));
 }
 
-const SERVER: Record<string, string> = { "erp-read": "ERP", "erp-write": "ERP", docs: "Documents", "match-engine": "Match Engine" };
+const SERVER: Record<string, string> = { "erp-read": "ERP", "erp-write": "ERP", docs: "Documents", "match-engine": "Match Engine", github: "GitHub", osv: "OSV", "sandbox-runner": "Sandbox" };
 
 /** "erp-read:get_contract_prices" -> "ERP · Contract Prices". */
 export function sourceLabel(ref: string | null | undefined): string {

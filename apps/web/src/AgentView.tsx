@@ -167,7 +167,8 @@ export function AgentView({
                     <Term term="Approval line">Approval line</Term>
                   </dt>
                   <dd>
-                    A person approves any write over {cents(agent.approval.amountCents)}, and always for {agent.approval.alwaysFor.map((a) => titleCase(a)).join(", ")}.
+                    {agent.approval.amountCents != null ? `A person approves any write over ${cents(agent.approval.amountCents)}, and always for ` : "A person always approves: "}
+                    {agent.approval.alwaysFor.map((a) => titleCase(a)).join(", ")}.
                   </dd>
                 </>
               )}

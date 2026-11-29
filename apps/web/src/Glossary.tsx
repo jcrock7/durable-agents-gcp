@@ -29,6 +29,10 @@ const TERMS: Array<[string, string]> = [
   ["Draft", "One version of a proposal or brief. Sending it back makes the agent write the next draft."],
   ["Cited", "A source or evidence item the agent's text refers to, like [1] or E2. Not cited means it was gathered but not used."],
   ["Source check", "A fixed check on a research brief: it warns when every point rests on one source, or sources go uncited or are marked unrelated."],
+  ["Advisory", "A published warning that a version of a software package has a security flaw, such as GHSA-8cf7-32gw-wr33, with how severe it is and which release fixes it."],
+  ["Exposure", "Whether the service actually uses the flawed part of the package. The agent reads the service's code and says reachable, not reachable or unknown, citing the lines it relied on. Unknown always goes to a person."],
+  ["Sandbox", "A locked-down, throwaway environment where the agent installs the upgrade and runs the service's tests, first on the unchanged code and then with the upgrade. Install scripts are off and the tests run without network access."],
+  ["Diff policy", "A fixed check on any code change the agent writes: only the service's own files, a small number of lines, and no import of a package the service does not already depend on. A change that fails it is never tested or proposed."],
   ["Override", "An approval a person gave against the policy check, with the reason they recorded. Marked on the case, in the queue and on the Overview."],
 ];
 

@@ -114,8 +114,9 @@ export function startTelemetry(serviceName: string, env: NodeJS.ProcessEnv = pro
 function createExporter(name: Exclude<TraceExporterName, "none">): SpanExporter {
   switch (name) {
     // Workload Identity supplies the credentials and the metadata server the project; no keys.
+    // resourceFilter: keep service.name (api, worker) as a label, so a trace shows which process made each span.
     case "gcp":
-      return new TraceExporter();
+      return new TraceExporter({ resourceFilter: /^service\./ });
     case "otlp":
       return new OTLPTraceExporter();
     case "console":

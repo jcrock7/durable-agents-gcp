@@ -11,8 +11,8 @@ const read = (rel: string): unknown => JSON.parse(readFileSync(join(root, rel), 
 export const fleetLockfile = (service: string): string => readFileSync(join(root, "fleet", service, "pnpm-lock.yaml"), "utf8");
 export const vuln = (id: string) => read(`evals/fixtures/osv/vuln-${id}.json`) as Record<string, any>;
 export const packument = (pkg: string) => read(`evals/fixtures/npm/${fileName(pkg)}.json`) as Record<string, any>;
-/** The recorded OSV query for one package version (osv/query-<package>@<version>.json). */
-export const query = (pkg: string, version: string) => read(`evals/fixtures/osv/query-${fileName(pkg)}@${version}.json`) as { vulns: Array<Record<string, any>> };
+/** The recorded OSV query answers, keyed "<package>@<version>" (osv/queries.json). */
+export const queries = () => read("evals/fixtures/osv/queries.json") as Record<string, Array<Record<string, any>>>;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 

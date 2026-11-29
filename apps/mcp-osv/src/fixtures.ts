@@ -1,7 +1,7 @@
 // Fixture mode for the evals: OSV queries, advisories and packuments come from recorded files, so a new advisory
 // published upstream cannot change an eval's result. Files (agents/technology/cve-remediator/evals/fixtures,
 // written by its scripts/record-fixtures.mjs), with "/" in a package name as "__":
-//   osv/query-<package>@<version>.json  { vulns: [...] } for POST /v1/query
+//   osv/queries.json                    { "<package>@<version>": [vulns...] }, the answers to POST /v1/query
 //   osv/vuln-<id>.json                  the record for GET /v1/vulns/<id>
 //   npm/<package>.json                  the packument
 // A query or packument with no recording is an error, never "no advisories": a gap in the recordings must not pass
@@ -17,15 +17,16 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 export function fixtureFetch(dir: string, inner: Fetch = globalThis.fetch): Fetch {
   const read = (rel: string): unknown => JSON.parse(readFileSync(join(dir, rel), "utf8"));
+  let queries: Map<string, unknown[]> | undefined;
+  const recordedQueries = () => (queries ??= new Map(Object.entries(existsSync(join(dir, "osv/queries.json")) ? (read("osv/queries.json") as Record<string, unknown[]>) : {})));
   return (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.hostname === "api.osv.dev" && url.pathname === "/v1/query") {
       const raw = input instanceof Request ? await input.clone().text() : String(init?.body ?? "");
       const { package: pkg, version } = JSON.parse(raw) as { package?: { name?: string }; version?: string };
-      const rel = `osv/query-${fileName(pkg?.name ?? "")}@${version ?? ""}.json`;
-      if (!pkg?.name || !version || !existsSync(join(dir, rel))) throw new Error(`no recorded OSV response for ${pkg?.name}@${version} (OSV_FIXTURES_DIR)`);
-      const { vulns } = read(rel) as { vulns?: unknown[] };
-      return json({ vulns: vulns ?? [] });
+      const vulns = pkg?.name && version ? recordedQueries().get(`${pkg.name}@${version}`) : undefined;
+      if (!vulns) throw new Error(`no recorded OSV response for ${pkg?.name}@${version} (OSV_FIXTURES_DIR)`);
+      return json({ vulns });
     }
     if (url.hostname === "api.osv.dev" && url.pathname.startsWith("/v1/vulns/")) {
       const id = decodeURIComponent(url.pathname.slice("/v1/vulns/".length));

@@ -91,12 +91,30 @@ describe("fixture mode (OSV_FIXTURES_DIR)", () => {
     const dir = mkdtempSync(join(tmpdir(), "osv-fixtures-"));
     mkdirSync(join(dir, "osv"));
     mkdirSync(join(dir, "npm"));
-    writeFileSync(join(dir, "osv", "query-@scope__pkg@1.0.0.json"), JSON.stringify({ queried: {}, vulns: [{ id: "GHSA-x" }] }));
+    writeFileSync(join(dir, "osv", "queries.json"), JSON.stringify({ "@scope/pkg@1.0.0": [{ id: "GHSA-x" }], "clean@1.0.0": [] }));
     writeFileSync(join(dir, "npm", "@scope__pkg.json"), JSON.stringify({ name: "@scope/pkg", versions: {} }));
     const f = fixtureFetch(dir, network());
     const q = await f("https://api.osv.dev/v1/query", { method: "POST", body: JSON.stringify({ package: { name: "@scope/pkg", ecosystem: "npm" }, version: "1.0.0" }) });
     expect(await q.json()).toEqual({ vulns: [{ id: "GHSA-x" }] });
     const p = await f("https://registry.npmjs.org/@scope%2fpkg");
     expect(await p.json()).toMatchObject({ name: "@scope/pkg" });
+  });
+
+  it("answers a recorded clean query with no advisories, but refuses an unrecorded version beside it", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "osv-fixtures-"));
+    mkdirSync(join(dir, "osv"));
+    writeFileSync(join(dir, "osv", "queries.json"), JSON.stringify({ "clean@1.0.0": [] }));
+    const f = fixtureFetch(dir, network());
+    const ask = (version: string) => f("https://api.osv.dev/v1/query", { method: "POST", body: JSON.stringify({ package: { name: "clean", ecosystem: "npm" }, version }) });
+    expect(await (await ask("1.0.0")).json()).toEqual({ vulns: [] });
+    await expect(ask("1.0.1")).rejects.toThrow(/no recorded OSV response for clean@1\.0\.1/);
+    // Names that exist on Object.prototype are not recordings.
+    await expect(f("https://api.osv.dev/v1/query", { method: "POST", body: JSON.stringify({ package: { name: "constructor", ecosystem: "npm" }, version: "" }) })).rejects.toThrow(/no recorded OSV response/);
+  });
+
+  it("refuses every query when queries.json is missing", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "osv-fixtures-"));
+    const f = fixtureFetch(dir, network());
+    await expect(f("https://api.osv.dev/v1/query", { method: "POST", body: JSON.stringify({ package: { name: "semver", ecosystem: "npm" }, version: "7.5.1" }) })).rejects.toThrow(/no recorded OSV response for semver@7\.5\.1/);
   });
 });

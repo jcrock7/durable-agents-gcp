@@ -1,5 +1,6 @@
 import { daysOf, deadlineOf, decisionOf, personReasonsOf, researchOf, thresholdOf, writesOf, type PersonReason } from "./decision.js";
 import { evidenceSummaries } from "./evidence.js";
+import { evalsResponse, headline, loadEvals } from "./evals.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import fastifyStatic from "@fastify/static";
@@ -21,6 +22,8 @@ export interface AppDeps {
   localUser?: string;
   /** Where each agent's skills live: <skillsDir>/<agentId>/<skill>/SKILL.md. */
   skillsDir?: string;
+  /** Eval sets and run records: <evalsDir>/<agentId>/sets.json and runs/*.json. Unset: no evals. */
+  evalsDir?: string;
   /** What one case costs to work by hand (USD), for the comparison on the overview. Unset: not shown. */
   manualCostPerCaseUsd?: number;
   /** Demo controls (sample case, kill worker). Set only when DEMO_CONTROLS=true; otherwise the routes don't exist. */
@@ -159,6 +162,8 @@ export function summarize(agent: AgentEntry, run: RunInfo, state: AnyState | und
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "info" } });
+  /** An agent's eval sets and runs, read from disk on each request (a few small files). */
+  const evalsOf = (agentId: string) => (deps.evalsDir ? loadEvals(deps.evalsDir, agentId, (msg) => app.log.warn(msg)) : undefined);
   const { temporal, litellm, kubernetes } = deps;
 
   // Behind IAP, trust nothing but its signed token. The identity header is rewritten from the
@@ -333,6 +338,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         }
         return {
           ...a,
+          evals: headline(evalsOf(a.id)?.runs ?? []),
           modelTiers: a.models.split(/\s*·\s*/).filter(Boolean).map((alias) => ({ alias, model: models[alias] ?? null })),
           status: !a.built ? "coming_soon" : needsPerson > 0 ? "needs_review" : running > 0 ? "active" : "idle",
           runs24h,
@@ -342,6 +348,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         };
       }),
     );
+  });
+
+  app.get<{ Params: { id: string } }>("/api/agents/:id/evals", async (req, reply) => {
+    const agent = agentById(req.params.id);
+    if (!agent) return reply.code(404).send({ error: "no such agent" });
+    return evalsResponse(agent.id, evalsOf(agent.id) ?? { sets: {}, runs: [] });
   });
 
   app.get<{ Params: { id: string } }>("/api/agents/:id/cases", async (req, reply) => {

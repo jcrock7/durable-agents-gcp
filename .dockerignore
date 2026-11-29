@@ -15,3 +15,6 @@ scripts
 # Skills (SKILL.md) are runtime files the agents load, so they go into the image.
 !packages/skills/*/SKILL.md
 !agents/*/*/skills/*/SKILL.md
+# Eval sets and run records are data the portal's Evals page serves (the eval code stays out).
+!agents/*/*/evals/sets.json
+!agents/*/*/evals/runs

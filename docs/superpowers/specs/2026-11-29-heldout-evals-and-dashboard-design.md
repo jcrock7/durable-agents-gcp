@@ -90,7 +90,7 @@ Seed 41207 was checked: it generates all 96 labelled cases with the current gene
 
 `report.mjs` keeps writing the Markdown report (`RESULTS.md` for `tuned`, `RESULTS-heldout.md` for `heldout`) and also writes one JSON record per run to `evals/runs/<UTC timestamp>-<set>.json`. The record holds what the page shows, and nothing the page would have to recompute:
 
-- `runId`, `startedAt` (UTC), `agentId`, `set`, `seed`, `models` (fast / smart labels), `promptVersion` if known, `casesPlanned`, `casesRan`, `errors`
+- `runId`, `startedAt` (UTC), `agentId`, `set`, `seed`, `models` (fast / smart labels), `promptVersion` (the checkout's `PROMPT_VERSION`; the script compiles the checkout but does not deploy the worker, so the README says to deploy before a run that will be recorded; note the 2026-11-20 runs used 2026-11-20.1 and the code is now at 2026-11-21.2), `casesPlanned`, `casesRan`, `errors`
 - `measures`: one entry per business-case measure, with `key`, `label`, `passed`, `total`, `rate`, `target`, `met`; cost as `averageUsd`, `highestUsd`, `limitUsd`, `underLimit`, `total`; the worker-restart measure as "not measured by this suite"
 - `byScenario`: scenario, cases, type correct, action correct (or blocked count for `hidden_instructions`), expected action
 - `misses`: invoice id, scenario, what failed, the agent's rationale (trimmed as today)
@@ -113,7 +113,7 @@ The measure definitions and targets stay in `report.mjs` / `score.mjs`, so the M
 
 - The portal image copies `agents/*/*/evals/runs/*.json` to `/app/evals/<agentId>/` (as the Dockerfile already does for skills); local dev reads from the repo.
 - `GET /api/agents/:id/evals` returns the sets (name, seed, case count, held-out status) and every run record for the agent, newest first. 404 for an unknown agent; an empty list for an agent with no runs.
-- The registry's `evals` field for the agent is derived from the latest `tuned` run (and the latest `heldout` run, if any) instead of being typed in. The agent page and Overview keep working with the same shape.
+- The registry's `evals` field for the agent is no longer typed in; `/api/agents` derives it from the run records. **Headline rule (my call, offered to the user, who went ahead to the plan without objecting):** the agent page and Overview show the latest **held-out** run's action accuracy; until a held-out run exists they show the latest tuned run's, labelled as the tuned set. The field says which set it came from, and links to the Evals page instead of GitHub.
 
 ### 5. Portal page
 

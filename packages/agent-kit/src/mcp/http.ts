@@ -12,9 +12,18 @@ export function mcpServerUrl(server: string, env: NodeJS.ProcessEnv = process.en
   return env[key] ?? `http://mcp-${server}:8080/mcp`;
 }
 
+export interface HttpConnectOptions {
+  /**
+   * The fetch the transport uses. Default: global fetch, whose undici dispatcher gives up after
+   * 300 s without response headers or body data. A server that answers long calls over SSE with
+   * progress notifications stays within that; one that does not needs a fetch with longer timeouts.
+   */
+  fetch?: typeof fetch;
+}
+
 /** Open a session with an MCP server over Streamable HTTP. */
-export async function connectHttp(server: string, url = mcpServerUrl(server)): Promise<McpConnection> {
-  return connectTransport(server, new StreamableHTTPClientTransport(new URL(url)));
+export async function connectHttp(server: string, url = mcpServerUrl(server), options: HttpConnectOptions = {}): Promise<McpConnection> {
+  return connectTransport(server, new StreamableHTTPClientTransport(new URL(url), options.fetch ? { fetch: options.fetch } : undefined));
 }
 
 /** Open a session over any MCP transport. Tests use the SDK's in-memory transport. */

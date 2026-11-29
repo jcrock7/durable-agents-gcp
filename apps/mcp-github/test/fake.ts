@@ -12,7 +12,7 @@ const enc = (s: string) => new TextEncoder().encode(s);
 interface Commit { tree: string; parents: string[]; message: string }
 interface Entry { mode: string; sha: string }
 interface Pull { number: number; state: "open" | "closed"; head: string; merged: boolean; title: string; body: string; mergeable: boolean | null }
-interface Issue { number: number; title: string; body: string; labels: string[]; assignees: string[]; comments: Array<{ id: number; body: string }>; pull: boolean }
+interface Issue { number: number; title: string; body: string; labels: string[]; assignees: string[]; comments: Array<{ id: number; body: string }>; pull: boolean; state?: "open" | "closed" }
 
 /** A gzip tar the way GitHub serves a commit: everything under one `owner-repo-sha/` folder. */
 export function tarball(files: Record<string, string | Buffer>, folder = `${OWNER}-${NAME}-abc1234`): Uint8Array {
@@ -101,6 +101,7 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
     body: i.body,
     html_url: `https://github.com/${OWNER}/${NAME}/issues/${i.number}`,
     comments: i.comments.length,
+    state: i.state ?? "open",
     ...(i.pull ? { pull_request: {} } : {}),
   });
 

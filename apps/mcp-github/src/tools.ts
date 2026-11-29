@@ -27,6 +27,7 @@ export interface GithubTools {
   createPullRequest(a: { head: string; title: string; body: string; labels: string[] }): Promise<{ number: number; url: string; existed: boolean }>;
   addIssueComment(a: { number: number; body: string; key?: string }): Promise<{ id: number; url: string; existed: boolean }>;
   createIssue(a: { key: string; title: string; body: string; labels: string[]; assignees?: string[] }): Promise<{ number: number; url: string; existed: boolean }>;
+  findIssue(a: { key: string }): Promise<{ number: number; url: string; state: "open" | "closed" } | null>;
 }
 
 const statusOf = (error: unknown): number | undefined => (error as { status?: number } | null)?.status;
@@ -77,6 +78,18 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
     headSha: p.head.sha,
     mergeable: p.mergeable ?? null,
   });
+
+  /** The issue (not a pull request) whose body carries the key's hidden marker, open or closed; the newest first. */
+  const issueByKey = async (key: string) => {
+    const marker = issueMarker(key);
+    for (let page = 1; page <= MAX_ISSUE_PAGES; page++) {
+      const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues", { ...r, state: "all", per_page: 100, page });
+      const hit = data.find((i) => !i.pull_request && (i.body ?? "").includes(marker));
+      if (hit) return hit;
+      if (data.length < 100) break;
+    }
+    return undefined;
+  };
 
   const findOpenPull = async (head: string) => {
     const { data } = await octokit.request("GET /repos/{owner}/{repo}/pulls", { ...r, head: `${owner}:${head}`, state: "open", per_page: 5 });
@@ -261,14 +274,15 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
       return { id: Number(data.id), url: data.html_url, existed: false };
     },
 
+    async findIssue({ key }) {
+      const hit = await issueByKey(key);
+      return hit ? { number: hit.number, url: hit.html_url, state: hit.state === "closed" ? "closed" : "open" } : null;
+    },
+
     async createIssue({ key, title, body, labels, assignees }) {
       const marker = issueMarker(key);
-      for (let page = 1; page <= MAX_ISSUE_PAGES; page++) {
-        const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues", { ...r, state: "all", per_page: 100, page });
-        const hit = data.find((i) => !i.pull_request && (i.body ?? "").includes(marker));
-        if (hit) return { number: hit.number, url: hit.html_url, existed: true };
-        if (data.length < 100) break;
-      }
+      const hit = await issueByKey(key);
+      if (hit) return { number: hit.number, url: hit.html_url, existed: true };
       await ensureLabels(labels);
       // Users are assigned; team handles (with a slash) cannot be, so they go in the body as a mention.
       const handles = (assignees ?? []).map((a) => a.replace(/^@/, ""));

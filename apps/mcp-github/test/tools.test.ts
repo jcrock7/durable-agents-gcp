@@ -33,13 +33,13 @@ beforeEach(async () => {
 afterEach(async () => client.close());
 
 describe("github MCP server", () => {
-  it("lists exactly the ten tools; the five reads are read-only and the five writes are not", async () => {
+  it("lists exactly the eleven tools; the six reads are read-only and the five writes are not", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ["add_issue_comment", "create_branch", "create_issue", "create_pull_request", "get_file_contents", "get_main_sha", "get_pull_request", "list_commits", "push_files", "search_code"],
+      ["add_issue_comment", "create_branch", "create_issue", "create_pull_request", "find_issue", "get_file_contents", "get_main_sha", "get_pull_request", "list_commits", "push_files", "search_code"],
     );
     const readOnly = tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name).sort();
-    expect(readOnly).toEqual(["get_file_contents", "get_main_sha", "get_pull_request", "list_commits", "search_code"]);
+    expect(readOnly).toEqual(["find_issue", "get_file_contents", "get_main_sha", "get_pull_request", "list_commits", "search_code"]);
     expect(tools.every((t) => !("repo" in ((t.inputSchema.properties as object) ?? {})))).toBe(true);
   });
 
@@ -367,6 +367,30 @@ describe("github MCP server", () => {
 
     it("refuses a key that could break out of the marker", async () => {
       expect((await call("create_issue", { ...issue, key: "a --> b" })).isError).toBe(true);
+    });
+  });
+
+  describe("find_issue", () => {
+    const issue = { key: "cve-svc-auth-jsonwebtoken:escalation", title: "Needs a person", body: "Findings", labels: ["cve-remediator"] };
+    const find = async (key: string) => {
+      const r = await call("find_issue", { key });
+      expect(r.isError, r.content[0]?.text).toBeFalsy();
+      return JSON.parse(r.content[0]!.text) as unknown;
+    };
+
+    it("finds the issue create_issue opened for a key, with its state, and null for another key", async () => {
+      expect(await find(issue.key)).toBeNull();
+      const made = await ok("create_issue", issue);
+      expect(await find(issue.key)).toEqual({ number: made.number, url: made.url, state: "open" });
+      expect(await find(`${issue.key}-2`)).toBeNull();
+      gh.issues.find((i) => i.number === made.number)!.state = "closed";
+      expect(await find(issue.key)).toMatchObject({ number: made.number, state: "closed" });
+    });
+
+    it("ignores a pull request that carries the marker, and refuses a key that could break out of it", async () => {
+      gh.issues.push({ number: 51, title: "pr", body: `<!-- cve-remediator:${issue.key} -->`, labels: [], assignees: [], comments: [], pull: true });
+      expect(await find(issue.key)).toBeNull();
+      expect((await call("find_issue", { key: "a --> b" })).isError).toBe(true);
     });
   });
 

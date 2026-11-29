@@ -25,6 +25,8 @@ const filePath = z
   .max(500)
   .refine((p) => !p.startsWith("/") && !p.endsWith("/") && !p.split("/").some((s) => s === "" || s === "." || s === ".." || s.toLowerCase() === ".git"), "not a valid repository path");
 const label = z.string().min(1).max(50);
+/** An issue key: it goes inside an HTML comment, so nothing that could close it. */
+const issueKey = z.string().min(1).max(200).regex(/^[A-Za-z0-9._:@/-]+$/, "key may use letters, digits and . _ : @ / -");
 const handle = z.string().regex(/^@?[A-Za-z0-9][A-Za-z0-9/_-]{0,100}$/, "not a GitHub handle");
 
 /** One instance per request (stateless Streamable HTTP). */
@@ -149,12 +151,23 @@ export function createGithubServer(deps: GithubServerDeps): McpServer {
   );
 
   server.registerTool(
+    "find_issue",
+    {
+      description:
+        "The issue create_issue opened for a key (found by the same hidden marker), open or closed, with its state; null when there is none. Pull requests that mention the marker are ignored.",
+      inputSchema: { key: issueKey },
+      annotations: readOnly,
+    },
+    async (a) => guarded(() => tools.findIssue(a)),
+  );
+
+  server.registerTool(
     "create_issue",
     {
       description:
         "Open an issue, or return the one that carries the same key in its hidden marker (existed true). The match includes closed issues, so a key must be unique per case and purpose (a reopened problem needs a new key). Labels are created if missing. Assignees GitHub refuses (team handles) are dropped and named in the body. Workflow only.",
       inputSchema: {
-        key: z.string().min(1).max(200).regex(/^[A-Za-z0-9._:@/-]+$/, "key may use letters, digits and . _ : @ / -"),
+        key: issueKey,
         title: z.string().min(1).max(300),
         body: z.string().max(65_000),
         labels: z.array(label).max(10),

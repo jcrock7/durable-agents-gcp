@@ -5,6 +5,8 @@ import { gzipSync } from "node:zlib";
 export const OWNER = "fleet-org";
 export const NAME = "fleet";
 export const TOKEN = "ghp_SECRETtokenVALUE0123456789abcdef";
+/** The login GET /user answers for TOKEN: the author of everything the server writes. */
+export const BOT = "fleet-remediator-bot";
 
 const sha = (...parts: string[]) => createHash("sha1").update(parts.join("\0")).digest("hex");
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -12,7 +14,18 @@ const enc = (s: string) => new TextEncoder().encode(s);
 interface Commit { tree: string; parents: string[]; message: string }
 interface Entry { mode: string; sha: string }
 interface Pull { number: number; state: "open" | "closed"; head: string; merged: boolean; title: string; body: string; mergeable: boolean | null }
-interface Issue { number: number; title: string; body: string; labels: string[]; assignees: string[]; comments: Array<{ id: number; body: string }>; pull: boolean; state?: "open" | "closed" }
+interface Issue {
+  number: number;
+  title: string;
+  body: string;
+  labels: string[];
+  assignees: string[];
+  comments: Array<{ id: number; body: string; author?: string }>;
+  pull: boolean;
+  state?: "open" | "closed";
+  /** Login of whoever opened it; BOT when absent. */
+  author?: string;
+}
 
 /** A gzip tar the way GitHub serves a commit: everything under one `owner-repo-sha/` folder. */
 export function tarball(files: Record<string, string | Buffer>, folder = `${OWNER}-${NAME}-abc1234`): Uint8Array {
@@ -102,6 +115,7 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
     html_url: `https://github.com/${OWNER}/${NAME}/issues/${i.number}`,
     comments: i.comments.length,
     state: i.state ?? "open",
+    user: { login: i.author ?? BOT },
     ...(i.pull ? { pull_request: {} } : {}),
   });
 
@@ -112,6 +126,7 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
       return data ? new Response(data, { status: 200 }) : notFound();
     }
     if (!/(token|bearer) /i.test(headers.get("authorization") ?? "") || !(headers.get("authorization") ?? "").includes(TOKEN)) return json({ message: "Bad credentials" }, 401);
+    if (method === "GET" && url.pathname === "/user") return json({ login: BOT });
     const prefix = `/repos/${OWNER}/${NAME}`;
     if (!url.pathname.startsWith(prefix)) return notFound();
     const path = url.pathname.slice(prefix.length);
@@ -216,7 +231,8 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
     if (method === "GET" && path === "/issues") {
       const page = Number(q.get("page") ?? 1);
       const per = Number(q.get("per_page") ?? 30);
-      return json([...issues].reverse().slice((page - 1) * per, page * per).map(issueJson));
+      const creator = q.get("creator");
+      return json([...issues].reverse().filter((i) => !creator || (i.author ?? BOT) === creator).slice((page - 1) * per, page * per).map(issueJson));
     }
     if (method === "POST" && path === "/issues") {
       const bad = (body.assignees ?? []).filter((a: string) => !(opts.assignable?.(a) ?? !/[/@]/.test(a)));
@@ -234,14 +250,14 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
       if (!i) return notFound();
       const page = Number(q.get("page") ?? 1);
       const per = Number(q.get("per_page") ?? 30);
-      return json(i.comments.slice((page - 1) * per, page * per).map((c) => ({ id: c.id, body: c.body, html_url: `https://github.com/x/${c.id}` })));
+      return json(i.comments.slice((page - 1) * per, page * per).map((c) => ({ id: c.id, body: c.body, html_url: `https://github.com/x/${c.id}`, user: { login: c.author ?? BOT } })));
     }
     if (method === "POST" && (m = /^\/issues\/(\d+)\/comments$/.exec(path))) {
       const i = issues.find((x) => x.number === Number(m![1]));
       if (!i) return notFound();
       const c = { id: ++counter, body: body.body as string };
       i.comments.push(c);
-      return json({ id: c.id, body: c.body, html_url: `https://github.com/x/${c.id}` }, 201);
+      return json({ id: c.id, body: c.body, html_url: `https://github.com/x/${c.id}`, user: { login: BOT } }, 201);
     }
     return json({ message: `fake: no route for ${method} ${url.pathname}` }, 501);
   }

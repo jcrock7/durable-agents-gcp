@@ -5,7 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { allowlistedFetch, assertBranch, createGithubServer, parseRepo } from "../dist/index.js";
-import { fakeGitHub, NAME, OWNER, tarball, TOKEN, type FakeGitHub } from "./fake.js";
+import { BOT, fakeGitHub, NAME, OWNER, tarball, TOKEN, type FakeGitHub } from "./fake.js";
 
 type Result = { content: Array<{ text: string }>; structuredContent?: Record<string, any>; isError?: boolean };
 let gh: FakeGitHub;
@@ -370,6 +370,41 @@ describe("github MCP server", () => {
     });
   });
 
+  describe("key markers count only the server's own writes", () => {
+    const issue = { key: "cve-svc-auth-jsonwebtoken:escalation:run-1", title: "Needs a person", body: "Findings", labels: ["cve-remediator"] };
+    const outsider = (number: number, body: string) =>
+      gh.issues.push({ number, title: "planted", body, labels: [], assignees: [], comments: [], pull: false, author: "someone-else" });
+
+    it("find_issue, exact and prefix, ignores an issue an outsider opened with the marker", async () => {
+      outsider(900, `<!-- cve-remediator:${issue.key} -->`);
+      outsider(901, "<!-- cve-remediator:cve-svc-auth-jsonwebtoken:escalation:run-x -->");
+      expect(JSON.parse((await call("find_issue", { key: issue.key })).content[0]!.text)).toBeNull();
+      expect(JSON.parse((await call("find_issue", { key: "cve-svc-auth-jsonwebtoken:escalation", prefix: true })).content[0]!.text)).toBeNull();
+      // The lookup asks GitHub for the bot's issues only, and learns the bot's login once per server.
+      const lists = gh.calls.filter((c) => c.method === "GET" && /\/issues\?/.test(c.url));
+      expect(lists.every((c) => new URL(c.url).searchParams.get("creator") === BOT)).toBe(true);
+      expect(gh.calls.filter((c) => c.url === "https://api.github.com/user")).toHaveLength(1);
+    });
+
+    it("create_issue opens its own issue despite an outsider's issue with the same marker", async () => {
+      outsider(900, `<!-- cve-remediator:${issue.key} -->`);
+      const made = await ok("create_issue", issue);
+      expect(made.existed).toBe(false);
+      expect(made.number).not.toBe(900);
+      expect((await ok("create_issue", issue)).number).toBe(made.number);
+    });
+
+    it("add_issue_comment posts its own comment despite an outsider's comment with the same marker", async () => {
+      const made = await ok("create_issue", { ...issue, key: "k-comments" });
+      const target = gh.issues.find((i) => i.number === made.number)!;
+      target.comments.push({ id: 999, body: "<!-- cve-remediator:comment:cve-x:remind:3 -->", author: "someone-else" });
+      const c = await ok("add_issue_comment", { number: made.number, body: "Reminder", key: "cve-x:remind:3" });
+      expect(c.existed).toBe(false);
+      expect(c.id).not.toBe(999);
+      expect((await ok("add_issue_comment", { number: made.number, body: "Reminder", key: "cve-x:remind:3" })).id).toBe(c.id);
+    });
+  });
+
   describe("find_issue", () => {
     const issue = { key: "cve-svc-auth-jsonwebtoken:escalation", title: "Needs a person", body: "Findings", labels: ["cve-remediator"] };
     const find = async (key: string) => {
@@ -658,7 +693,8 @@ describe("github MCP server", () => {
       await ok("get_main_sha");
       await ok("get_file_contents", { path: "package.json", ref: "main" });
       await ok("create_branch", { branch: BRANCH, sha: gh.baseSha });
-      for (const c of gh.calls) expect(c.url.startsWith(`https://api.github.com/repos/${OWNER}/${NAME}/`), c.url).toBe(true);
+      await ok("find_issue", { key: "k" }); // also asks GET /user for the token's own login
+      for (const c of gh.calls) expect(c.url.startsWith(`https://api.github.com/repos/${OWNER}/${NAME}/`) || c.url === "https://api.github.com/user", c.url).toBe(true);
     });
 
     it("assertBranch accepts cve/ names only", () => {

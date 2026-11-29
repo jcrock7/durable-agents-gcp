@@ -1,4 +1,5 @@
 // The GitHub operations behind the MCP tools, pinned to one repository. Writes are idempotent.
+import { createHash } from "node:crypto";
 import { Octokit } from "@octokit/rest";
 import { assertBranch, LruCache, MAX_TARBALL_BYTES, readCapped, readTextFiles, type Fetch, type Repo, type TextFile } from "./repo.js";
 
@@ -6,7 +7,33 @@ export const MAX_MATCHES = 50;
 export const MAX_LINE_CHARS = 300;
 export const BASE_BRANCH = "main";
 const MAX_SEARCHED_REFS = 3;
+/**
+ * Key-marker lookups (find_issue, create_issue's existing-issue check, add_issue_comment's keyed
+ * dedup) list at most 10 pages of 100, newest first: a ceiling of 1,000 of the bot's own issues (or
+ * comments on one issue). An issue older than that is not found, so create_issue would open a second
+ * one. Each lookup costs up to 10 list requests (plus GET /user once per token), and a fan-out makes
+ * one find_issue per target: at the demo fleet's size it is one request each.
+ */
 const MAX_ISSUE_PAGES = 10;
+
+/**
+ * The token's own login, from GET /user, once per token and fetch (the server is created per
+ * request, so the cache lives here). Key markers only count issues and comments this login wrote:
+ * the fleet repository is public, and anyone can open an issue that carries a marker.
+ */
+const logins = new WeakMap<Fetch, Map<string, Promise<string>>>();
+export function cachedLogin(fetchKey: Fetch, token: string, load: () => Promise<string>): Promise<string> {
+  let byToken = logins.get(fetchKey);
+  if (!byToken) logins.set(fetchKey, (byToken = new Map()));
+  const key = createHash("sha256").update(token).digest("hex");
+  let login = byToken.get(key);
+  if (!login) {
+    login = load();
+    byToken.set(key, login);
+    login.catch(() => byToken.delete(key)); // a failed lookup is tried again next time
+  }
+  return login;
+}
 
 export interface PullRequest {
   number: number;
@@ -41,10 +68,19 @@ export const issueMarker = (key: string) => `<!-- cve-remediator:${key} -->`;
 /** Every issue marker's key in a text (the key character set the server accepts). */
 const MARKER_KEYS = /<!-- cve-remediator:([A-Za-z0-9._:@/-]+) -->/g;
 
-export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetch }): GithubTools {
+export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetch; cacheKey?: Fetch }): GithubTools {
   const { owner, name } = deps.repo;
   const octokit = new Octokit({ auth: deps.token, request: { fetch: deps.fetch } });
   const r = { owner, repo: name };
+  const me = () =>
+    cachedLogin(deps.cacheKey ?? deps.fetch, deps.token, async () => {
+      const { data } = await octokit.request("GET /user");
+      return data.login;
+    });
+  const byMe = async () => {
+    const login = (await me()).toLowerCase();
+    return (u: { login?: string } | null | undefined) => (u?.login ?? "").toLowerCase() === login;
+  };
   const tarballs = new LruCache<TextFile[]>(MAX_SEARCHED_REFS);
 
   const getRefSha = async (branch: string): Promise<string | undefined> => {
@@ -84,9 +120,11 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
   /** The issue (not a pull request) whose body carries the key's hidden marker, open or closed; the newest first. */
   const issueByKey = async (key: string) => {
     const marker = issueMarker(key);
+    const creator = await me();
+    const mine = await byMe();
     for (let page = 1; page <= MAX_ISSUE_PAGES; page++) {
-      const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues", { ...r, state: "all", per_page: 100, page });
-      const hit = data.find((i) => !i.pull_request && (i.body ?? "").includes(marker));
+      const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues", { ...r, state: "all", creator, per_page: 100, page });
+      const hit = data.find((i) => !i.pull_request && mine(i.user) && (i.body ?? "").includes(marker));
       if (hit) return hit;
       if (data.length < 100) break;
     }
@@ -102,10 +140,12 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
   const issueByKeyPrefix = async (key: string) => {
     const matches = (body: string) => [...body.matchAll(MARKER_KEYS)].some((m) => m[1] === key || m[1]!.startsWith(`${key}:`));
     let newest: Awaited<ReturnType<typeof issueByKey>>;
+    const creator = await me();
+    const mine = await byMe();
     for (let page = 1; page <= MAX_ISSUE_PAGES; page++) {
-      const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues", { ...r, state: "all", per_page: 100, page });
+      const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues", { ...r, state: "all", creator, per_page: 100, page });
       for (const i of data) {
-        if (i.pull_request || !matches(i.body ?? "")) continue;
+        if (i.pull_request || !mine(i.user) || !matches(i.body ?? "")) continue;
         if (i.state === "open") return i;
         newest ??= i;
       }
@@ -275,11 +315,13 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
 
     async addIssueComment({ number, body, key }) {
       if (key !== undefined) {
-        // Idempotent by key: any comment on the issue carrying the hidden marker is the one.
+        // Idempotent by key: a comment this server's login wrote carrying the hidden marker is the one.
+        // (The comments list has no author filter, so the author is checked here.)
         const marker = commentMarker(key);
+        const mine = await byMe();
         for (let page = 1; page <= MAX_ISSUE_PAGES; page++) {
           const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues/{issue_number}/comments", { ...r, issue_number: number, per_page: 100, page });
-          const hit = data.find((c) => (c.body ?? "").includes(marker));
+          const hit = data.find((c) => mine(c.user) && (c.body ?? "").includes(marker));
           if (hit) return { id: Number(hit.id), url: hit.html_url, existed: true };
           if (data.length < 100) break;
         }

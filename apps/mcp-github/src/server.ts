@@ -33,7 +33,9 @@ const handle = z.string().regex(/^@?[A-Za-z0-9][A-Za-z0-9/_-]{0,100}$/, "not a G
 export function createGithubServer(deps: GithubServerDeps): McpServer {
   const repo = typeof deps.repo === "string" ? parseRepo(deps.repo) : deps.repo;
   const redact = createRedactor(deps.token);
-  const tools = createGithubTools({ repo, token: deps.token, fetch: allowlistedFetch(deps.fetch ?? globalThis.fetch, deps) });
+  const raw = deps.fetch ?? globalThis.fetch;
+  // The raw fetch keys the login cache: the allow-listed wrapper is new for every request.
+  const tools = createGithubTools({ repo, token: deps.token, fetch: allowlistedFetch(raw, deps), cacheKey: raw });
   const server = new McpServer({ name: "github", version: "0.1.0" });
   const readOnly = { readOnlyHint: true, idempotentHint: true };
   const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: true };

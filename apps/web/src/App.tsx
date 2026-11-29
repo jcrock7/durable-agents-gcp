@@ -3,6 +3,7 @@ import { SheetHead } from "./sheet.js";
 import { usePoll, type Agent, type Me, type Mission } from "./api.js";
 import { AgentView } from "./AgentView.js";
 import { CaseTable } from "./CaseTable.js";
+import { EvalsView } from "./EvalsView.js";
 import { Overview, showHealth } from "./Overview.js";
 import { LiveRun } from "./live/LiveRun.js";
 import { caseHash, parseHash, type Route } from "./routes.js";
@@ -95,7 +96,7 @@ export function App() {
 
   const openRef = route.case && caseRef?.workflowId === route.case ? caseRef.ref : undefined;
   const pageName =
-    route.view === "overview" ? "Overview" : route.view === "cases" ? "All Cases" : route.view === "needs" ? "Needs Decision" : route.case ? (openRef ? `Case ${openRef}` : "Case") : ((agents.data ?? []).find((a) => a.id === route.agent)?.name ?? "Agent");
+    route.view === "overview" ? "Overview" : route.view === "cases" ? "All Cases" : route.view === "needs" ? "Needs Decision" : route.view === "evals" ? "Evals" : route.case ? (openRef ? `Case ${openRef}` : "Case") : ((agents.data ?? []).find((a) => a.id === route.agent)?.name ?? "Agent");
   useEffect(() => {
     document.title = `${pageName} · Agent Operations`;
   }, [pageName]);
@@ -148,6 +149,7 @@ export function App() {
             {route.view === "overview" && crumb("Overview")}
             {route.view === "cases" && crumb("All Cases")}
             {route.view === "needs" && crumb("Needs Decision")}
+            {route.view === "evals" && crumb("Evals")}
             {route.view === "agent" && (
               <>
                 {crumb("Agents", "#/overview")} <span aria-hidden="true">/</span> {route.case ? crumb(agent?.name ?? "…", `#/agent/${route.agent}`) : crumb(agent?.name ?? "…")}
@@ -221,6 +223,7 @@ export function App() {
             </div>
           </main>
         )}
+        {route.view === "evals" && <EvalsView agents={list} />}
         {route.view === "agent" && agent && (
           <AgentView key={agent.id} agent={agent} me={user} demoControls={me.data?.demoControls ?? false} temporalUiUrl={me.data?.temporalUiUrl} caseId={route.case ?? null} onCase={onCase} onNav={nav} onCaseRef={onCaseRef} />
         )}

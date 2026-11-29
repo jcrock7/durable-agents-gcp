@@ -55,7 +55,7 @@ runtime_class="$(jq -r '.SANDBOX_RUNTIME_CLASS // empty' <<<"$runner_env")"
 # run_job <attempt> <prepare script> <test script> [prepare env JSON] [test env JSON]: create the Job,
 # wait for it, print both logs, delete it. The env JSON objects add variables to one container.
 run_job() {
-  local attempt="$1" name status="" i file
+  local attempt="$1" name status="" file
   file="$(mktemp)"
   SBX_ATTEMPT="$attempt" SBX_PREPARE="$2" SBX_TEST="$3" SBX_PREPARE_ENV="${4:-"{}"}" SBX_TEST_ENV="${5:-"{}"}" \
     SBX_IMAGE="$image" SBX_EGRESS_IP="$egress_ip" \
@@ -75,7 +75,7 @@ console.log(JSON.stringify(job));
   name="$(jq -r '.metadata.name' "$file")"
   kubectl create -f "$file" >/dev/null
   rm -f "$file"
-  for i in $(seq 1 90); do
+  for _ in $(seq 1 90); do
     status="$(kubectl -n "$SBX_NS" get job "$name" -o jsonpath='{.status.succeeded}/{.status.failed}' 2>/dev/null || true)"
     [[ "$status" == 1/* || "$status" == */1 ]] && break
     sleep 2

@@ -18,3 +18,6 @@ scripts
 # The CVE Remediator's recorded OSV and npm responses go into the osv image for its fixture mode (evals only).
 !agents/technology/cve-remediator/evals/fixtures
 !agents/technology/cve-remediator/evals/fixtures/**
+# Eval sets and run records are data the portal's Evals page serves (the eval code stays out).
+!agents/*/*/evals/sets.json
+!agents/*/*/evals/runs

@@ -31,6 +31,12 @@ export const List = () => (
     <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
   </svg>
 );
+/** A checked list: the Evals page (labelled cases scored against targets). */
+export const Gauge = () => (
+  <svg {...base}>
+    <path d="M4 7l2 2 3-4M4 15l2 2 3-4M12 7h8M12 15h8" />
+  </svg>
+);
 export const Close = () => (
   <svg {...base}>
     <path d="M6 6l12 12M18 6L6 18" />

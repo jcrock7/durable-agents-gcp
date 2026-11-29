@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Squid's basic auth helper (auth_param basic program in squid.conf). Protocol: one "user password"
 # line in (URL-escaped; the password is hex and the user plain letters, so nothing is escaped), "OK" or
 # "ERR" out. The password file is read on every request, so a new Secret value applies without a

@@ -22,13 +22,14 @@ k3d_registry_name() {
   echo "${name:-$wanted}"
 }
 
-# build_image <app> <image-ref>   (build context is the repo root; see .dockerignore)
+# build_image <app> <image-ref> [extra docker build args...]   (build context is the repo root; see .dockerignore)
 build_image() {
   local app="$1" ref="$2"
+  shift 2
   [[ -f "${REPO_ROOT}/apps/${app}/Dockerfile" ]] || die "no Dockerfile at apps/${app}/"
   docker info >/dev/null 2>&1 || die "Docker is not reachable: start Docker Desktop"
   log "building ${ref}"
-  DOCKER_BUILDKIT=1 docker build -q -f "${REPO_ROOT}/apps/${app}/Dockerfile" -t "$ref" "$REPO_ROOT" >/dev/null
+  DOCKER_BUILDKIT=1 docker build -q "$@" -f "${REPO_ROOT}/apps/${app}/Dockerfile" -t "$ref" "$REPO_ROOT" >/dev/null
 }
 
 # record_image <local|gke> <app> <image-ref>: write <APP>_IMAGE into the overlay's images.env.

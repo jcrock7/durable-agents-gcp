@@ -34,7 +34,7 @@
 | 1 | `invoice-exception-resolver` | Works three-way-match exceptions: evidence, cited proposal, vendor follow-up, approval before anything changes what is paid | Shared platform + MCP Toolbox (synthetic ERP), filesystem MCP, custom `match-engine` | Built (prototype), runs on k3d; GKE untested |
 | 2 | `cve-remediator` | Upgrades a vulnerable npm dependency, tests it in a sandbox, opens a pull request with the evidence | Shared platform + custom `osv`, `github` and `sandbox-runner` MCP servers, sandbox namespace (gVisor on GKE), a public fleet repository ([setup](../agents/technology/cve-remediator/README.md#setup-the-fleet-repository): `FLEET_GITHUB_REPO`, `FLEET_GITHUB_TOKEN`) | Built (prototype), not yet run on k3d or GKE |
 | 3 | `audit-evidence-collector` | Collects IT general controls evidence, tests it against control rules, assembles an audit packet | Shared platform + GitHub MCP, Cloud Asset Inventory, audit logs | Planned |
-| 4 | `finops-cost-sentinel` | Explains cost changes, flags idle compute and GPU spend, proposes rightsizing behind approval | Shared platform + MCP Toolbox (BigQuery billing export, FOCUS sample data), GitHub MCP | Planned |
+| 4 | `finops-cost-sentinel` | Explains cost changes, flags idle compute and GPU spend, proposes rightsizing behind approval | Shared platform + MCP Toolbox (BigQuery billing export, FOCUS sample data), GitHub MCP | In progress |
 | 5 | `incident-commander` | Correlates alerts with recent changes, proposes a rollback a person approves, drafts the postmortem | Shared platform + Kubernetes, Prometheus and Grafana MCP, demo app with injected faults | Planned |
 
 Patterns, selection and build order: [ADR-0019](adr/0019-pattern-agent-portfolio.md). Tools and skills: [ADR-0020](adr/0020-mcp-tools-and-skills.md). The earlier financial-services agents ([ADR-0017](adr/0017-prototype-agent-portfolio.md)) remain as example applications in `agents/financial-services/`.
@@ -54,7 +54,7 @@ Patterns, selection and build order: [ADR-0019](adr/0019-pattern-agent-portfolio
 | Guardrails | Vertex safety filters + Flash-Lite injection check in LiteLLM + app-side allow-lists/approvals; Presidio deferred; Model Armor for production | [ADR-0012](adr/0012-guardrails-lightweight.md) |
 | Data | One Postgres + pgvector (CloudNativePG; Cloud SQL optional) | [ADR-0007](adr/0007-postgres-pgvector.md) |
 | Observability | OpenTelemetry exported directly to Cloud Trace/Logging/Monitoring; Langfuse deferred | [ADR-0008](adr/0008-observability.md), [ADR-0013](adr/0013-consolidated-workloads.md) |
-| Evals | promptfoo in GitHub Actions | [ADR-0009](adr/0009-evals-promptfoo.md) |
+| Evals | promptfoo in GitHub Actions, weekly; deterministic checks on every pull request | [ADR-0009](adr/0009-evals-promptfoo.md) |
 | Edge & access | GKE Gateway API + Identity-Aware Proxy + spend caps | [ADR-0010](adr/0010-edge-access-iap.md) |
 | Compute | GKE Autopilot; Spot for stateless pods, on-demand for Postgres and Temporal | [ADR-0014](adr/0014-gke-autopilot-spot.md) |
 
@@ -104,7 +104,7 @@ Each significant choice has an Architecture Decision Record (ADR) in [`docs/adr/
 | [0006](adr/0006-guardrails.md) | Presidio + LLM Guard | Superseded by 0012 |
 | [0007](adr/0007-postgres-pgvector.md) | One Postgres + pgvector on CloudNativePG | Accepted, amended by 0011 |
 | [0008](adr/0008-observability.md) | OpenTelemetry → Cloud Trace; Langfuse deferred | Accepted, amended by 0013 |
-| [0009](adr/0009-evals-promptfoo.md) | promptfoo evals in CI | Accepted, amended by 0016 |
+| [0009](adr/0009-evals-promptfoo.md) | promptfoo evals in CI, weekly | Accepted, amended by 0016 and 2026-11-29 |
 | [0010](adr/0010-edge-access-iap.md) | GKE Gateway + IAP + spend caps | Accepted |
 | [0011](adr/0011-temporal-single-pod.md) | Temporal as a single dev-server pod | Accepted |
 | [0012](adr/0012-guardrails-lightweight.md) | Lightweight, layered guardrails | Accepted |
@@ -114,7 +114,7 @@ Each significant choice has an Architecture Decision Record (ADR) in [`docs/adr/
 | [0016](adr/0016-repository-structure.md) | Repo organized by agent and by platform layer | Accepted |
 | [0017](adr/0017-prototype-agent-portfolio.md) | Five prototype financial-services agents, with business cases | Superseded by 0019 |
 | [0018](adr/0018-deployment-gitops-deferred.md) | Deploy with scripts and keyless CI; GitOps controller (Argo CD) deferred | Accepted |
-| [0019](adr/0019-pattern-agent-portfolio.md) | Five agents, one per reusable pattern; financial-services agents become example applications | Proposed |
+| [0019](adr/0019-pattern-agent-portfolio.md) | Five agents, one per reusable pattern; financial-services agents become example applications | Accepted |
 | [0020](adr/0020-mcp-tools-and-skills.md) | Tools as in-cluster MCP servers with per-agent allow-lists; skills as versioned packages | Proposed |
 | [0021](adr/0021-agent-portal-ui.md) | Agent portal: case workspace per agent, Mission Control overlay, agent sidebar | Accepted |
 

@@ -5,5 +5,5 @@
     "outDir": "dist"
   },
   "include": ["src"],
-  "references": [{ "path": "../../agents/general/invoice-exception-resolver" }, { "path": "../../agents/technology/cve-remediator" }]
+  "references": [{ "path": "../../packages/telemetry" }, { "path": "../../agents/general/invoice-exception-resolver" }, { "path": "../../agents/technology/cve-remediator" }]
 }

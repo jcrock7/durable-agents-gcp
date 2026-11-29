@@ -1,0 +1,25 @@
+# End-to-end evals for the research agent (ADR-0009): every labelled question in cases.mjs runs
+# through the deployed agent (real Wikipedia, real models through LiteLLM and its guardrail) and
+# is scored against its label (score.mjs). Run with scripts/local/research-evals.sh, which
+# port-forwards Temporal, runs this suite and writes evals/RESULTS.md (report.mjs).
+description: Research agent on labelled questions (tuned and held-out sets)
+
+# The "prompt" is the question: the provider runs the whole workflow for it.
+prompts:
+  - "{{question}}"
+
+providers:
+  - id: file://provider.mjs
+    label: research-summarize
+
+tests: file://tests.mjs
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assert.mjs
+
+evaluateOptions:
+  # Wikipedia asks API clients to keep request rates modest; each case makes up to 8 calls.
+  maxConcurrency: 4
+  cache: false

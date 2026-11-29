@@ -16,6 +16,7 @@
     "@agents/cve-remediator": "workspace:*",
     "@agents/invoice-exception-resolver": "workspace:*",
     "@agents/research-summarize": "workspace:*",
+    "@agents/telemetry": "workspace:*",
     "@temporalio/worker": "1.25.0"
   }
 }

@@ -58,6 +58,11 @@ configMapGenerator:
       disableNameSuffixHash: true
       annotations:
         config.kubernetes.io/local-config: "true"
+  # Tracing on: the API and worker export spans straight to Cloud Trace with Workload Identity
+  # (roles/cloudtrace.agent, foundation Terraform), no collector pod (ADR-0008, ADR-0013).
+  - name: telemetry
+    literals:
+      - OTEL_TRACES_EXPORTER=gcp
   # Adds the Vertex AI project to LiteLLM's settings (value replaced below).
   - name: litellm-env
     behavior: merge

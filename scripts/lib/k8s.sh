@@ -359,6 +359,22 @@ ensure_cve_sweep_schedule() {
   fi
 }
 
+# set_docs_image <image>: point deploy/mcp-docs at another image and wait until every mcp-docs pod,
+# terminating ones included, runs it. `rollout status` returns while the old pod is still shutting
+# down, and load_erp reads the seed with `kubectl exec deploy/mcp-docs`, which can pick the old pod:
+# that would load one seed's rows behind another seed's documents.
+set_docs_image() {
+  local image="$1" images
+  kubectl -n "$NS" set image deploy/mcp-docs "docs=${image}" >/dev/null
+  kubectl -n "$NS" rollout status deploy/mcp-docs --timeout=3m >/dev/null || die "mcp-docs not ready: kubectl -n $NS logs deploy/mcp-docs"
+  for _ in $(seq 1 120); do
+    images="$(kubectl -n "$NS" get pods -l app.kubernetes.io/name=mcp-docs -o jsonpath='{range .items[*]}{.spec.containers[?(@.name=="docs")].image}{"\n"}{end}')"
+    [[ -n "$images" && -z "$(grep -vxF "$image" <<<"$images")" ]] && return 0
+    sleep "${SET_DOCS_IMAGE_POLL:-1}"
+  done
+  die "an old mcp-docs pod is still running after 2 minutes: kubectl -n $NS get pods -l app.kubernetes.io/name=mcp-docs"
+}
+
 # Wait for the MCP servers.
 wait_for_mcp() {
   local d

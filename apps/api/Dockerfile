@@ -22,6 +22,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
 RUN cp -r apps/web/dist /out/web
 # The agents' skills, so the portal can quote the policy a run used: /app/skills/<agentId>/<skill>/SKILL.md
 RUN mkdir -p /out/skills && for d in agents/*/*/skills; do cp -r "$d" "/out/skills/$(basename "$(dirname "$d")")"; done
+# The agents' eval sets and run records, for the Evals page: /app/evals/<agentId>/{sets.json,runs/}
+RUN mkdir -p /out/evals && for d in agents/*/*/evals; do a="/out/evals/$(basename "$(dirname "$d")")"; mkdir -p "$a"; \
+      if [ -f "$d/sets.json" ]; then cp "$d/sets.json" "$a/"; fi; if [ -d "$d/runs" ]; then cp -r "$d/runs" "$a/"; fi; done
 
 # ---------- runtime ----------
 FROM ${NODE_IMAGE}

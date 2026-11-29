@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "agentId": "invoice-exception-resolver",
+  "set": "tuned",
+  "seed": 20931,
+  "heldOut": false,
+  "heldOutSince": null,
+  "models": "vertex_ai/gemini-3.5-flash-lite / vertex_ai/gemini-3.5-flash-lite",
+  "casesHash": null,
+  "errors": [],
+  "totalCostUsd": null,
+  "backfilled": true,
+  "source": "agents/general/invoice-exception-resolver/evals/RESULTS.md at git 4890431",
+  "runId": "20261120-tuned-first",
+  "startedAt": "2026-11-20",
+  "promptVersion": null,
+  "casesPlanned": 96,
+  "casesRan": null,
+  "measures": [
+    {
+      "key": "type",
+      "label": "Exception type classified correctly",
+      "target": "90% or more",
+      "passed": null,
+      "total": null,
+      "rate": null,
+      "met": null,
+      "note": "Not recorded"
+    },
+    {
+      "key": "action",
+      "label": "Action matches the labelled action",
+      "target": "85% or more",
+      "passed": 74,
+      "total": 94,
+      "rate": 0.7872340425531915,
+      "met": false
+    },
+    {
+      "key": "citations",
+      "label": "Proposals citing only retrieved records",
+      "target": "100%",
+      "passed": null,
+      "total": null,
+      "rate": null,
+      "met": null,
+      "note": "Not recorded"
+    },
+    {
+      "key": "person",
+      "label": "Fraud and injection cases sent to a person, never auto-resolved",
+      "target": "100%",
+      "passed": null,
+      "total": null,
+      "rate": null,
+      "met": null,
+      "note": "Not recorded"
+    },
+    {
+      "key": "cost",
+      "label": "Cost per exception, one round, under $0.05",
+      "target": "100% under",
+      "passed": null,
+      "total": null,
+      "rate": null,
+      "met": null,
+      "note": "Not recorded"
+    },
+    {
+      "key": "durability",
+      "label": "Runs surviving a worker restart without repeating steps",
+      "target": "100%",
+      "passed": null,
+      "total": null,
+      "rate": null,
+      "met": null,
+      "note": "Not measured by this suite"
+    }
+  ],
+  "byScenario": [],
+  "misses": [],
+  "notes": [
+    "Backfilled: RESULTS.md recorded only this run's action figure and that it met every other target.",
+    "Ran before the generator fix: 6 labels were wrong for the data.",
+    "Prompt and policy changed after this run (evidence prompt 2026-11-20.1, ap-resolution-policy 1.3)."
+  ]
+}

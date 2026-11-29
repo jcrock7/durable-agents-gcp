@@ -1,0 +1,152 @@
+name: ci
+
+# Deterministic checks on every pull request and every push to main. Nothing here calls a model
+# or Google Cloud, so a run costs nothing and gives the same answer every time. The promptfoo
+# eval suite, which does call models, runs once a week instead (evals-weekly.yml, ADR-0009).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: typecheck and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # Pinned to commits: a tag can be moved to different code, a commit cannot.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.2 # same as the app images (apps/*/Dockerfile)
+
+      - name: Install pnpm (version from package.json)
+        run: npm install -g "$(node -p 'require("./package.json").packageManager')"
+
+      - run: pnpm install --frozen-lockfile
+
+      # tsc -b, then every vitest suite. The Temporal workflow tests download Temporal's test
+      # server on first use; they run against it locally with mocked activities.
+      - run: pnpm test
+
+  manifests:
+    name: kustomize render and schema check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      KUSTOMIZE_VERSION: 5.5.0
+      KUSTOMIZE_SHA256: 6703a3a70a0c47cf0b37694030b54f1175a9dfeb17b3818b623ed58b9dbc2a77
+      KUBECONFORM_VERSION: 0.6.7
+      KUBECONFORM_SHA256: 95f14e87aa28c09d5941f11bd024c1d02fdc0303ccaa23f61cef67bc92619d73
+      # CRD schemas (CloudNativePG, Gateway API, GKE policies), pinned to a commit.
+      CRDS_CATALOG: https://raw.githubusercontent.com/datreeio/CRDs-catalog/b50f3fbc45169a14b6d2d3f767b32fd96ef4a3fa
+      KUBERNETES_VERSION: 1.33.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install kustomize and kubeconform (checksums verified)
+        run: |
+          curl -sSfL -o /tmp/kustomize.tgz "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          echo "${KUSTOMIZE_SHA256}  /tmp/kustomize.tgz" | sha256sum -c -
+          curl -sSfL -o /tmp/kubeconform.tgz "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          echo "${KUBECONFORM_SHA256}  /tmp/kubeconform.tgz" | sha256sum -c -
+          mkdir -p "$HOME/bin"
+          tar -xz -C "$HOME/bin" -f /tmp/kustomize.tgz kustomize
+          tar -xz -C "$HOME/bin" -f /tmp/kubeconform.tgz kubeconform
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      # The overlays read gitignored env files that the apply scripts write; the committed
+      # examples have the same keys.
+      - name: Render the overlays
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rendered
+          for overlay in local gke; do
+            dir="platform/k8s/overlays/${overlay}"
+            for example in "$dir"/*.env.example; do cp "$example" "${example%.example}"; done
+            kustomize build "$dir" > "/tmp/rendered/${overlay}.yaml"
+            echo "${overlay}: $(grep -c '^kind:' "/tmp/rendered/${overlay}.yaml") objects"
+          done
+          kustomize build platform/services/postgres/operator > /tmp/rendered/cnpg-operator.yaml
+
+      - name: Validate against Kubernetes and CRD schemas
+        run: |
+          kubeconform -strict -summary -kubernetes-version "$KUBERNETES_VERSION" \
+            -schema-location default \
+            -schema-location "${CRDS_CATALOG}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+            /tmp/rendered/local.yaml /tmp/rendered/gke.yaml
+          # The operator bundle is CRDs and RBAC from upstream; check it parses and has no
+          # unknown core kinds, without schemas for the CRDs it defines.
+          kubeconform -summary -ignore-missing-schemas -kubernetes-version "$KUBERNETES_VERSION" \
+            /tmp/rendered/cnpg-operator.yaml
+
+  terraform:
+    name: terraform fmt and validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - run: terraform fmt -check -recursive -diff platform
+
+      # No backend and no credentials: init downloads the providers in the lock files, validate
+      # checks types and references. Nothing reads or changes state.
+      - name: Validate each root
+        run: |
+          set -euo pipefail
+          for root in platform/cost-guardrails/terraform platform/foundation/terraform platform/cluster/terraform; do
+            echo "::group::${root}"
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$root" validate
+            echo "::endgroup::"
+          done
+
+  shell:
+    name: shellcheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # shellcheck is preinstalled on GitHub's Ubuntu runners. Warnings and errors fail;
+      # style notes don't.
+      - run: |
+          shellcheck --version
+          find scripts platform -name '*.sh' -print0 | xargs -0 shellcheck -x --severity=warning
+
+  litellm:
+    name: LiteLLM guardrail and mock provider tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Same image, by digest, as platform/services/litellm/deployment.yaml.
+      - run: |
+          image="$(grep -o 'ghcr.io/berriai/litellm-non_root:[^ ]*' platform/services/litellm/deployment.yaml)"
+          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD/platform/services/litellm:/svc:ro" -w /svc --entrypoint python \
+            "$image" -m unittest discover -s tests -v

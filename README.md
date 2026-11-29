@@ -7,7 +7,7 @@ A reference architecture for running AI agents on Google Cloud that **finish the
 - **Secure by default:** one public entry point behind Google sign-in (IAP), no credentials in application code (Workload Identity), and no secrets in this public repo.
 - **Disposable:** Terraform creates the GKE environment when needed and destroys it when idle, with cost guardrails that alert on forecast overspend and enforce a hard cap.
 
-> **Status:** early build. The architecture, decision records, local tooling and cost guardrails are in place. The application, agents and GKE deployment are next (see [Roadmap](#roadmap)).
+> **Status:** the platform, the agent portal and two agents (Research Analyst, Invoice Exception Resolver) run end to end on k3d, and the GKE session scripts are in place. The CVE Remediator and FinOps Cost Sentinel are being built. Live status is on [GitHub issues](https://github.com/jcrock7/durable-agents-gcp/issues); the latest audit is [`docs/status/2026-11-29-plan-audit.md`](docs/status/2026-11-29-plan-audit.md).
 
 ## Architecture
 
@@ -41,7 +41,7 @@ Only the Gateway is public. Stateless pods (API, worker, LiteLLM) run on Spot ca
 | Guardrails | Vertex safety filters, injection check at the gateway, tool allow-lists, human approval | [0012](docs/adr/0012-guardrails-lightweight.md) |
 | Data | Postgres + pgvector on CloudNativePG (Cloud SQL optional) | [0007](docs/adr/0007-postgres-pgvector.md) |
 | Observability | OpenTelemetry to Cloud Trace, Logging and Monitoring | [0008](docs/adr/0008-observability.md) |
-| Evals | promptfoo in GitHub Actions | [0009](docs/adr/0009-evals-promptfoo.md) |
+| Evals | promptfoo in GitHub Actions, weekly; deterministic checks on every pull request | [0009](docs/adr/0009-evals-promptfoo.md) |
 | Edge and access | GKE Gateway API + Identity-Aware Proxy | [0010](docs/adr/0010-edge-access-iap.md) |
 | Compute | GKE Autopilot, Spot for stateless pods | [0014](docs/adr/0014-gke-autopilot-spot.md) |
 | Cost guardrails | Budget alerts, automatic cluster shutdown, billing hard cap | [0015](docs/adr/0015-cost-guardrails.md) |
@@ -49,8 +49,9 @@ Only the Gateway is public. Stateless pods (API, worker, LiteLLM) run on Spot ca
 | Tools and skills | Tools as in-cluster MCP servers with per-agent allow-lists; skills as versioned instruction packages | [0020](docs/adr/0020-mcp-tools-and-skills.md) |
 | Agent portfolio | Five agents, one per reusable pattern, built on work we can back up | [0019](docs/adr/0019-pattern-agent-portfolio.md) |
 | Agent portal UI | Per-agent case workspace, Mission Control overlay, collapsible agent sidebar; light and dark themes | [0021](docs/adr/0021-agent-portal-ui.md) |
+| Platform engineering agents | Fleet ops, agent improvement and delivery metrics as their own group; the agent that reports eval scores never changes them | [0022](docs/adr/0022-platform-engineering-agents.md) |
 
-All 21 decision records, including superseded ones, are in [`docs/adr/`](docs/adr/).
+All 22 decision records, including superseded ones, are in [`docs/adr/`](docs/adr/).
 
 ## Cost
 
@@ -77,7 +78,7 @@ Organized by what things belong to: one folder per agent, and the platform by la
 ├── agents/                       # By industry, then one self-contained folder per agent (agents/README.md)
 │   ├── general/                  # Industry-neutral: research-summarize, invoice-exception-resolver (built; runs on k3d), audit-evidence-collector
 │   ├── financial-services/       # Example applications of the patterns, with business cases
-│   └── technology/, manufacturing/, healthcare/   # Technology: cve-remediator (built; not yet run on a cluster), finops-cost-sentinel, incident-commander (planned)
+│   └── technology/, manufacturing/, healthcare/   # Technology: cve-remediator (built; not yet run on a cluster), finops-cost-sentinel (in progress), incident-commander (planned)
 ├── apps/
 │   ├── api/                      # Agent portal: Fastify API + the built UI, one Deployment (+ Dockerfile, k8s)
 │   ├── web/                      # Agent portal UI (React + Vite), served by api
@@ -106,10 +107,11 @@ Organized by what things belong to: one folder per agent, and the platform by la
 │   └── lib/                      # Shared functions the scripts load; never run directly
 ├── docs/
 │   ├── RUNBOOK.md                # Step-by-step: run locally and on GKE, with checks
+│   ├── status/                   # Dated plan audits (live status is on GitHub issues)
 │   ├── SETUP.md                  # Reference: architecture, security rules, cost, layers
 │   ├── architecture.html         # Architecture brief
 │   └── adr/                      # Architecture decision records
-├── .github/workflows/            # Secret scanning on every push and pull request
+├── .github/workflows/            # CI: deterministic checks and secret scanning on every pull request; evals weekly
 ├── package.json                  # pnpm workspace (TypeScript): pnpm test builds and runs every test
 └── .env.example                  # All settings; copy to .env (gitignored)
 ```
@@ -171,6 +173,13 @@ Details: [SETUP.md §4](docs/SETUP.md#4-security--secrets-hygiene-public-repo-ru
 - [x] Invoice Exception Resolver: MCP tools, synthetic ERP, match engine, workflow and evals, every business-case target met on k3d ([results](agents/general/invoice-exception-resolver/evals/RESULTS.md)) (`agents/general/invoice-exception-resolver`)
 - [x] Shared worker, agent-kit, and the first agent: research and summarize, with human review (`agents/general/research-summarize`)
 - [x] Agent portal: API + web UI at http://localhost on k3d, reading Temporal and LiteLLM ([`apps/api`](apps/api/), design: [ADR-0021](docs/adr/0021-agent-portal-ui.md), [`docs/design/agent-portal`](docs/design/agent-portal/))
-- [x] CVE Remediator: OSV, GitHub and sandbox MCP servers, sandbox namespace, workflows, portal case view and eval suite, unit- and workflow-tested; not yet run on a cluster, evals not yet run (`agents/technology/cve-remediator`)
-- [ ] Evals in CI (promptfoo)
-- [ ] Verification scenarios scripted (worker failure, prompt injection, budget cap, approval, trace)
+- [x] CVE Remediator: OSV, GitHub and sandbox MCP servers, sandbox namespace, workflows, portal case view and eval suite, unit- and workflow-tested; not yet run on a cluster, evals not yet run ([#28](https://github.com/jcrock7/durable-agents-gcp/issues/28), `agents/technology/cve-remediator`)
+- [ ] CI: deterministic checks on every pull request; promptfoo evals once a week ([#30](https://github.com/jcrock7/durable-agents-gcp/issues/30))
+- [ ] OpenTelemetry tracing end to end, exported to Cloud Trace ([#31](https://github.com/jcrock7/durable-agents-gcp/issues/31))
+- [ ] Verification scenarios scripted: worker failure, prompt injection, budget cap, approval, trace ([#26](https://github.com/jcrock7/durable-agents-gcp/issues/26))
+- [ ] FinOps Cost Sentinel ([#29](https://github.com/jcrock7/durable-agents-gcp/issues/29))
+- [ ] A recorded GKE session with the portal and the invoice agent, with actual cost per session
+- [ ] Audit Evidence Collector, then Incident Commander ([ADR-0019](docs/adr/0019-pattern-agent-portfolio.md) build order)
+- [ ] Developer experience and platform engineering additions ([#8](https://github.com/jcrock7/durable-agents-gcp/issues/8))
+
+This list is a summary. [GitHub issues](https://github.com/jcrock7/durable-agents-gcp/issues) are the source of truth for what is in progress.

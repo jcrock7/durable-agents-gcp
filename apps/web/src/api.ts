@@ -1,6 +1,65 @@
 import type { Layout, Vocabulary } from "./vocab.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/** One eval run's record (schema 1), as apps/api/src/evals.ts serves it. Rates are 0..1. */
+export interface Measure {
+  key: "type" | "action" | "citations" | "person" | "cost" | "durability";
+  label: string;
+  target: string;
+  passed: number | null;
+  total: number | null;
+  rate: number | null;
+  met: boolean | null;
+  note?: string;
+  averageUsd?: number;
+  highestUsd?: number;
+  limitUsd?: number;
+}
+export interface RunRecord {
+  schema: 1;
+  runId: string;
+  agentId: string;
+  /** ISO UTC, or a bare date for a backfilled run. */
+  startedAt: string;
+  set: string;
+  seed: number;
+  heldOut: boolean;
+  heldOutSince: string | null;
+  models: string;
+  promptVersion: string | null;
+  casesHash: string | null;
+  casesPlanned: number;
+  casesRan: number | null;
+  errors: string[];
+  totalCostUsd: number | null;
+  measures: Measure[];
+  byScenario: Array<{ scenario: string; cases: number; typeRate: number | null; actionRate: number | null; blockedRate: number | null; expected: string }>;
+  misses: Array<{ invoiceId: string; scenario: string; failed: string; rationale: string }>;
+  backfilled: boolean;
+  source: string | null;
+  notes: string[];
+}
+export interface EvalSet {
+  name: string;
+  seed: number;
+  heldOut: boolean;
+  heldOutSince: string | null;
+  frozenAtPrompt: string | null;
+  exclude: string[];
+  description: string;
+  cases: number | null;
+}
+export interface EvalsResponse {
+  agentId: string;
+  sets: EvalSet[];
+  /** Newest first. */
+  runs: RunRecord[];
+  /** Set name → runId of its latest run, or null. */
+  latest: Record<string, string | null>;
+  /** The latest tuned and held-out runs exist and used the same models. */
+  comparable: boolean;
+}
+
 export interface Agent {
   id: string;
   name: string;
@@ -13,7 +72,8 @@ export interface Agent {
   models: string;
   /** The model behind each gateway alias, when the gateway reports it. */
   modelTiers?: Array<{ alias: string; model: string | null }>;
-  evals?: { rate: string; source: string; passed?: number; total?: number };
+  /** Headline eval pass rate: the latest held-out run, else the latest tuned run (from the run records, via the API). */
+  evals?: { rate: string; passed: number; total: number; set: string; runId: string; startedAt: string; casesRan: number | null; casesPlanned: number };
   /** The agent's configured clocks (from its config, via the API). */
   schedule?: { reviewDays: number; receipt?: { reminderDays: number[]; escalateDays: number }; onExpiry?: string };
   /** An agent with no approval line has no amount. */

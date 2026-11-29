@@ -108,10 +108,10 @@ Expect the dashboard, with the calls above under *Logs*. Lost the link, or it ex
 **App**
 
 ```bash
-curl http://localhost/
+curl http://localhost/healthz
 ```
 
-Expect `Hello, world!` and a hostname from the placeholder API, served through Traefik.
+Expect `{"ok":true}` from the portal API, served through Traefik. Then open http://localhost/ in a browser for the agent portal.
 
 ### 1.3 Run the research agent
 
@@ -211,7 +211,7 @@ Cost while up is roughly $0.10–0.15 per hour plus model tokens. The guardrails
 
 ### 3.2 Verify
 
-**Same checks as local.** Run everything in [1.2](#12-verify) except the last `curl http://localhost/`. The commands are identical because both environments use the same names.
+**Same checks as local.** Run everything in [1.2](#12-verify) except the last `curl http://localhost/healthz`. The commands are identical because both environments use the same names.
 
 **GKE-specific checks**
 
@@ -225,7 +225,7 @@ Cost while up is roughly $0.10–0.15 per hour plus model tokens. The guardrails
 | Postgres backups | `kubectl -n agents get cluster agents-pg -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}'` | `True` |
 | Load balancer | `kubectl -n agents get gateway external` | `PROGRAMMED True`, with an address |
 | Certificate | `gcloud compute ssl-certificates list` | `ACTIVE` (shows `PROVISIONING` for 15–60 min) |
-| Sign-in | Open the URL `apply-k8s.sh` printed (`https://<ip>.sslip.io`) | Google sign-in; only `IAP_MEMBERS` get through; then the placeholder page |
+| Sign-in | Open the URL `apply-k8s.sh` printed (`https://<ip>.sslip.io`) | Google sign-in; only `IAP_MEMBERS` get through; then the agent portal |
 
 Until the certificate is `ACTIVE`, the browser shows a certificate error. That is expected: start the session at least an hour before you need HTTPS.
 

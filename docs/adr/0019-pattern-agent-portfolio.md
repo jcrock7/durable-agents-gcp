@@ -1,6 +1,6 @@
 # ADR-0019: Agent portfolio by pattern: five agents built on work we know
 
-- **Status:** Proposed. Supersedes [ADR-0017](0017-prototype-agent-portfolio.md)
+- **Status:** Accepted (2026-11-29: agent 1 built, agents 2 and 4 in progress). Supersedes [ADR-0017](0017-prototype-agent-portfolio.md)
 - **Date:** 2026-11-18
 
 ## Context

@@ -6,6 +6,6 @@ Agents follow the [agent layout](../README.md#layout-of-an-agent), each with a `
 
 | Agent | Pattern | What it does | Tools ([ADR-0020](../../docs/adr/0020-mcp-tools-and-skills.md)) | Status |
 |---|---|---|---|---|
-| `cve-remediator` | Remediation by pull request | Finds a vulnerable dependency, upgrades it, runs the tests in a sandbox, opens a pull request with the evidence | GitHub MCP, OSV.dev, Trivy, custom `sandbox-runner` (throwaway pods under GKE Sandbox) | Planned, second to build |
-| `finops-cost-sentinel` | Analysis and explanation | Explains cost changes, attributes spend, flags idle compute and GPU spend, proposes rightsizing behind an approval gate | MCP Toolbox for Databases (BigQuery billing export, FOCUS sample data), GitHub MCP | Planned, fourth |
+| `cve-remediator` | Remediation by pull request | Finds a vulnerable dependency, upgrades it, runs the tests in a sandbox, opens a pull request with the evidence | GitHub MCP, OSV.dev, Trivy, custom `sandbox-runner` (throwaway pods under GKE Sandbox) | In progress ([#28](https://github.com/jcrock7/durable-agents-gcp/issues/28); design in PR #25) |
+| `finops-cost-sentinel` | Analysis and explanation | Explains cost changes, attributes spend, flags idle compute and GPU spend, proposes rightsizing behind an approval gate | MCP Toolbox for Databases (BigQuery billing export, FOCUS sample data), GitHub MCP | In progress ([#29](https://github.com/jcrock7/durable-agents-gcp/issues/29)) |
 | `incident-commander` | Monitor, diagnose, act | Correlates an alert with recent deploys and config changes, maps the blast radius, proposes a rollback a person approves, drafts the postmortem | Kubernetes, Prometheus and Grafana MCP servers; an open-source demo app with injected faults | Planned, last |

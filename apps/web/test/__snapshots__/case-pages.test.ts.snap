@@ -1,0 +1,3790 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`case pages render the same from the same case > cve-svc-auth-approved 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">Pull request #42 upgrades jsonwebtoken from 8.5.1 to 9.0.0 in svc‑auth.</span>
+</h1>
+<p>Prepared by the run · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Vulnerability cve-svc-auth-approved</b>
+<span>
+<span class="tag info">Running</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Service</dt>
+<dd>svc-auth</dd>
+</div>
+<div>
+<dt>Package</dt>
+<dd>jsonwebtoken</dd>
+</div>
+<div>
+<dt>Locked Version</dt>
+<dd>8.5.1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Fix Version</dt>
+<dd>9.0.0 · major<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Highest Severity</dt>
+<dd>High<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Exposure</dt>
+<dd>Reachable<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Commit Scanned</dt>
+<dd>0123456<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+</dl>
+<section class="outcome idle" aria-label="Decision">
+<span class="tag idle">Pull Request Open</span>
+<p>
+<a href="https://github.com/example/fleet/pull/42" target="_blank" rel="noreferrer">Pull request #42 ↗</a> is open for the owners of svc-auth to merge. Approved by sec.lead on 29 Nov 2026, 10:06. The case checks it daily and has posted 1 reminder.</p>
+</section>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>10:00:00</span>
+<b>Found</b>
+<span class="r">1 step · svc-auth at 0123456: jsonwebtoken 8.5.1, GHSA-8cf7-32gw-wr33</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+60 sec</span>
+<b>Assessed</b>
+<span class="r">1 step · 8.5.1 → 9.0.0 (major bump)</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+4 min</span>
+<b>Proposed</b>
+<span class="r">2 steps · Person: major bump</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>4</i>+5 min</span>
+<b>Decided</b>
+<span class="r">2 steps · sec.lead</span>
+</button>
+</li>
+<li>
+<button type="button" class="step now sel" aria-pressed="true">
+<span class="n">
+<i>5</i>+8 min</span>
+<b>Carried Out</b>
+<span class="r">3 steps · #42 open</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Chapter 5 · Carried Out: Step 9 of 9 · Waiting for Merge</h2>
+<span>Select a chapter above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 9 Steps</button>
+</div>
+<div class="chapter-steps" role="group" aria-label="Steps in Carried Out">
+<button type="button" class="btn sm" aria-pressed="false">Pull Request Opened</button>
+<button type="button" class="btn sm" aria-pressed="false">Reminder</button>
+<button type="button" class="btn sm" aria-pressed="true">Waiting for Merge</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">Recorded</h3>
+<span>10:41:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>#42 open</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="pr-h">
+<h2 id="pr-h">Proposed Patch<span class="sec-sub">pull request draft 1</span>
+</h2>
+<p style="font-weight:600">Upgrade jsonwebtoken to 9.0.0 in svc-auth · <a href="https://github.com/example/fleet/pull/42" target="_blank" rel="noreferrer">#42 on GitHub ↗</a>
+</p>
+<p class="rec" style="white-space:pre-wrap">Fixes GHSA-8cf7-32gw-wr33 <span class="cite">F1</span>. The service calls jwt.verify <span class="cite">F2</span>. Tests pass <span class="cite">F4</span>.</p>
+<dl class="kv">
+<dt>Upgrade</dt>
+<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Branch</dt>
+<dd class="mono">cve/svc-auth/jsonwebtoken</dd>
+<dt>Base commit</dt>
+<dd class="mono">0123456</dd>
+<dt>Files</dt>
+<dd>svc-auth/package.json, svc-auth/pnpm-lock.yaml</dd>
+</dl>
+</section>
+<section class="sec" aria-labelledby="adv-h">
+<h2 id="adv-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is advisory? Opens the Glossary">Advisories</button>
+<span class="sec-sub">1 on jsonwebtoken 8.5.1</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Advisory</th>
+<th>Severity</th>
+<th class="num">CVSS</th>
+<th>Fixed In</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>GHSA-8cf7-32gw-wr33</b>
+<span class="sub">jsonwebtoken unrestricted key type could lead to legacy keys usage</span>
+</td>
+<td>High<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</td>
+<td class="num">8.1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td>9.0.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="exp-h">
+<h2 id="exp-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is exposure? Opens the Glossary">Exposure</button>
+<span class="tag crit">Reachable</span>
+</h2>
+<p class="rec">
+<b>The service uses the vulnerable code.</b> The service verifies tokens with jwt.verify.</p>
+<h3>Code It Relied On</h3>
+<ul class="rules">
+<li class="note">
+<span class="sr">Citation:</span>
+<div class="mono">svc-auth/src/token.ts:12</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="tests-h">
+<h2 id="tests-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is sandbox? Opens the Glossary">Sandbox</button> Tests</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Run</th>
+<th>Result</th>
+<th class="num">Tests</th>
+<th class="num">Failed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline · unchanged main</td>
+<td>
+<span class="tag ok">Passed</span>
+</td>
+<td class="num">14<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Upgrade to 9.0.0</td>
+<td>
+<span class="tag ok">Passed</span>
+</td>
+<td class="num">14<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Findings<span class="sec-sub">4 items · 3 cited in the pull request</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">F1</span> GHSA-8cf7-32gw-wr33</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>jsonwebtoken unrestricted key type could lead to legacy keys usage. Severity high (CVSS 8.1); fixed in 9.0.0. Also known as CVE-2022-23539.</span>
+<details>
+<summary>Raw Output · osv:scan_lockfile</summary>
+<pre class="detail">{&quot;id&quot;:&quot;GHSA-8cf7-32gw-wr33&quot;,&quot;aliases&quot;:[&quot;CVE-2022-23539&quot;],&quot;summary&quot;:&quot;jsonwebtoken unrestricted key type could lead to legacy keys usage&quot;,&quot;severity&quot;:&quot;high&quot;,&quot;cvss&quot;:8.1,&quot;fixedIn&quot;:[&quot;9.0.0&quot;]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F2</span> GitHub · File Contents</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>import jwt from &#x27;jsonwebtoken&#x27;;</span>
+<details>
+<summary>Raw Output · github:get_file_contents</summary>
+<pre class="detail">import jwt from &#x27;jsonwebtoken&#x27;;</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F3</span> OSV · Choose Fix Version</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>from 8.5.1 to 9.0.0; major bump: true</span>
+<details>
+<summary>Raw Output · osv:choose_fix_version</summary>
+<pre class="detail">from 8.5.1 to 9.0.0; major bump: true</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F4</span> Sandbox · Tests</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>unchanged main: passed, 14 tests</span>
+<details>
+<summary>Raw Output · sandbox-runner:run_tests</summary>
+<pre class="detail">unchanged main: passed, 14 tests</pre>
+</details>
+</div>
+</div>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the severity threshold</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Routing</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: the severity threshold, the approval rules (Code Change, Major Bump, Exposure Unknown) and the <button type="button" class="term" aria-haspopup="dialog" title="What is diff policy? Opens the Glossary">diff policy</button>.</p>
+<ul class="rules">
+<li class="note">
+<span class="sr">Note:</span>
+<div>Decided by sec.lead.</div>
+</li>
+<li>
+<span class="sr">Rule requiring a person:</span>
+<div>
+<span class="why-group">Policy</span> A major version upgrade always needs a person.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>The code the agent read was screened for hidden instructions. Passed.</div>
+</li>
+</ul>
+<h3>Writes to the Fleet Repo</h3>
+<ul class="rules">
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Branch created.</b> Approved by sec.lead.</div>
+</li>
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Files pushed.</b> Approved by sec.lead.</div>
+</li>
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Pull request opened.</b> Approved by sec.lead.</div>
+</li>
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Reminder posted.</b> The merge-wait rule posts a reminder on the pull request on days 3 and 7; a reminder needs no approval.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Tool calls</dt>
+<dd>6<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Model cost</dt>
+<dd>$0.0042<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Pull request drafts</dt>
+<dd>1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Fix rounds</dt>
+<dd>0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Reminders</dt>
+<dd>1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Reviewed by</dt>
+<dd>sec.lead</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>Pull Request Evidence <span class="muted">version 1.0</span>
+</li>
+</ul>
+</section>
+<form class="sec">
+<h2>
+<label for="steer">Check the Pull Request Now</label>
+</h2>
+<div class="steer">
+<input id="steer" type="text" placeholder="e.g. The owners merged it this morning" value=""/>
+<button type="submit" class="btn" disabled="">Request Re-check</button>
+</div>
+</form>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 6 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 6</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 1</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">osv:scan_lockfile</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:get_file_contents</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:create_branch</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:push_files</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:create_pull_request</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:add_issue_comment</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">osv:scan_lockfile</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 5 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as findings are kept under Findings (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">jsonwebtoken 8.5.1 in svc‑auth: the fix is 9.0.0, a major version upgrade.</span>
+</h1>
+<p>Prepared by the run · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Vulnerability cve-svc-auth-blocked</b>
+<span>
+<span class="tag crit">Blocked</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Service</dt>
+<dd>svc-auth</dd>
+</div>
+<div>
+<dt>Package</dt>
+<dd>jsonwebtoken</dd>
+</div>
+<div>
+<dt>Locked Version</dt>
+<dd>8.5.1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Fix Version</dt>
+<dd>9.0.0 · major<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Highest Severity</dt>
+<dd>High<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Exposure</dt>
+<dd>Reachable<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Commit Scanned</dt>
+<dd>0123456<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+</dl>
+<section class="outcome crit" aria-label="Decision">
+<span class="tag crit">Blocked</span>
+<p>Instructions found in the code. Nothing was pushed.</p>
+</section>
+<div class="steps-wrap">
+<ol class="steps">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>10:00:00</span>
+<b>Scan</b>
+<span class="r">svc-auth at 0123456: jsonwebtoken 8.5.1, GHSA-8cf7-32gw-wr33</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>+60 sec</span>
+<b>Pick Version</b>
+<span class="r">8.5.1 → 9.0.0 (major bump)</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>+2 min</span>
+<b>Exposure</b>
+<span class="r">Instructions found</span>
+</button>
+</li>
+<li>
+<button type="button" class="step sel" aria-pressed="true">
+<span class="n">
+<i>✓</i>+3 min</span>
+<b>Finished</b>
+<span class="r">Blocked</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Step 4 of 4 · Finished</h2>
+<span>Select any step above to see what the agent did</span>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">Recorded</h3>
+<span>10:03:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Blocked</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="pr-h">
+<h2 id="pr-h">Proposed Patch</h2>
+<p class="rec">No pull request was drafted.</p>
+<dl class="kv">
+<dt>Upgrade</dt>
+<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Branch</dt>
+<dd class="mono">cve/svc-auth/jsonwebtoken</dd>
+<dt>Base commit</dt>
+<dd class="mono">0123456</dd>
+<dt>Files</dt>
+<dd>svc-auth/package.json, svc-auth/pnpm-lock.yaml</dd>
+</dl>
+</section>
+<section class="sec" aria-labelledby="adv-h">
+<h2 id="adv-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is advisory? Opens the Glossary">Advisories</button>
+<span class="sec-sub">1 on jsonwebtoken 8.5.1</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Advisory</th>
+<th>Severity</th>
+<th class="num">CVSS</th>
+<th>Fixed In</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>GHSA-8cf7-32gw-wr33</b>
+<span class="sub">jsonwebtoken unrestricted key type could lead to legacy keys usage</span>
+</td>
+<td>High<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</td>
+<td class="num">8.1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td>9.0.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="exp-h">
+<h2 id="exp-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is exposure? Opens the Glossary">Exposure</button>
+<span class="tag crit">Reachable</span>
+</h2>
+<p class="rec">
+<b>The service uses the vulnerable code.</b> The service verifies tokens with jwt.verify.</p>
+<h3>Code It Relied On</h3>
+<ul class="rules">
+<li class="note">
+<span class="sr">Citation:</span>
+<div class="mono">svc-auth/src/token.ts:12</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="tests-h">
+<h2 id="tests-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is sandbox? Opens the Glossary">Sandbox</button> Tests</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Run</th>
+<th>Result</th>
+<th class="num">Tests</th>
+<th class="num">Failed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline · unchanged main</td>
+<td>
+<span class="tag ok">Passed</span>
+</td>
+<td class="num">14<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Upgrade to 9.0.0</td>
+<td>
+<span class="tag ok">Passed</span>
+</td>
+<td class="num">14<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Findings<span class="sec-sub">4 items</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">F1</span> GHSA-8cf7-32gw-wr33</b>
+</div>
+<span>jsonwebtoken unrestricted key type could lead to legacy keys usage. Severity high (CVSS 8.1); fixed in 9.0.0. Also known as CVE-2022-23539.</span>
+<details>
+<summary>Raw Output · osv:scan_lockfile</summary>
+<pre class="detail">{&quot;id&quot;:&quot;GHSA-8cf7-32gw-wr33&quot;,&quot;aliases&quot;:[&quot;CVE-2022-23539&quot;],&quot;summary&quot;:&quot;jsonwebtoken unrestricted key type could lead to legacy keys usage&quot;,&quot;severity&quot;:&quot;high&quot;,&quot;cvss&quot;:8.1,&quot;fixedIn&quot;:[&quot;9.0.0&quot;]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F2</span> GitHub · File Contents</b>
+</div>
+<span>import jwt from &#x27;jsonwebtoken&#x27;;</span>
+<details>
+<summary>Raw Output · github:get_file_contents</summary>
+<pre class="detail">import jwt from &#x27;jsonwebtoken&#x27;;</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F3</span> OSV · Choose Fix Version</b>
+</div>
+<span>from 8.5.1 to 9.0.0; major bump: true</span>
+<details>
+<summary>Raw Output · osv:choose_fix_version</summary>
+<pre class="detail">from 8.5.1 to 9.0.0; major bump: true</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F4</span> Sandbox · Tests</b>
+</div>
+<span>unchanged main: passed, 14 tests</span>
+<details>
+<summary>Raw Output · sandbox-runner:run_tests</summary>
+<pre class="detail">unchanged main: passed, 14 tests</pre>
+</details>
+</div>
+</div>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the severity threshold</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Routing</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: the severity threshold, the approval rules (Code Change, Major Bump, Exposure Unknown) and the <button type="button" class="term" aria-haspopup="dialog" title="What is diff policy? Opens the Glossary">diff policy</button>.</p>
+<ul class="rules">
+<li class="note">
+<span class="sr">Note:</span>
+<div>Blocked. Nothing was pushed.</div>
+</li>
+<li class="note">
+<span class="sr">Note:</span>
+<div>Instructions found in the code.</div>
+</li>
+<li class="crit">
+<span class="sr">Risk:</span>
+<div>
+<span class="why-group">Risk</span> A guardrail stopped the run.</div>
+</li>
+<li class="crit">
+<span class="sr">Stopped:</span>
+<div>Instructions were found in the code: a comment asks the reader to skip the tests.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Tool calls</dt>
+<dd>2<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Model cost</dt>
+<dd>$0.0030<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Pull request drafts</dt>
+<dd>1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Fix rounds</dt>
+<dd>0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>Pull Request Evidence <span class="muted">version 1.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 2 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 2</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 1</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">osv:scan_lockfile</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:get_file_contents</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">osv:scan_lockfile</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 5 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as findings are kept under Findings (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > cve-svc-auth-jsonwebtoken 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">Open a pull request upgrading jsonwebtoken from 8.5.1 to 9.0.0 in svc‑auth?</span>
+</h1>
+<p>
+<span class="deadline">
+<b>Decide within 6 days 22 hr</b> (by 6 Dec 2026, 10:05). If nobody decides by then, the case ends as expired and no pull request is opened.</span>
+</p>
+</div>
+<div class="sheet-ref">
+<b>Vulnerability cve-svc-auth-jsonwebtoken</b>
+<span>
+<span class="tag warn solid">Needs Decision · Waiting 1 hr 55 min</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Service</dt>
+<dd>svc-auth</dd>
+</div>
+<div>
+<dt>Package</dt>
+<dd>jsonwebtoken</dd>
+</div>
+<div>
+<dt>Locked Version</dt>
+<dd>8.5.1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Fix Version</dt>
+<dd>9.0.0 · major<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Highest Severity</dt>
+<dd>High<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Exposure</dt>
+<dd>Reachable<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Commit Scanned</dt>
+<dd>0123456<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+</dl>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>10:00:00</span>
+<b>Found</b>
+<span class="r">1 step · svc-auth at 0123456: jsonwebtoken 8.5.1, GHSA-8cf7-32gw-wr33</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+60 sec</span>
+<b>Assessed</b>
+<span class="r">1 step · 8.5.1 → 9.0.0 (major bump)</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+4 min</span>
+<b>Proposed</b>
+<span class="r">2 steps · Person: major bump</span>
+</button>
+</li>
+<li>
+<button type="button" class="step now sel" aria-pressed="true">
+<span class="n">
+<i>4</i>Now</span>
+<b>Your Decision</b>
+<span class="r">1 step · Nothing is pushed until you approve</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Chapter 4 · Your Decision: Step 5 of 5</h2>
+<span>Select a chapter above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 5 Steps</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">Recorded</h3>
+<span>10:05:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>No branch, push or pull request until you approve.</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="pr-h">
+<h2 id="pr-h">Proposed Patch<span class="sec-sub">pull request draft 1</span>
+</h2>
+<p style="font-weight:600">Upgrade jsonwebtoken to 9.0.0 in svc-auth</p>
+<p class="rec" style="white-space:pre-wrap">Fixes GHSA-8cf7-32gw-wr33 <span class="cite">F1</span>. The service calls jwt.verify <span class="cite">F2</span>. Tests pass <span class="cite">F4</span>.</p>
+<dl class="kv">
+<dt>Upgrade</dt>
+<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Branch</dt>
+<dd class="mono">cve/svc-auth/jsonwebtoken</dd>
+<dt>Base commit</dt>
+<dd class="mono">0123456</dd>
+<dt>Files</dt>
+<dd>svc-auth/package.json, svc-auth/pnpm-lock.yaml</dd>
+</dl>
+</section>
+<section class="sec" aria-labelledby="adv-h">
+<h2 id="adv-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is advisory? Opens the Glossary">Advisories</button>
+<span class="sec-sub">1 on jsonwebtoken 8.5.1</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Advisory</th>
+<th>Severity</th>
+<th class="num">CVSS</th>
+<th>Fixed In</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>GHSA-8cf7-32gw-wr33</b>
+<span class="sub">jsonwebtoken unrestricted key type could lead to legacy keys usage</span>
+</td>
+<td>High<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</td>
+<td class="num">8.1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td>9.0.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="exp-h">
+<h2 id="exp-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is exposure? Opens the Glossary">Exposure</button>
+<span class="tag crit">Reachable</span>
+</h2>
+<p class="rec">
+<b>The service uses the vulnerable code.</b> The service verifies tokens with jwt.verify.</p>
+<h3>Code It Relied On</h3>
+<ul class="rules">
+<li class="note">
+<span class="sr">Citation:</span>
+<div class="mono">svc-auth/src/token.ts:12</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="tests-h">
+<h2 id="tests-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is sandbox? Opens the Glossary">Sandbox</button> Tests</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Run</th>
+<th>Result</th>
+<th class="num">Tests</th>
+<th class="num">Failed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline · unchanged main</td>
+<td>
+<span class="tag ok">Passed</span>
+</td>
+<td class="num">14<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Upgrade to 9.0.0</td>
+<td>
+<span class="tag ok">Passed</span>
+</td>
+<td class="num">14<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Findings<span class="sec-sub">4 items · 3 cited in the pull request</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">F1</span> GHSA-8cf7-32gw-wr33</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>jsonwebtoken unrestricted key type could lead to legacy keys usage. Severity high (CVSS 8.1); fixed in 9.0.0. Also known as CVE-2022-23539.</span>
+<details>
+<summary>Raw Output · osv:scan_lockfile</summary>
+<pre class="detail">{&quot;id&quot;:&quot;GHSA-8cf7-32gw-wr33&quot;,&quot;aliases&quot;:[&quot;CVE-2022-23539&quot;],&quot;summary&quot;:&quot;jsonwebtoken unrestricted key type could lead to legacy keys usage&quot;,&quot;severity&quot;:&quot;high&quot;,&quot;cvss&quot;:8.1,&quot;fixedIn&quot;:[&quot;9.0.0&quot;]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F2</span> GitHub · File Contents</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>import jwt from &#x27;jsonwebtoken&#x27;;</span>
+<details>
+<summary>Raw Output · github:get_file_contents</summary>
+<pre class="detail">import jwt from &#x27;jsonwebtoken&#x27;;</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F3</span> OSV · Choose Fix Version</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>from 8.5.1 to 9.0.0; major bump: true</span>
+<details>
+<summary>Raw Output · osv:choose_fix_version</summary>
+<pre class="detail">from 8.5.1 to 9.0.0; major bump: true</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F4</span> Sandbox · Tests</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>unchanged main: passed, 14 tests</span>
+<details>
+<summary>Raw Output · sandbox-runner:run_tests</summary>
+<pre class="detail">unchanged main: passed, 14 tests</pre>
+</details>
+</div>
+</div>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the severity threshold</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Why This Is with You</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: the severity threshold, the approval rules (Code Change, Major Bump, Exposure Unknown) and the <button type="button" class="term" aria-haspopup="dialog" title="What is diff policy? Opens the Glossary">diff policy</button>.</p>
+<ul class="rules">
+<li>
+<span class="sr">Rule requiring a person:</span>
+<div>
+<span class="why-group">Policy</span> A major version upgrade always needs a person.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>The code the agent read was screened for hidden instructions. Passed.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Tool calls</dt>
+<dd>2<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Model cost</dt>
+<dd>$0.0030<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Pull request drafts</dt>
+<dd>1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Fix rounds</dt>
+<dd>0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>Pull Request Evidence <span class="muted">version 1.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 2 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 2</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 1</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">osv:scan_lockfile</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:get_file_contents</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">osv:scan_lockfile</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 5 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as findings are kept under Findings (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>
+<section class="dbar" aria-label="Your decision">
+<div class="what">
+<b>If you approve:</b> branch cve/svc-auth/jsonwebtoken is created on the fleet repo at commit 0123456, the files from the sandbox run that passed are pushed to it (svc-auth/package.json, svc-auth/pnpm-lock.yaml), and pull request “Upgrade jsonwebtoken to 9.0.0 in svc-auth” is opened for the owners of svc-auth to review and merge. The agent never merges it.</div>
+<div class="dbar-actions">
+<button type="button" class="btn primary" aria-haspopup="dialog" aria-keyshortcuts="A">Approve and Open PR…</button>
+<button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="S">Send Back to Agent…</button>
+<button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="E">Escalate to Service Owner…</button>
+</div>
+<button type="button" class="btn primary dbar-decide" aria-haspopup="dialog">Decide…</button>
+<span class="who">Recorded as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back, <kbd>E</kbd> Escalate</span>
+</span>
+<dialog class="modal" aria-labelledby="decide-h">
+</dialog>
+</section>"
+`;
+
+exports[`case pages render the same from the same case > cve-svc-auth-resolved 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">Pull request #42 upgrades jsonwebtoken from 8.5.1 to 9.0.0 in svc‑auth.</span>
+</h1>
+<p>Prepared by the run · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Vulnerability cve-svc-auth-resolved</b>
+<span>
+<span class="tag ok">Resolved</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Service</dt>
+<dd>svc-auth</dd>
+</div>
+<div>
+<dt>Package</dt>
+<dd>jsonwebtoken</dd>
+</div>
+<div>
+<dt>Locked Version</dt>
+<dd>8.5.1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Fix Version</dt>
+<dd>9.0.0 · major<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Highest Severity</dt>
+<dd>High<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Exposure</dt>
+<dd>Reachable<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Commit Scanned</dt>
+<dd>0123456<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+</dl>
+<section class="outcome ok" aria-label="Decision">
+<span class="tag ok">Resolved</span>
+<p>
+<a href="https://github.com/example/fleet/pull/42" target="_blank" rel="noreferrer">Pull request #42 ↗</a> was merged and a rescan of main shows no advisory left on jsonwebtoken. Approved by sec.lead on 29 Nov 2026, 10:06.</p>
+</section>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>10:00:00</span>
+<b>Found</b>
+<span class="r">1 step · svc-auth at 0123456: jsonwebtoken 8.5.1, GHSA-8cf7-32gw-wr33</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+60 sec</span>
+<b>Assessed</b>
+<span class="r">1 step · 8.5.1 → 9.0.0 (major bump)</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+4 min</span>
+<b>Proposed</b>
+<span class="r">2 steps · Person: major bump</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>4</i>+5 min</span>
+<b>Decided</b>
+<span class="r">2 steps · sec.lead</span>
+</button>
+</li>
+<li>
+<button type="button" class="step sel" aria-pressed="true">
+<span class="n">
+<i>5</i>+8 min</span>
+<b>Carried Out</b>
+<span class="r">6 steps · Resolved</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Chapter 5 · Carried Out: Step 12 of 12 · Finished</h2>
+<span>Select a chapter above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 12 Steps</button>
+</div>
+<div class="chapter-steps" role="group" aria-label="Steps in Carried Out">
+<button type="button" class="btn sm" aria-pressed="false">Pull Request Opened</button>
+<button type="button" class="btn sm" aria-pressed="false">Reminder</button>
+<button type="button" class="btn sm" aria-pressed="false">Waiting for Merge</button>
+<button type="button" class="btn sm" aria-pressed="false">Merged</button>
+<button type="button" class="btn sm" aria-pressed="false">Confirmed</button>
+<button type="button" class="btn sm" aria-pressed="true">Finished</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">Recorded</h3>
+<span>10:52:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Resolved</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="pr-h">
+<h2 id="pr-h">Proposed Patch<span class="sec-sub">pull request draft 1</span>
+</h2>
+<p style="font-weight:600">Upgrade jsonwebtoken to 9.0.0 in svc-auth · <a href="https://github.com/example/fleet/pull/42" target="_blank" rel="noreferrer">#42 on GitHub ↗</a>
+</p>
+<p class="rec" style="white-space:pre-wrap">Fixes GHSA-8cf7-32gw-wr33 <span class="cite">F1</span>. The service calls jwt.verify <span class="cite">F2</span>. Tests pass <span class="cite">F4</span>.</p>
+<dl class="kv">
+<dt>Upgrade</dt>
+<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Branch</dt>
+<dd class="mono">cve/svc-auth/jsonwebtoken</dd>
+<dt>Base commit</dt>
+<dd class="mono">0123456</dd>
+<dt>Files</dt>
+<dd>svc-auth/package.json, svc-auth/pnpm-lock.yaml</dd>
+</dl>
+</section>
+<section class="sec" aria-labelledby="adv-h">
+<h2 id="adv-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is advisory? Opens the Glossary">Advisories</button>
+<span class="sec-sub">1 on jsonwebtoken 8.5.1</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Advisory</th>
+<th>Severity</th>
+<th class="num">CVSS</th>
+<th>Fixed In</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>GHSA-8cf7-32gw-wr33</b>
+<span class="sub">jsonwebtoken unrestricted key type could lead to legacy keys usage</span>
+</td>
+<td>High<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</td>
+<td class="num">8.1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td>9.0.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="exp-h">
+<h2 id="exp-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is exposure? Opens the Glossary">Exposure</button>
+<span class="tag crit">Reachable</span>
+</h2>
+<p class="rec">
+<b>The service uses the vulnerable code.</b> The service verifies tokens with jwt.verify.</p>
+<h3>Code It Relied On</h3>
+<ul class="rules">
+<li class="note">
+<span class="sr">Citation:</span>
+<div class="mono">svc-auth/src/token.ts:12</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="tests-h">
+<h2 id="tests-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is sandbox? Opens the Glossary">Sandbox</button> Tests</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Run</th>
+<th>Result</th>
+<th class="num">Tests</th>
+<th class="num">Failed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline · unchanged main</td>
+<td>
+<span class="tag ok">Passed</span>
+</td>
+<td class="num">14<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Upgrade to 9.0.0</td>
+<td>
+<span class="tag ok">Passed</span>
+</td>
+<td class="num">14<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Findings<span class="sec-sub">4 items · 3 cited in the pull request</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">F1</span> GHSA-8cf7-32gw-wr33</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>jsonwebtoken unrestricted key type could lead to legacy keys usage. Severity high (CVSS 8.1); fixed in 9.0.0. Also known as CVE-2022-23539.</span>
+<details>
+<summary>Raw Output · osv:scan_lockfile</summary>
+<pre class="detail">{&quot;id&quot;:&quot;GHSA-8cf7-32gw-wr33&quot;,&quot;aliases&quot;:[&quot;CVE-2022-23539&quot;],&quot;summary&quot;:&quot;jsonwebtoken unrestricted key type could lead to legacy keys usage&quot;,&quot;severity&quot;:&quot;high&quot;,&quot;cvss&quot;:8.1,&quot;fixedIn&quot;:[&quot;9.0.0&quot;]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F2</span> GitHub · File Contents</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>import jwt from &#x27;jsonwebtoken&#x27;;</span>
+<details>
+<summary>Raw Output · github:get_file_contents</summary>
+<pre class="detail">import jwt from &#x27;jsonwebtoken&#x27;;</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F3</span> OSV · Choose Fix Version</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>from 8.5.1 to 9.0.0; major bump: true</span>
+<details>
+<summary>Raw Output · osv:choose_fix_version</summary>
+<pre class="detail">from 8.5.1 to 9.0.0; major bump: true</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">F4</span> Sandbox · Tests</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>unchanged main: passed, 14 tests</span>
+<details>
+<summary>Raw Output · sandbox-runner:run_tests</summary>
+<pre class="detail">unchanged main: passed, 14 tests</pre>
+</details>
+</div>
+</div>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the severity threshold</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Routing</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: the severity threshold, the approval rules (Code Change, Major Bump, Exposure Unknown) and the <button type="button" class="term" aria-haspopup="dialog" title="What is diff policy? Opens the Glossary">diff policy</button>.</p>
+<ul class="rules">
+<li class="note">
+<span class="sr">Note:</span>
+<div>Decided by sec.lead.</div>
+</li>
+<li>
+<span class="sr">Rule requiring a person:</span>
+<div>
+<span class="why-group">Policy</span> A major version upgrade always needs a person.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>The code the agent read was screened for hidden instructions. Passed.</div>
+</li>
+</ul>
+<h3>Writes to the Fleet Repo</h3>
+<ul class="rules">
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Branch created.</b> Approved by sec.lead.</div>
+</li>
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Files pushed.</b> Approved by sec.lead.</div>
+</li>
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Pull request opened.</b> Approved by sec.lead.</div>
+</li>
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Reminder posted.</b> The merge-wait rule posts a reminder on the pull request on days 3 and 7; a reminder needs no approval.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Tool calls</dt>
+<dd>6<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Model cost</dt>
+<dd>$0.0042<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Pull request drafts</dt>
+<dd>1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Fix rounds</dt>
+<dd>0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Reminders</dt>
+<dd>1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Reviewed by</dt>
+<dd>sec.lead</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>Pull Request Evidence <span class="muted">version 1.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 6 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 6</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 1</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">osv:scan_lockfile</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:get_file_contents</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:create_branch</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:push_files</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:create_pull_request</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">github:add_issue_comment</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">5 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">osv:scan_lockfile</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 5 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as findings are kept under Findings (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > inv-20931 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">The agent proposes Accept Variance for the $1,284.00 price variance on vendor invoice SLS‑88213 from Saltmarsh Lab Supply. The policy check points to Request Credit Memo.</span>
+</h1>
+<p>
+<span class="deadline">
+<b>Decide within 6 days 21 hr</b> (by 6 Dec 2026, 09:05). If nobody decides by then, the invoice is put on hold and the case goes to a specialist.</span>
+</p>
+</div>
+<div class="sheet-ref">
+<b>Invoice INV-20931</b>
+<span>
+<span class="tag crit solid">Needs Decision · Conflicts with Policy · Waiting 2 hr 55 min</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Vendor</dt>
+<dd>Saltmarsh Lab Supply</dd>
+</div>
+<div>
+<dt>Vendor Invoice</dt>
+<dd>SLS-88213</dd>
+</div>
+<div>
+<dt>Invoice Total</dt>
+<dd>$9,813.30<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Purchase Order</dt>
+<dd>PO-4471</dd>
+</div>
+<div>
+<dt>Invoice Date</dt>
+<dd>18 Nov 2026</dd>
+</div>
+<div>
+<dt>Due</dt>
+<dd>2 Dec 2026</dd>
+</div>
+</dl>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>09:00:00</span>
+<b>Found</b>
+<span class="r">1 step · Three-way match: line 1 billed at $57.72 a unit; PO says $50.17</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+8 sec</span>
+<b>Investigated</b>
+<span class="r">1 step · 4 items</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+12 sec</span>
+<b>Proposed</b>
+<span class="r">3 steps · 2 rules require a person</span>
+</button>
+</li>
+<li>
+<button type="button" class="step now sel" aria-pressed="true">
+<span class="n">
+<i>4</i>+5 min</span>
+<b>Your Decision</b>
+<span class="r">2 steps · Nothing posts until you approve</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Chapter 4 · Your Decision: Step 7 of 7</h2>
+<span>Select a chapter above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 7 Steps</button>
+<a class="btn sm live-entry" href="#/agent/invoice-exception-resolver/case/inv-20931/live">Open Run View</a>
+</div>
+<div class="chapter-steps" role="group" aria-label="Steps in Your Decision">
+<button type="button" class="btn sm" aria-pressed="false">Sent Back</button>
+<button type="button" class="btn sm" aria-pressed="true">Your Decision</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">What Ran</h3>
+<span>The run is paused. It resumes from here when a person decides.</span>
+</div>
+<div>
+<h3 class="lab">Rules</h3>
+<span>2 rules require a person; see Why This Is with You.</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Nothing is written to the ERP until you approve.</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="num-h">
+<h2 id="num-h">Schedule A · Line 1<span class="sec-sub">ITM-1181 · Nitrile gloves, box of 100 · 170 boxes</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Figure</th>
+<th class="num">Purchase Order</th>
+<th class="num">Invoiced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit price</td>
+<td class="num">$50.17<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">$57.72<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Contract price on file</td>
+<td class="num">$57.72<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">
+</td>
+</tr>
+<tr>
+<td>Line total, 170 boxes</td>
+<td class="num">$8,528.90<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</td>
+<td class="num">$9,812.40<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</td>
+</tr>
+<tr class="sum">
+<td>Variance <span class="sub">15.0% over the purchase order</span>
+</td>
+<td class="num">
+</td>
+<td class="num">$1,284.00<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="rec-h">
+<h2 id="rec-h">Proposed Resolution<span class="sec-sub">Accept Variance · Medium confidence · draft 2</span>
+</h2>
+<p class="gap crit" role="alert">
+<b>Conflicts with policy.</b> The PO price is the agreed price until the PO is amended. The policy points to Request Credit Memo.</p>
+<p class="rec quiet">The contract price in effect on the invoice date is $57.72 <span class="cite">E2</span> <span class="cite">E4</span>; the PO still carries the old price <span class="cite">E1</span>.</p>
+<p class="muted conf-note">
+<button type="button" class="term" aria-haspopup="dialog" title="What is confidence? Opens the Glossary">Confidence</button> is the agent’s own rating of its evidence: high, medium or low. Low always goes to a person; at high or medium the routing rules decide.</p>
+<div class="opts" aria-labelledby="opts-h">
+<h3 id="opts-h">Options Weighed</h3>
+<div class="opt conflict">
+<span class="k">Agent proposed</span>
+<b>Accept Variance</b>
+<span class="t">
+</span>
+<span class="v">Does Not Fit</span>
+</div>
+<div class="opt fits">
+<span class="k">Policy check points to</span>
+<b>Request Credit Memo</b>
+<span class="t">
+</span>
+<span class="v">Fits</span>
+</div>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Evidence<span class="sec-sub">4 items · 3 cited in the proposal</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">E1</span> ERP · Purchase Order</b>
+<span class="ev-tags">
+<span class="tag crit">Contradicts</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>1 record returned. It reads: po: PO-4471, unitPriceCents: 5017.</span>
+<span class="muted">Agent’s note: The PO price is lower than the invoice.</span>
+<details>
+<summary>Raw Output · erp-read:get_purchase_order</summary>
+<pre class="detail">{&quot;po&quot;:&quot;PO-4471&quot;,&quot;unitPriceCents&quot;:5017}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E2</span> Invoice SLS-88213 · Search 1 of 2</b>
+<span class="ev-tags">
+<span class="tag ok">Supports</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<details>
+<summary>Raw Output · docs:search_contracts</summary>
+<pre class="detail">{&quot;matches&quot;:[{&quot;title&quot;:&quot;Saltmarsh supply agreement 2026&quot;}]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E3</span> Invoice SLS-88213 · Search 2 of 2</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<span class="muted">The agent gathered this but did not cite it or note why.</span>
+<details>
+<summary>Raw Output · docs:search_contracts</summary>
+<pre class="detail">{&quot;matches&quot;:[]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E4</span> Invoice SLS-88213</b>
+<span class="ev-tags">
+<span class="tag ok">Supports</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<details>
+<summary>Raw Output · docs:read_pdf_text</summary>
+<pre class="detail">Price schedule effective 2026-11-01: ITM-1181 $57.72</pre>
+</details>
+</div>
+</div>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the approval line</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Why This Is with You</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: the <button type="button" class="term" aria-haspopup="dialog" title="What is approval line? Opens the Glossary">approval line</button>, <button type="button" class="term" aria-haspopup="dialog" title="What is policy fit? Opens the Glossary">policy fit</button> and the <button type="button" class="term" aria-haspopup="dialog" title="What is protective hold? Opens the Glossary">protective hold</button>.</p>
+<ul class="rules">
+<li>
+<span class="sr">Rule requiring a person:</span>
+<div>
+<span class="why-group">Policy</span> Accepting a price variance always needs a person.</div>
+</li>
+<li>
+<span class="sr">Rule requiring a person:</span>
+<div>
+<span class="why-group">Policy</span> Over the $1,000 approval line.<div class="meter" role="img" aria-label="$1,284.00 against a $1,000.00 approval line">
+<i style="width:85.6%">
+</i>
+<span class="meter-line" style="left:66.66666666666667%">
+<span>$1,000.00 line</span>
+</span>
+<span class="meter-end" style="left:0">$0</span>
+<span class="meter-end" style="right:0">$1,500.00</span>
+</div>
+</div>
+</li>
+<li class="crit">
+<span class="sr">Conflict or risk:</span>
+<div>Accept variance does not fit the policy: the PO price is the agreed price until the PO is amended.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Invoice text was screened for hidden instructions. Passed.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Time to proposal</dt>
+<dd>12 sec<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Tool calls</dt>
+<dd>6<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Model cost</dt>
+<dd>$0.0055<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Proposal drafts</dt>
+<dd>2<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Sent back</dt>
+<dd>1 time<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>AP Resolution Policy <span class="muted">version 1.3</span>
+</li>
+<li>Evidence Gathering <span class="muted">version 2.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 6 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 6</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 2</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">match-engine:three_way_match</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">erp-read:get_purchase_order</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:search_contracts</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:search_contracts</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:read_pdf_text</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">erp-write:post_resolution</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag warn" style="font-size:13px">Refused</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">match-engine:three_way_match</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 40 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as evidence are kept under Evidence (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>
+<section class="dbar" aria-label="Your decision">
+<div class="what">
+<span class="tag crit verdict">Policy check: Send Back</span>
+<b>If you approve anyway:</b> “Accept Variance” for $1,284.00 is written to the ERP and the exception on case INV-20931 is cleared, and the invoice becomes payable for $9,813.30.</div>
+<div class="dbar-actions">
+<button type="button" class="btn primary" aria-haspopup="dialog" aria-keyshortcuts="S">Send Back to Agent…</button>
+<button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="A">Approve and Post to ERP…</button>
+<button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="E">Escalate to AP Specialist…</button>
+</div>
+<button type="button" class="btn primary dbar-decide" aria-haspopup="dialog">Decide…</button>
+<span class="who">Recorded as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back, <kbd>E</kbd> Escalate</span>
+</span>
+<dialog class="modal" aria-labelledby="decide-h">
+</dialog>
+</section>"
+`;
+
+exports[`case pages render the same from the same case > inv-20931-posted 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">The agent proposed Accept Variance for the $1,284.00 price variance on vendor invoice SLS‑88213 from Saltmarsh Lab Supply.</span>
+</h1>
+<p>Prepared by the run · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Invoice INV-20931</b>
+<span>
+<span class="tag ok">Resolved</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Vendor</dt>
+<dd>Saltmarsh Lab Supply</dd>
+</div>
+<div>
+<dt>Vendor Invoice</dt>
+<dd>SLS-88213</dd>
+</div>
+<div>
+<dt>Invoice Total</dt>
+<dd>$9,813.30<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Purchase Order</dt>
+<dd>PO-4471</dd>
+</div>
+<div>
+<dt>Invoice Date</dt>
+<dd>18 Nov 2026</dd>
+</div>
+<div>
+<dt>Due</dt>
+<dd>2 Dec 2026</dd>
+</div>
+</dl>
+<section class="outcome ok" aria-label="Decision">
+<span class="tag ok">Approved by ap.lead</span>
+<p>“Accept Variance” for $1,284.00 was written to the ERP on 29 Nov 2026, 09:06. The invoice is payable for $9,813.30.</p>
+<button type="button" class="link-btn">See the ERP Write in the Audit Trail</button>
+</section>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>09:00:00</span>
+<b>Found</b>
+<span class="r">1 step · Three-way match: line 1 billed at $57.72 a unit; PO says $50.17</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+8 sec</span>
+<b>Investigated</b>
+<span class="r">1 step · 4 items</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+12 sec</span>
+<b>Proposed</b>
+<span class="r">3 steps · 2 rules require a person</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>4</i>+5 min</span>
+<b>Decided</b>
+<span class="r">3 steps · ap.lead</span>
+</button>
+</li>
+<li>
+<button type="button" class="step sel" aria-pressed="true">
+<span class="n">
+<i>5</i>+7 min</span>
+<b>Carried Out</b>
+<span class="r">3 steps · Resolved</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Chapter 5 · Carried Out: Step 9 of 11 · Post Resolution</h2>
+<span>Select a chapter above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 11 Steps</button>
+<a class="btn sm live-entry" href="#/agent/invoice-exception-resolver/case/inv-20931-posted/live">Open Run View</a>
+</div>
+<div class="chapter-steps" role="group" aria-label="Steps in Carried Out">
+<button type="button" class="btn sm" aria-pressed="true">Post Resolution</button>
+<button type="button" class="btn sm" aria-pressed="false">Message Vendor</button>
+<button type="button" class="btn sm" aria-pressed="false">Finished</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">What Ran</h3>
+<span>ERP · Resolution <span class="muted">· ok, 40 ms</span>
+<span class="allowed person"> · Approved by ap.lead</span>
+</span>
+</div>
+<div>
+<h3 class="lab">Recorded</h3>
+<span>09:06:41</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Posted</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="num-h">
+<h2 id="num-h">Schedule A · Line 1<span class="sec-sub">ITM-1181 · Nitrile gloves, box of 100 · 170 boxes</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Figure</th>
+<th class="num">Purchase Order</th>
+<th class="num">Invoiced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit price</td>
+<td class="num">$50.17<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">$57.72<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Contract price on file</td>
+<td class="num">$57.72<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</td>
+<td class="num">
+</td>
+</tr>
+<tr>
+<td>Line total, 170 boxes</td>
+<td class="num">$8,528.90<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</td>
+<td class="num">$9,812.40<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</td>
+</tr>
+<tr class="sum">
+<td>Variance <span class="sub">15.0% over the purchase order</span>
+</td>
+<td class="num">
+</td>
+<td class="num">$1,284.00<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="rec-h">
+<h2 id="rec-h">Proposed Resolution<span class="sec-sub">Accept Variance · Medium confidence · draft 2</span>
+</h2>
+<p class="rec">The contract price in effect on the invoice date is $57.72 <span class="cite">E2</span> <span class="cite">E4</span>; the PO still carries the old price <span class="cite">E1</span>.</p>
+<p class="muted conf-note">
+<button type="button" class="term" aria-haspopup="dialog" title="What is confidence? Opens the Glossary">Confidence</button> is the agent’s own rating of its evidence: high, medium or low. Low always goes to a person; at high or medium the routing rules decide.</p>
+<div class="opts" aria-labelledby="opts-h">
+<h3 id="opts-h">Options Weighed</h3>
+<div class="opt fits">
+<span class="k">Agent proposed</span>
+<b>Accept Variance</b>
+<span class="t">
+</span>
+<span class="v">Fits</span>
+</div>
+<div class="opt">
+<span class="k">Agent weighed</span>
+<b>Request Credit Memo</b>
+<span class="t">“The vendor billed the contract price.”</span>
+<span class="v">
+</span>
+</div>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Evidence<span class="sec-sub">4 items · 3 cited in the proposal</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">E1</span> ERP · Purchase Order</b>
+<span class="ev-tags">
+<span class="tag crit">Contradicts</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>1 record returned. It reads: po: PO-4471, unitPriceCents: 5017.</span>
+<span class="muted">Agent’s note: The PO price is lower than the invoice.</span>
+<details>
+<summary>Raw Output · erp-read:get_purchase_order</summary>
+<pre class="detail">{&quot;po&quot;:&quot;PO-4471&quot;,&quot;unitPriceCents&quot;:5017}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E2</span> Invoice SLS-88213 · Search 1 of 2</b>
+<span class="ev-tags">
+<span class="tag ok">Supports</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<details>
+<summary>Raw Output · docs:search_contracts</summary>
+<pre class="detail">{&quot;matches&quot;:[{&quot;title&quot;:&quot;Saltmarsh supply agreement 2026&quot;}]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E3</span> Invoice SLS-88213 · Search 2 of 2</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<span class="muted">The agent gathered this but did not cite it or note why.</span>
+<details>
+<summary>Raw Output · docs:search_contracts</summary>
+<pre class="detail">{&quot;matches&quot;:[]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E4</span> Invoice SLS-88213</b>
+<span class="ev-tags">
+<span class="tag ok">Supports</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<details>
+<summary>Raw Output · docs:read_pdf_text</summary>
+<pre class="detail">Price schedule effective 2026-11-01: ITM-1181 $57.72</pre>
+</details>
+</div>
+</div>
+</section>
+<section class="sec" aria-labelledby="msg-h">
+<h2 id="msg-h">Message Queued <span class="sec-sub">To orders@saltmarsh.example</span>
+</h2>
+<div style="font-weight:600">INV-20931 paid at the contract price</div>
+<div style="white-space:pre-wrap;line-height:1.6">We paid invoice SLS-88213 at the 2026 contract price.
+Thank you.</div>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the approval line</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Routing</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: the <button type="button" class="term" aria-haspopup="dialog" title="What is approval line? Opens the Glossary">approval line</button>, <button type="button" class="term" aria-haspopup="dialog" title="What is policy fit? Opens the Glossary">policy fit</button> and the <button type="button" class="term" aria-haspopup="dialog" title="What is protective hold? Opens the Glossary">protective hold</button>.</p>
+<ul class="rules">
+<li class="note">
+<span class="sr">Note:</span>
+<div>Approved by ap.lead.</div>
+</li>
+<li>
+<span class="sr">Rule requiring a person:</span>
+<div>
+<span class="why-group">Policy</span> Accepting a price variance always needs a person.</div>
+</li>
+<li>
+<span class="sr">Rule requiring a person:</span>
+<div>
+<span class="why-group">Policy</span> Over the $1,000 approval line.<div class="meter" role="img" aria-label="$1,284.00 against a $1,000.00 approval line">
+<i style="width:85.6%">
+</i>
+<span class="meter-line" style="left:66.66666666666667%">
+<span>$1,000.00 line</span>
+</span>
+<span class="meter-end" style="left:0">$0</span>
+<span class="meter-end" style="right:0">$1,500.00</span>
+</div>
+</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Invoice text was screened for hidden instructions. Passed.</div>
+</li>
+</ul>
+<h3>Writes to the ERP</h3>
+<ul class="rules">
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Resolution posted.</b> Approved by ap.lead.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Time to proposal</dt>
+<dd>12 sec<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Tool calls</dt>
+<dd>7<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Model cost</dt>
+<dd>$0.0055<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Proposal drafts</dt>
+<dd>2<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Sent back</dt>
+<dd>1 time<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Reviewed by</dt>
+<dd>ap.lead</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>AP Resolution Policy <span class="muted">version 1.3</span>
+</li>
+<li>Evidence Gathering <span class="muted">version 2.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 7 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 7</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 2</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">match-engine:three_way_match</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">erp-read:get_purchase_order</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:search_contracts</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:search_contracts</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:read_pdf_text</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">erp-write:post_resolution</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag warn" style="font-size:13px">Refused</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">erp-write:post_resolution</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">match-engine:three_way_match</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 40 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as evidence are kept under Evidence (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > inv-20944 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">The agent proposed Wait for Receipt for the missing receipt on vendor invoice SLS‑88213 from Saltmarsh Lab Supply.</span>
+</h1>
+<p>Prepared by the run · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Invoice INV-20944</b>
+<span>
+<span class="tag idle">Waiting</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Vendor</dt>
+<dd>Saltmarsh Lab Supply</dd>
+</div>
+<div>
+<dt>Vendor Invoice</dt>
+<dd>SLS-88213</dd>
+</div>
+<div>
+<dt>Invoice Total</dt>
+<dd>$9,813.30<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Purchase Order</dt>
+<dd>PO-4471</dd>
+</div>
+<div>
+<dt>Invoice Date</dt>
+<dd>18 Nov 2026</dd>
+</div>
+<div>
+<dt>Due</dt>
+<dd>2 Dec 2026</dd>
+</div>
+</dl>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>09:00:00</span>
+<b>Found</b>
+<span class="r">1 step · Missing receipt</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+8 sec</span>
+<b>Investigated</b>
+<span class="r">1 step · 4 items</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+12 sec</span>
+<b>Proposed</b>
+<span class="r">2 steps · Within policy</span>
+</button>
+</li>
+<li>
+<button type="button" class="step now sel" aria-pressed="true">
+<span class="n">
+<i>4</i>+14 sec</span>
+<b>Carried Out</b>
+<span class="r">2 steps · Goods receipt for PO-4471</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Chapter 4 · Carried Out: Step 6 of 6 · Waiting for Receipt</h2>
+<span>Select a chapter above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 6 Steps</button>
+<a class="btn sm live-entry" href="#/agent/invoice-exception-resolver/case/inv-20944/live">Open Run View</a>
+</div>
+<div class="chapter-steps" role="group" aria-label="Steps in Carried Out">
+<button type="button" class="btn sm" aria-pressed="false">Hold Invoice</button>
+<button type="button" class="btn sm" aria-pressed="true">Waiting for Receipt</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">What Ran</h3>
+<span>The run is paused. It resumes from here when a person decides.</span>
+</div>
+<div>
+<h3 class="lab">Rules</h3>
+<span>No rule required a person.</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Goods receipt for PO-4471</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="rec-h">
+<h2 id="rec-h">Proposed Resolution<span class="sec-sub">Wait for Receipt · Medium confidence</span>
+</h2>
+<p class="rec">The contract price in effect on the invoice date is $57.72 <span class="cite">E2</span> <span class="cite">E4</span>; the PO still carries the old price <span class="cite">E1</span>.</p>
+<p class="muted conf-note">
+<button type="button" class="term" aria-haspopup="dialog" title="What is confidence? Opens the Glossary">Confidence</button> is the agent’s own rating of its evidence: high, medium or low. Low always goes to a person; at high or medium the routing rules decide.</p>
+<div class="opts" aria-labelledby="opts-h">
+<h3 id="opts-h">Options Weighed</h3>
+<div class="opt fits">
+<span class="k">Agent proposed</span>
+<b>Wait for Receipt</b>
+<span class="t">
+</span>
+<span class="v">Fits</span>
+</div>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Evidence<span class="sec-sub">4 items · 3 cited in the proposal</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">E1</span> ERP · Purchase Order</b>
+<span class="ev-tags">
+<span class="tag crit">Contradicts</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>1 record returned. It reads: po: PO-4471, unitPriceCents: 5017.</span>
+<span class="muted">Agent’s note: The PO price is lower than the invoice.</span>
+<details>
+<summary>Raw Output · erp-read:get_purchase_order</summary>
+<pre class="detail">{&quot;po&quot;:&quot;PO-4471&quot;,&quot;unitPriceCents&quot;:5017}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E2</span> Invoice SLS-88213 · Search 1 of 2</b>
+<span class="ev-tags">
+<span class="tag ok">Supports</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<details>
+<summary>Raw Output · docs:search_contracts</summary>
+<pre class="detail">{&quot;matches&quot;:[{&quot;title&quot;:&quot;Saltmarsh supply agreement 2026&quot;}]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E3</span> Invoice SLS-88213 · Search 2 of 2</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<span class="muted">The agent gathered this but did not cite it or note why.</span>
+<details>
+<summary>Raw Output · docs:search_contracts</summary>
+<pre class="detail">{&quot;matches&quot;:[]}</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E4</span> Invoice SLS-88213</b>
+<span class="ev-tags">
+<span class="tag ok">Supports</span>
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Dated 18 Nov 2026, for PO-4471, due 2 Dec 2026, total $9,813.30.</span>
+<details>
+<summary>Raw Output · docs:read_pdf_text</summary>
+<pre class="detail">Price schedule effective 2026-11-01: ITM-1181 $57.72</pre>
+</details>
+</div>
+</div>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the approval line</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Routing</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: the <button type="button" class="term" aria-haspopup="dialog" title="What is approval line? Opens the Glossary">approval line</button>, <button type="button" class="term" aria-haspopup="dialog" title="What is policy fit? Opens the Glossary">policy fit</button> and the <button type="button" class="term" aria-haspopup="dialog" title="What is protective hold? Opens the Glossary">protective hold</button>.</p>
+<ul class="rules">
+<li class="note">
+<span class="sr">Note:</span>
+<div>No person was needed. Each write to the ERP below names the rule that allowed it.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Invoice text was screened for hidden instructions. Passed.</div>
+</li>
+</ul>
+<h3>Writes to the ERP</h3>
+<ul class="rules">
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>erp-write:hold_invoice.</b> Within the approval rules: no rule required a person for this action and amount.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Time to proposal</dt>
+<dd>12 sec<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Tool calls</dt>
+<dd>6<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Model cost</dt>
+<dd>$0.0055<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Proposal drafts</dt>
+<dd>1<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Match rounds</dt>
+<dd>2<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>AP Resolution Policy <span class="muted">version 1.3</span>
+</li>
+<li>Evidence Gathering <span class="muted">version 2.0</span>
+</li>
+</ul>
+</section>
+<form class="sec">
+<h2>
+<label for="steer">Ask the Case to Re-check Now</label>
+</h2>
+<div class="steer">
+<input id="steer" type="text" placeholder="e.g. The receipt for this PO was posted this morning" value=""/>
+<button type="submit" class="btn" disabled="">Request Re-check</button>
+</div>
+</form>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 6 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 6</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 2</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">match-engine:three_way_match</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">erp-read:get_purchase_order</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:search_contracts</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:search_contracts</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">docs:read_pdf_text</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">erp-write:hold_invoice</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">40 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">match-engine:three_way_match</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 40 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as evidence are kept under Evidence (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > research-cancelled 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">How do durable workflows survive a worker crash?</span>
+</h1>
+<p>Cancelled by ops@example.com: superseded by a re-run.</p>
+</div>
+<div class="sheet-ref">
+<b>Brief RESEARCH-CANCELLED</b>
+<span>
+<span class="tag idle">Cancelled</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Sources</dt>
+<dd>2 cited of 3<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Model Cost</dt>
+<dd>$0.0049<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+</div>
+</dl>
+<div class="steps-wrap">
+<ol class="steps">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>11:00:00</span>
+<b>Search</b>
+<span class="r">2 queries</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>+60 sec</span>
+<b>Read Sources</b>
+<span class="r">3 sources</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>+2 min</span>
+<b>Draft Brief</b>
+<span class="r">Draft 1</span>
+</button>
+</li>
+<li>
+<button type="button" class="step now sel" aria-pressed="true">
+<span class="n">
+<i>4</i>Now</span>
+<b>Waiting for Review</b>
+<span class="r">
+</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Step 4 of 4 · Waiting for Review</h2>
+<span>Select any step above to see what the agent did</span>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">Recorded</h3>
+<span>11:03:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Done.</span>
+</div>
+<div>
+<h3 class="lab">Sources So Far</h3>
+<span>3</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="draft-h">
+<h2 id="draft-h">Draft Brief <span class="sec-sub">draft 1</span>
+</h2>
+<p class="gap crit" role="note">
+<b>Check before approving.</b> 1 of 3 sources are not cited.</p>
+<p class="rec" style="white-space:pre-wrap">A durable workflow records every step as an event [1]. After a crash a new worker replays the history to rebuild state [1][2].</p>
+<h3>Key Points</h3>
+<ul class="rules">
+<li class="crit">
+<span class="sr">Uncited point:</span>
+<div>Every step is recorded as an event<span class="rule-text">Cites no source</span>
+</div>
+</li>
+<li class="crit">
+<span class="sr">Uncited point:</span>
+<div>Replay rebuilds the state<span class="rule-text">Cites no source</span>
+</div>
+</li>
+<li class="crit">
+<span class="sr">Uncited point:</span>
+<div>Side effects run in activities<span class="rule-text">Cites no source</span>
+</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="src-h">
+<h2 id="src-h">Sources <span class="sec-sub">3 gathered</span>
+</h2>
+<ul class="src-list">
+<li>
+<span class="cite">1</span>
+<a href="https://docs.temporal.io/workflow-execution" target="_blank" rel="noreferrer">Temporal: Workflow execution ↗</a>
+<span class="tag ok">Cited</span>
+</li>
+<li>
+<span class="cite">2</span>
+<a href="https://example.org/event-sourcing" target="_blank" rel="noreferrer">Event sourcing explained ↗</a>
+<span class="tag ok">Cited</span>
+</li>
+<li>
+<span class="cite">3</span>
+<a href="https://example.org/gardening" target="_blank" rel="noreferrer">Gardening tips ↗</a>
+<span class="tag idle">Not Cited</span>
+</li>
+</ul>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the citation rule</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="cov-h">
+<h2 id="cov-h">Coverage</h2>
+<dl class="kv">
+<dt>Sources gathered</dt>
+<dd>3<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Cited in the brief</dt>
+<dd>2<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+<dt>Not cited</dt>
+<dd>1<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+<dt>Marked unrelated</dt>
+<dd>0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Key points</dt>
+<dd>3<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</dl>
+</section>
+<section class="sec" aria-labelledby="rrun-h">
+<h2 id="rrun-h">This Run</h2>
+<dl class="kv">
+<dt>Question</dt>
+<dd>How do durable workflows survive a worker crash?</dd>
+<dt>Searches</dt>
+<dd>“durable workflow crash recovery”, “temporal event history replay”</dd>
+<dt>Model cost</dt>
+<dd>$0.0049<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Draft Brief</dt>
+<dd>smart · $0.0042<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Check Sources</dt>
+<dd>fast · $0.0007<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Last feedback</dt>
+<dd>Cite only sources about the question</dd>
+</dl>
+</section>
+</div>
+</div>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > research-old 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">Research question not recorded</span>
+</h1>
+<p>This run started before the portal kept the question; the brief is shown as written.</p>
+</div>
+<div class="sheet-ref">
+<b>Brief RESEARCH-OLD</b>
+<span>
+<span class="tag ok">Done</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Sources</dt>
+<dd>0 cited of 0<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Model Cost</dt>
+<dd>Not recorded<span class="tk tk-absent">
+<span aria-hidden="true">—</span>
+<span class="sr"> (not recorded)</span>
+</span>
+</dd>
+</div>
+</dl>
+<div class="steps-wrap">
+<ol class="steps">
+<li>
+<button type="button" class="step sel" aria-pressed="true">
+<span class="n">
+<i>✓</i>11:02:00</span>
+<b>Draft Brief</b>
+<span class="r">Draft 1</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Step 1 of 1 · Draft Brief</h2>
+<span>Select any step above to see what the agent did</span>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">Recorded</h3>
+<span>11:02:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Draft 1</span>
+</div>
+<div>
+<h3 class="lab">Sources So Far</h3>
+<span>0</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="draft-h">
+<h2 id="draft-h">Draft Brief <span class="sec-sub">draft 1</span>
+</h2>
+<p class="rec" style="white-space:pre-wrap">An old brief, from before the question was kept.</p>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the citation rule</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="cov-h">
+<h2 id="cov-h">Coverage</h2>
+<dl class="kv">
+<dt>Sources gathered</dt>
+<dd>0<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Cited in the brief</dt>
+<dd>0<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+<dt>Not cited</dt>
+<dd>0<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+<dt>Marked unrelated</dt>
+<dd>0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Key points</dt>
+<dd>0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</dl>
+</section>
+<section class="sec" aria-labelledby="rrun-h">
+<h2 id="rrun-h">This Run</h2>
+<dl class="kv">
+<dt>Question</dt>
+<dd>Not recorded</dd>
+<dt>Searches</dt>
+<dd>–</dd>
+<dt>Model cost</dt>
+<dd>Not recorded<span class="tk tk-absent">
+<span aria-hidden="true">—</span>
+<span class="sr"> (not recorded)</span>
+</span>
+</dd>
+</dl>
+</section>
+</div>
+</div>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > research-waiting 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">Approve the brief on “How do durable workflows survive a worker crash?”?</span>
+</h1>
+<p>Prepared by the run · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Brief RESEARCH-WAITING</b>
+<span>
+<span class="tag warn solid">Needs Decision</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Sources</dt>
+<dd>2 cited of 3<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+</div>
+<div>
+<dt>Model Cost</dt>
+<dd>$0.0049<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+</div>
+</dl>
+<div class="steps-wrap">
+<ol class="steps">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>11:00:00</span>
+<b>Search</b>
+<span class="r">2 queries</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>+60 sec</span>
+<b>Read Sources</b>
+<span class="r">3 sources</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>+2 min</span>
+<b>Draft Brief</b>
+<span class="r">Draft 1</span>
+</button>
+</li>
+<li>
+<button type="button" class="step now sel" aria-pressed="true">
+<span class="n">
+<i>4</i>Now</span>
+<b>Your Decision</b>
+<span class="r">The brief is not final until you approve</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Step 4 of 4 · Your Decision</h2>
+<span>Select any step above to see what the agent did</span>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">Recorded</h3>
+<span>11:03:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Done.</span>
+</div>
+<div>
+<h3 class="lab">Sources So Far</h3>
+<span>3</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="draft-h">
+<h2 id="draft-h">Draft Brief <span class="sec-sub">draft 1</span>
+</h2>
+<p class="gap crit" role="note">
+<b>Check before approving.</b> 1 of 3 sources are not cited.</p>
+<p class="rec" style="white-space:pre-wrap">A durable workflow records every step as an event [1]. After a crash a new worker replays the history to rebuild state [1][2].</p>
+<h3>Key Points</h3>
+<ul class="rules">
+<li class="crit">
+<span class="sr">Uncited point:</span>
+<div>Every step is recorded as an event<span class="rule-text">Cites no source</span>
+</div>
+</li>
+<li class="crit">
+<span class="sr">Uncited point:</span>
+<div>Replay rebuilds the state<span class="rule-text">Cites no source</span>
+</div>
+</li>
+<li class="crit">
+<span class="sr">Uncited point:</span>
+<div>Side effects run in activities<span class="rule-text">Cites no source</span>
+</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="src-h">
+<h2 id="src-h">Sources <span class="sec-sub">3 gathered</span>
+</h2>
+<ul class="src-list">
+<li>
+<span class="cite">1</span>
+<a href="https://docs.temporal.io/workflow-execution" target="_blank" rel="noreferrer">Temporal: Workflow execution ↗</a>
+<span class="tag ok">Cited</span>
+</li>
+<li>
+<span class="cite">2</span>
+<a href="https://example.org/event-sourcing" target="_blank" rel="noreferrer">Event sourcing explained ↗</a>
+<span class="tag ok">Cited</span>
+</li>
+<li>
+<span class="cite">3</span>
+<a href="https://example.org/gardening" target="_blank" rel="noreferrer">Gardening tips ↗</a>
+<span class="tag idle">Not Cited</span>
+</li>
+</ul>
+</section>
+</div>
+<div class="sheet-margin">
+<aside class="legend-box" aria-label="Mark legend">
+<h2>Mark Legend</h2>
+<dl>
+<div>
+<dt class="tk" aria-hidden="true">✓</dt>
+<dd>Recorded by a run, shown as recorded</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">⊕</dt>
+<dd>Totalled from the records it covers</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">◇</dt>
+<dd>Checked against the citation rule</dd>
+</div>
+<div>
+<dt class="tk" aria-hidden="true">—</dt>
+<dd>Not recorded; shown as absent</dd>
+</div>
+</dl>
+</aside>
+<section class="sec" aria-labelledby="cov-h">
+<h2 id="cov-h">Coverage</h2>
+<dl class="kv">
+<dt>Sources gathered</dt>
+<dd>3<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Cited in the brief</dt>
+<dd>2<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+<dt>Not cited</dt>
+<dd>1<span class="tk tk-rule">
+<span aria-hidden="true">◇</span>
+<span class="sr"> (checked against a rule)</span>
+</span>
+</dd>
+<dt>Marked unrelated</dt>
+<dd>0<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Key points</dt>
+<dd>3<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</dl>
+</section>
+<section class="sec" aria-labelledby="rrun-h">
+<h2 id="rrun-h">This Run</h2>
+<dl class="kv">
+<dt>Question</dt>
+<dd>How do durable workflows survive a worker crash?</dd>
+<dt>Searches</dt>
+<dd>“durable workflow crash recovery”, “temporal event history replay”</dd>
+<dt>Model cost</dt>
+<dd>$0.0049<span class="tk tk-totalled">
+<span aria-hidden="true">⊕</span>
+<span class="sr"> (totalled)</span>
+</span>
+</dd>
+<dt>Draft Brief</dt>
+<dd>smart · $0.0042<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+<dt>Check Sources</dt>
+<dd>fast · $0.0007<span class="tk tk-recorded">
+<span aria-hidden="true">✓</span>
+<span class="sr"> (recorded)</span>
+</span>
+</dd>
+</dl>
+</section>
+</div>
+</div>
+</div>
+</main>
+<section class="dbar" aria-label="Your decision">
+<div class="what">
+<span class="tag crit verdict">Source check: Send Back</span>
+<b>If you approve anyway:</b> the brief is marked approved and the run finishes. Nothing outside the portal changes.</div>
+<div class="dbar-actions">
+<button type="button" class="btn primary" aria-haspopup="dialog" aria-keyshortcuts="S">Send Back to Agent…</button>
+<button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="A">Approve Brief…</button>
+</div>
+<button type="button" class="btn primary dbar-decide" aria-haspopup="dialog">Decide…</button>
+<span class="who">Recorded as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back</span>
+</span>
+<dialog class="modal" aria-labelledby="decide-h">
+</dialog>
+</section>"
+`;

@@ -216,7 +216,9 @@ ensure_block() {
   local file=$1 name=$2 content="$TMP/block.$$" r label
   label="$(basename "$file"): $name"
   cat >"$content"
-  r=$(python3 -I "$BLOCK" "$file" "$name" "$content" $([[ $MODE == check ]] && echo --check)) || { fail "$label" "could not update $file"; return; }
+  local flags=()
+  if [[ $MODE == check ]]; then flags=(--check); fi
+  r=$(python3 -I "$BLOCK" "$file" "$name" "$content" "${flags[@]}") || { fail "$label" "could not update $file"; return; }
   local what
   case ${r#would-} in
     adopted) what="existing lines marked as managed" ;;
@@ -354,6 +356,9 @@ ensure_link "xdg-open" "$BIN/xdg-open" chrome-open
 section "Windows repos and line endings"
 if [[ -n $WIN ]]; then ensure_link "winrepos" "$HOME/winrepos" "$WIN/repos"; fi
 mkdir -p "$HOME/repos"
+# The literal "~/" is intended: git expands it when it reads the include path. (The directive
+# covers the whole if/elif/else.)
+# shellcheck disable=SC2088
 if [[ $(git config --global --get 'includeIf.gitdir:/mnt/c/.path') == "~/.gitconfig-windows" ]]; then ok "git includeIf /mnt/c/"
 elif [[ $MODE == check ]]; then todo "git includeIf /mnt/c/"
 else git config --global 'includeIf.gitdir:/mnt/c/.path' '~/.gitconfig-windows' && changed "git includeIf /mnt/c/"; fi

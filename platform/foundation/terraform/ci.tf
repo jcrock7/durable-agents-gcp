@@ -27,9 +27,10 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   display_name                       = "GitHub OIDC"
 
   attribute_mapping = {
-    "google.subject"       = "assertion.sub"
-    "attribute.repository" = "assertion.repository"
-    "attribute.ref"        = "assertion.ref"
+    "google.subject"         = "assertion.sub"
+    "attribute.repository"   = "assertion.repository"
+    "attribute.ref"          = "assertion.ref"
+    "attribute.workflow_ref" = "assertion.workflow_ref" # e.g. owner/repo/.github/workflows/x.yml@refs/heads/main
   }
   # Only workflows running on the default branch: a workflow on any other branch or on a pull
   # request gets no Google credentials, so it cannot push images.
@@ -63,4 +64,16 @@ resource "google_artifact_registry_repository_iam_member" "github_ci_push" {
   repository = google_artifact_registry_repository.images.name
   role       = "roles/artifactregistry.writer"
   member     = "serviceAccount:${google_service_account.github_ci[0].email}"
+}
+
+# Weekly evals (.github/workflows/evals-weekly.yml) run the platform on k3d inside the runner.
+# Its LiteLLM pod calls Vertex AI as wl-litellm, the account LiteLLM uses on GKE, so LiteLLM
+# stays the only identity that can call a model and CI gets no model role of its own. Only that
+# one workflow file, on the default branch, may impersonate it; other workflows still get only
+# github-ci.
+resource "google_service_account_iam_member" "evals_litellm_federation" {
+  count              = local.ci_enabled ? 1 : 0
+  service_account_id = google_service_account.workload["litellm"].name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github[0].name}/attribute.workflow_ref/${var.github_repository}/.github/workflows/evals-weekly.yml@refs/heads/${var.github_branch}"
 }

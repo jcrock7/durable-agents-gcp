@@ -41,7 +41,7 @@ Only the Gateway is public. Stateless pods (API, worker, LiteLLM) run on Spot ca
 | Guardrails | Vertex safety filters, injection check at the gateway, tool allow-lists, human approval | [0012](docs/adr/0012-guardrails-lightweight.md) |
 | Data | Postgres + pgvector on CloudNativePG (Cloud SQL optional) | [0007](docs/adr/0007-postgres-pgvector.md) |
 | Observability | OpenTelemetry to Cloud Trace, Logging and Monitoring | [0008](docs/adr/0008-observability.md) |
-| Evals | promptfoo in GitHub Actions | [0009](docs/adr/0009-evals-promptfoo.md) |
+| Evals | promptfoo in GitHub Actions, weekly; deterministic checks on every pull request | [0009](docs/adr/0009-evals-promptfoo.md) |
 | Edge and access | GKE Gateway API + Identity-Aware Proxy | [0010](docs/adr/0010-edge-access-iap.md) |
 | Compute | GKE Autopilot, Spot for stateless pods | [0014](docs/adr/0014-gke-autopilot-spot.md) |
 | Cost guardrails | Budget alerts, automatic cluster shutdown, billing hard cap | [0015](docs/adr/0015-cost-guardrails.md) |
@@ -106,7 +106,7 @@ Organized by what things belong to: one folder per agent, and the platform by la
 │   ├── SETUP.md                  # Reference: architecture, security rules, cost, layers
 │   ├── architecture.html         # Architecture brief
 │   └── adr/                      # Architecture decision records
-├── .github/workflows/            # Secret scanning on every push and pull request
+├── .github/workflows/            # CI: deterministic checks and secret scanning on every pull request; evals weekly
 ├── package.json                  # pnpm workspace (TypeScript): pnpm test builds and runs every test
 └── .env.example                  # All settings; copy to .env (gitignored)
 ```

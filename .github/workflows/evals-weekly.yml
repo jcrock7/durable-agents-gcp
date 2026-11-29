@@ -1,0 +1,140 @@
+name: evals-weekly
+
+# The Invoice Exception Resolver's promptfoo suite (ADR-0009), once a week and on demand.
+# It calls real models, so it doesn't run on pull requests (ci.yml runs the deterministic checks).
+#
+# How it runs: the whole platform on k3d inside the runner (scripts/local/k3d-up.sh and
+# apply-k8s.sh, as on a workstation), then scripts/local/invoice-evals.sh. LiteLLM reaches
+# Vertex AI as the same wl-litellm service account it uses on GKE, through Workload Identity
+# Federation: no stored key, and LiteLLM stays the only identity that can call a model. Only
+# this workflow file, running on main, may impersonate that account
+# (platform/foundation/terraform/ci.tf).
+#
+# Cost: 96 cases at about $0.005 each on Flash-Lite, about $0.50 a run, charged to the agent's
+# own LiteLLM key, whose budget ($3 for 30 days) caps it.
+#
+# Set these repository variables (Settings > Secrets and variables > Actions > Variables) from
+# the foundation layer's outputs. They are identifiers, not secrets:
+#   GCP_PROJECT_ID            the project ID
+#   GCP_WIF_PROVIDER          terraform output github_workload_identity_provider
+#   GCP_LITELLM_SA            terraform output -json workload_service_accounts | jq -r .litellm.email
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: "Only these scenarios (comma-separated, e.g. price_overcharge,wrong_po). Empty runs all."
+        required: false
+        default: ""
+      limit:
+        description: "Only the first N cases. Empty runs all."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write # for Workload Identity Federation
+
+concurrency:
+  group: evals-weekly
+  cancel-in-progress: false
+
+jobs:
+  invoice-evals:
+    name: Invoice Exception Resolver evals
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # Federation only trusts main; fail early and clearly anywhere else.
+    if: github.ref == 'refs/heads/main'
+    env:
+      K3D_VERSION: v5.7.4
+      K3D_SHA256: 1ac1da365236736a8df8c32107b54aca208384ab1d9a06771443c85ad698a5eb
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      LOCAL_MODELS: flash-lite
+      EVAL_SCENARIOS: ${{ inputs.scenarios }}
+      EVAL_LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check repository variables
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          LITELLM_SA: ${{ vars.GCP_LITELLM_SA }}
+        run: |
+          missing=()
+          [[ -n "$PROJECT_ID" ]] || missing+=(GCP_PROJECT_ID)
+          [[ -n "$WIF_PROVIDER" ]] || missing+=(GCP_WIF_PROVIDER)
+          [[ -n "$LITELLM_SA" ]] || missing+=(GCP_LITELLM_SA)
+          if (( ${#missing[@]} )); then
+            echo "::error::Set these repository variables first: ${missing[*]} (see the comment at the top of this workflow)"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.2 # same as the app images (apps/*/Dockerfile)
+
+      - name: Install pnpm and k3d (checksum verified)
+        run: |
+          npm install -g "$(node -p 'require("./package.json").packageManager')"
+          curl -sSfL -o /tmp/k3d "https://github.com/k3d-io/k3d/releases/download/${K3D_VERSION}/k3d-linux-amd64"
+          echo "${K3D_SHA256}  /tmp/k3d" | sha256sum -c -
+          sudo install -m 0755 /tmp/k3d /usr/local/bin/k3d
+          k3d version && kubectl version --client && jq --version
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Start k3d
+        run: scripts/local/k3d-up.sh
+
+      # Writes a credential file that exchanges this job's GitHub OIDC token for a short-lived
+      # wl-litellm token. The file refreshes itself for the length of the job and is useless
+      # after it. apply-k8s.sh puts it in the gcp-adc Secret on the throwaway k3d cluster.
+      - name: Authenticate to Google Cloud (keyless)
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_LITELLM_SA }}
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Deploy the platform to k3d
+        run: scripts/local/apply-k8s.sh
+
+      # Remove the committed results first, so a run that fails early can't be judged on them.
+      - name: Run the evals
+        run: |
+          rm -f agents/general/invoice-exception-resolver/evals/RESULTS.md
+          scripts/local/invoice-evals.sh
+
+      - name: Publish results
+        if: always()
+        run: |
+          results=agents/general/invoice-exception-resolver/evals/RESULTS.md
+          if [[ -f "$results" ]]; then cat "$results" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: invoice-evals-results
+          path: agents/general/invoice-exception-resolver/evals/RESULTS.md
+          if-no-files-found: warn
+
+      # A business-case target missed (a ❌ in the success measures) fails the run, so it shows
+      # on the Actions page and GitHub emails the repository's watchers.
+      - name: Check business-case targets
+        run: |
+          results=agents/general/invoice-exception-resolver/evals/RESULTS.md
+          [[ -f "$results" ]] || { echo "::error::The eval run wrote no results"; exit 1; }
+          measures="$(sed -n '/^## Success measures/,/^## By scenario/p' "$results")"
+          if grep -q '❌' <<<"$measures"; then
+            echo "::error::A business-case target was missed; see the job summary"
+            grep '❌' <<<"$measures"
+            exit 1
+          fi
+          echo "All business-case targets met."

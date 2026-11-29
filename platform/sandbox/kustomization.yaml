@@ -4,7 +4,7 @@
 #   namespace.yaml        restricted Pod Security, default ServiceAccount without a token
 #   quota.yaml            5 concurrent sandbox pods (queue.maxParallel) plus the egress proxy
 #   rbac.yaml             what mcp-sandbox-runner may do here: create, read and delete Jobs, list pods, read logs
-#   egress-proxy.yaml     sandbox-egress: Squid, CONNECT on 443 to registry.npmjs.org and codeload.github.com only,
+#   egress-proxy.yaml     sandbox-egress: Squid (config in squid.conf and squid-auth.sh), CONNECT on 443 to registry.npmjs.org and codeload.github.com only,
 #                         basic auth as user "sandbox"
 #   networkpolicies.yaml  deny everything; run pods may reach sandbox-egress:3128 only (no DNS);
 #                         sandbox-egress may reach TCP 443 on public addresses and DNS
@@ -28,3 +28,12 @@ resources:
   - rbac.yaml
   - egress-proxy.yaml
   - networkpolicies.yaml
+
+# The proxy's config. Squid reads it only at start; the hash suffix kustomize adds to the name
+# (and to the Deployment's reference) makes any change roll the proxy pod.
+configMapGenerator:
+  - name: sandbox-egress
+    namespace: sandbox
+    files:
+      - squid.conf
+      - auth.sh=squid-auth.sh

@@ -258,18 +258,23 @@ sandbox_password() {
 }
 
 ensure_sandbox() {
-  local overlay="$1" pw
+  local overlay="$1" pw out
   kubectl apply -f "${REPO_ROOT}/platform/sandbox/namespace.yaml" >/dev/null
-  if kubectl -n "$SANDBOX_NS" get secret sandbox-egress-auth >/dev/null 2>&1; then
+  # Generate a password only when the Secret is really absent: any other error (API down, no
+  # permission) stops here rather than replacing a password the proxy and Jobs already use.
+  if out="$(kubectl -n "$SANDBOX_NS" get secret sandbox-egress-auth -o name 2>&1)"; then
     log "sandbox egress proxy password already exists; keeping it"
-  else
+  elif [[ "$out" == *NotFound* ]]; then
     pw="$(sandbox_password)"
     [[ "$pw" =~ ^[0-9a-f]{64}$ ]] || die "could not generate the sandbox egress proxy password"
-    printf 'password=%s\n' "$pw" \
-      | kubectl -n "$SANDBOX_NS" create secret generic sandbox-egress-auth --from-env-file=/dev/stdin --dry-run=client -o yaml \
-      | kubectl apply -f - >/dev/null
+    # A manifest on stdin (printf is a shell builtin, so the value is on no command line), created
+    # rather than applied so no last-applied annotation repeats it.
+    printf 'apiVersion: v1\nkind: Secret\nmetadata:\n  name: sandbox-egress-auth\n  namespace: %s\ntype: Opaque\nstringData:\n  password: "%s"\n' \
+      "$SANDBOX_NS" "$pw" | kubectl create -f - >/dev/null
     unset pw
     log "created Secret sandbox-egress-auth in namespace ${SANDBOX_NS}"
+  else
+    die "could not read Secret sandbox-egress-auth in namespace ${SANDBOX_NS}: ${out}"
   fi
   kubectl apply -k "${REPO_ROOT}/platform/sandbox"
   write_sandbox_env "$overlay"

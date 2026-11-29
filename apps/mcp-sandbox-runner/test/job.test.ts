@@ -109,6 +109,30 @@ describe("buildJob", () => {
     expect(init.args!.join("\n")).toContain("--frozen-lockfile");
   });
 
+  it("refuses a repository that carries its own package manager configuration, before install", () => {
+    const job = buildJob({ ...input, ...base });
+    const prepare = job.spec!.template.spec!.initContainers![0]!.args!.join("\n");
+    const check = prepare.indexOf("for f in .npmrc .pnpmfile.cjs .pnpmfile.mjs pnpm-workspace.yaml; do");
+    expect(check).toBeGreaterThan(-1);
+    expect(prepare).toContain('for d in /work/repo "/work/repo/${SBX_SERVICE}"; do');
+    expect(prepare).toContain('if [ -e "$d/$f" ] || [ -L "$d/$f" ]; then stop install 1 "the repository has package manager configuration the sandbox does not allow');
+    // The check runs after the archive is unpacked and before pnpm is ever started.
+    expect(check).toBeGreaterThan(prepare.indexOf("tar -xzf"));
+    expect(check).toBeLessThan(prepare.indexOf("pnpm "));
+  });
+
+  it("points pnpm's user and global config at an empty read-only file in both containers", () => {
+    const pod = buildJob({ ...input, ...base }).spec!.template.spec!;
+    for (const c of [pod.initContainers![0]!, pod.containers[0]!]) {
+      expect(envOf(c)).toMatchObject({
+        npm_config_userconfig: "/etc/sandbox/npmrc",
+        npm_config_globalconfig: "/etc/sandbox/npmrc",
+        pnpm_config_userconfig: "/etc/sandbox/npmrc",
+        pnpm_config_globalconfig: "/etc/sandbox/npmrc",
+      });
+    }
+  });
+
   it("takes the proxy password from the configured Secret", () => {
     const init = buildJob({ ...input, ...base, proxySecret: "other-auth" }).spec!.template.spec!.initContainers![0]!;
     expect(init.env![0]!.valueFrom?.secretKeyRef).toEqual({ name: "other-auth", key: "password" });

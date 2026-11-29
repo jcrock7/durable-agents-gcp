@@ -50,6 +50,8 @@ ARG PNPM_VERSION
 # curl and ca-certificates fetch the archive; patch applies the fix. tar, gzip, diffutils and
 # coreutils (base64, timeout) are already in the base image and listed so the image states them.
 # Nothing else that installs or switches package managers stays: no corepack, no yarn.
+# /etc/sandbox/npmrc is pnpm's user and global config in the Job (npm_config_userconfig and
+# globalconfig): empty and read-only, so no config comes from anywhere the run can write.
 RUN set -eu; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl patch tar gzip diffutils coreutils; \
@@ -57,7 +59,8 @@ RUN set -eu; \
     npm uninstall -g corepack >/dev/null 2>&1 || true; \
     rm -rf /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack \
            /usr/local/bin/pnpm /usr/local/bin/pnpx; \
-    mkdir -p /work; chown 1000:1000 /work
+    mkdir -p /work; chown 1000:1000 /work; \
+    mkdir -p /etc/sandbox; : > /etc/sandbox/npmrc; chmod 0444 /etc/sandbox/npmrc
 COPY --from=pnpm /pnpm/pnpm /usr/local/bin/pnpm
 # Defaults the Job also sets: never switch to the pnpm a packageManager field names, no update check.
 ENV npm_config_manage_package_manager_versions=false \
@@ -66,6 +69,7 @@ ENV npm_config_manage_package_manager_versions=false \
 RUN set -eu; \
     for tool in corepack yarn yarnpkg pnpx; do if command -v "$tool"; then echo "$tool is still installed" >&2; exit 1; fi; done; \
     for tool in sh node pnpm curl tar gzip patch diff base64 timeout; do command -v "$tool" >/dev/null; done; \
+    [ -f /etc/sandbox/npmrc ]; [ ! -s /etc/sandbox/npmrc ]; \
     [ "$(pnpm --version)" = "$PNPM_VERSION" ]; \
     [ "$(readlink -f "$(command -v pnpm)")" = /usr/local/bin/pnpm ]
 USER 1000:1000

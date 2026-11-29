@@ -126,6 +126,17 @@ export function inputDigest(input: ValidRunInput, settings: JobSettings): string
 
 const PNPM_FLAGS = "--ignore-workspace --ignore-scripts --ignore-pnpmfile";
 
+/**
+ * Package manager configuration a repository could carry. pnpm expands \${VAR} in some of these
+ * settings (for example a cacheDir under /work named after SANDBOX_PROXY_PASSWORD, where the test
+ * container would read it), and a pnpmfile is code. A run whose repo root or service directory has
+ * any of them is refused before install.
+ */
+export const REPO_CONFIG_FILES = [".npmrc", ".pnpmfile.cjs", ".pnpmfile.mjs", "pnpm-workspace.yaml"] as const;
+
+/** An empty, read-only file in the sandbox image, used as pnpm's user and global config. */
+export const EMPTY_NPMRC = "/etc/sandbox/npmrc";
+
 /** Writes the stopping step and exit code for the test container, then exits 0 so the test container still runs and reports. */
 const PREPARE_SCRIPT = `
 set -u
@@ -140,6 +151,11 @@ code=$?; rm -f /work/src.tgz; [ "$code" -eq 0 ] || stop fetch "$code" "unpacking
 [ -d "/work/repo/\${SBX_SERVICE}" ] && [ ! -L "/work/repo/\${SBX_SERVICE}" ] || stop fetch 1 "the service directory does not exist at this commit"
 cd "/work/repo/\${SBX_SERVICE}" || stop fetch 1 "the service directory cannot be entered"
 [ -f package.json ] && [ ! -L package.json ] || stop fetch 1 "the service has no package.json"
+for f in ${REPO_CONFIG_FILES.join(" ")}; do
+  for d in /work/repo "/work/repo/\${SBX_SERVICE}"; do
+    if [ -e "$d/$f" ] || [ -L "$d/$f" ]; then stop install 1 "the repository has package manager configuration the sandbox does not allow: \${d#/work/repo}/$f"; fi
+  done
+done
 cp package.json /meta/package.json.before
 if [ -f pnpm-lock.yaml ] && [ ! -L pnpm-lock.yaml ]; then cp pnpm-lock.yaml /meta/pnpm-lock.yaml.before; else : > /meta/pnpm-lock.yaml.before; fi
 if [ -n "\${SBX_UPGRADE_PACKAGE:-}" ]; then
@@ -219,6 +235,11 @@ export function buildJob(spec: ValidRunInput & JobSettings): V1Job {
     npm_config_update_notifier: "false",
     npm_config_ignore_scripts: "true",
     npm_config_manage_package_manager_versions: "false",
+    // No user or global config from anywhere writable: both point at an empty read-only file.
+    npm_config_userconfig: EMPTY_NPMRC,
+    npm_config_globalconfig: EMPTY_NPMRC,
+    pnpm_config_userconfig: EMPTY_NPMRC,
+    pnpm_config_globalconfig: EMPTY_NPMRC,
     COREPACK_ENABLE_STRICT: "0",
     COREPACK_ENABLE_DOWNLOAD_PROMPT: "0",
     CI: "true",

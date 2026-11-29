@@ -7,6 +7,8 @@
 #   - CONNECT only, to port 443 only, to registry.npmjs.org and codeload.github.com only (exact
 #     names, no reverse lookups); anything else gets 403. No caching, no plain HTTP forwarding.
 # Its own egress is limited to TCP 443 on public addresses plus DNS (networkpolicies.yaml).
+# squid.conf and squid-auth.sh sit next to this file; kustomization.yaml turns them into a ConfigMap
+# whose name carries a hash of its content, so a config change rolls this Deployment.
 #
 # SANDBOX_EGRESS_IP: run pods have no DNS at all (the runner sets dnsPolicy None and a hostAliases
 # entry for sandbox-egress). The apply scripts read this Service's ClusterIP after applying it and
@@ -20,68 +22,6 @@ metadata:
   name: sandbox-egress
   namespace: sandbox
 automountServiceAccountToken: false
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: sandbox-egress
-  namespace: sandbox
-data:
-  squid.conf: |
-    # Squid for the sandbox: an allow-list tunnel, not a cache. Runs as a non-root user with a
-    # read-only root filesystem; it writes only its pid file to /tmp and logs to stdout/stderr.
-    http_port 3128
-    visible_hostname sandbox-egress
-    httpd_suppress_version_string on
-    forwarded_for delete
-
-    # Who: user "sandbox" with the password in /etc/sandbox-egress-auth/password (auth.sh).
-    auth_param basic program /usr/bin/sh /etc/sandbox-egress/auth.sh
-    auth_param basic children 2 startup=1 idle=1
-    auth_param basic realm sandbox-egress
-    auth_param basic credentialsttl 5 minutes
-    acl sandbox_user proxy_auth sandbox
-
-    # Where: these two hosts exactly (-n: never match through a reverse DNS lookup), port 443, CONNECT.
-    acl allowed_hosts dstdomain -n registry.npmjs.org codeload.github.com
-    acl tls_port port 443
-    # CONNECT, to_localhost and to_linklocal are predefined.
-
-    http_access deny !CONNECT
-    http_access deny !tls_port
-    http_access deny !sandbox_user
-    http_access deny !allowed_hosts
-    http_access deny to_localhost
-    http_access deny to_linklocal
-    http_access allow CONNECT tls_port sandbox_user allowed_hosts
-    http_access deny all
-
-    # No cache, nothing written to disk.
-    cache deny all
-    cache_mem 8 MB
-    pid_filename /tmp/squid.pid
-    coredump_dir /tmp
-    netdb_filename none
-    logfile_rotate 0
-    access_log stdio:/dev/stdout
-    cache_log /dev/stderr
-    cache_store_log none
-    max_filedescriptors 1024
-    shutdown_lifetime 2 seconds
-    pinger_enable off
-  # Squid's basic auth helper protocol: one "user password" line in (URL-escaped; the password is hex
-  # and the user plain letters, so nothing is escaped), "OK" or "ERR" out. The password file is
-  # read on every request, so a new Secret value applies without a restart. Uses only shell builtins.
-  auth.sh: |
-    while read -r user pass rest; do
-      expected=""
-      read -r expected < /etc/sandbox-egress-auth/password || true
-      if [ -n "$expected" ] && [ -z "$rest" ] && [ "$user" = sandbox ] && [ "$pass" = "$expected" ]; then
-        echo OK
-      else
-        echo ERR
-      fi
-    done
 ---
 apiVersion: apps/v1
 kind: Deployment

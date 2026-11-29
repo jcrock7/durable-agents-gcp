@@ -154,8 +154,8 @@ export function createGithubServer(deps: GithubServerDeps): McpServer {
     "find_issue",
     {
       description:
-        "The issue create_issue opened for a key (found by the same hidden marker), open or closed, with its state; null when there is none. Pull requests that mention the marker are ignored.",
-      inputSchema: { key: issueKey },
+        "The issue create_issue opened for a key (found by the same hidden marker), open or closed, with its state; null when there is none. With prefix, any key equal to `key` or starting with `key:` matches, and the newest open match is returned, else the newest match of any state. Pull requests that mention the marker are ignored.",
+      inputSchema: { key: issueKey, prefix: z.boolean().optional().describe("Match keys that start with `key:` too (default false)") },
       annotations: readOnly,
     },
     async (a) => guarded(() => tools.findIssue(a)),

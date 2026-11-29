@@ -387,6 +387,49 @@ describe("github MCP server", () => {
       expect(await find(issue.key)).toMatchObject({ number: made.number, state: "closed" });
     });
 
+    it("with prefix: the newest open issue whose key is the key or starts with key + ':', else the newest of any state", async () => {
+      const findP = async (key: string) => {
+        const r = await call("find_issue", { key, prefix: true });
+        expect(r.isError, r.content[0]?.text).toBeFalsy();
+        return JSON.parse(r.content[0]!.text) as { number: number; state: string } | null;
+      };
+      const open = (key: string, state: "open" | "closed" = "open") =>
+        ok("create_issue", { ...issue, key }).then((r) => {
+          gh.issues.find((i) => i.number === r.number)!.state = state;
+          return r.number as number;
+        });
+      expect(await findP("cve-svc-a-x:escalation")).toBeNull();
+      // A key that shares the text but not the separator is another case.
+      await open("cve-svc-a-xy:escalation:run-9");
+      await open("cve-svc-a-x:escalationx:run-9");
+      expect(await findP("cve-svc-a-x:escalation")).toBeNull();
+      const closedOld = await open("cve-svc-a-x:escalation:run-1", "closed");
+      expect(await findP("cve-svc-a-x:escalation")).toMatchObject({ number: closedOld, state: "closed" });
+      const openOld = await open("cve-svc-a-x:escalation:run-2");
+      const closedNew = await open("cve-svc-a-x:escalation:run-3", "closed");
+      // Open beats a newer closed one.
+      expect(await findP("cve-svc-a-x:escalation")).toMatchObject({ number: openOld, state: "open" });
+      const openNew = await open("cve-svc-a-x:escalation:run-4");
+      // The newest open one wins.
+      expect(await findP("cve-svc-a-x:escalation")).toMatchObject({ number: openNew, state: "open" });
+      gh.issues.find((i) => i.number === openNew)!.state = "closed";
+      gh.issues.find((i) => i.number === openOld)!.state = "closed";
+      expect(await findP("cve-svc-a-x:escalation")).toMatchObject({ number: openNew, state: "closed" });
+      expect(closedNew).toBeLessThan(openNew);
+      // The exact key still matches with prefix, and without prefix only the exact key does.
+      const exact = await open("cve-svc-a-z:escalation");
+      expect(await findP("cve-svc-a-z:escalation")).toMatchObject({ number: exact });
+      expect(await find("cve-svc-a-x:escalation")).toBeNull();
+    });
+
+    it("a prefix match never reads past the marker's end", async () => {
+      gh.issues.push({ number: 60, title: "x", body: "<!-- cve-remediator:cve-a:escalation --> :run-1 -->", labels: [], assignees: [], comments: [], pull: false });
+      const r = await call("find_issue", { key: "cve-a:escalation", prefix: true });
+      expect(JSON.parse(r.content[0]!.text)).toMatchObject({ number: 60 }); // the exact key, not a key "cve-a:escalation --> :run-1"
+      gh.issues.push({ number: 61, title: "y", body: "<!-- cve-remediator:cve-b --> :escalation:run-1 -->", labels: [], assignees: [], comments: [], pull: false });
+      expect(JSON.parse((await call("find_issue", { key: "cve-b:escalation", prefix: true })).content[0]!.text)).toBeNull();
+    });
+
     it("ignores a pull request that carries the marker, and refuses a key that could break out of it", async () => {
       gh.issues.push({ number: 51, title: "pr", body: `<!-- cve-remediator:${issue.key} -->`, labels: [], assignees: [], comments: [], pull: true });
       expect(await find(issue.key)).toBeNull();

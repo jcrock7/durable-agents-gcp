@@ -27,7 +27,7 @@ export interface GithubTools {
   createPullRequest(a: { head: string; title: string; body: string; labels: string[] }): Promise<{ number: number; url: string; existed: boolean }>;
   addIssueComment(a: { number: number; body: string; key?: string }): Promise<{ id: number; url: string; existed: boolean }>;
   createIssue(a: { key: string; title: string; body: string; labels: string[]; assignees?: string[] }): Promise<{ number: number; url: string; existed: boolean }>;
-  findIssue(a: { key: string }): Promise<{ number: number; url: string; state: "open" | "closed" } | null>;
+  findIssue(a: { key: string; prefix?: boolean }): Promise<{ number: number; url: string; state: "open" | "closed" } | null>;
 }
 
 const statusOf = (error: unknown): number | undefined => (error as { status?: number } | null)?.status;
@@ -38,6 +38,8 @@ const messageOf = (error: unknown): string => {
 const encodePath = (p: string) => p.split("/").map(encodeURIComponent).join("/");
 export const commentMarker = (key: string) => `<!-- cve-remediator:comment:${key} -->`;
 export const issueMarker = (key: string) => `<!-- cve-remediator:${key} -->`;
+/** Every issue marker's key in a text (the key character set the server accepts). */
+const MARKER_KEYS = /<!-- cve-remediator:([A-Za-z0-9._:@/-]+) -->/g;
 
 export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetch }): GithubTools {
   const { owner, name } = deps.repo;
@@ -89,6 +91,27 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
       if (data.length < 100) break;
     }
     return undefined;
+  };
+
+  /**
+   * With a prefix: the newest open issue whose marker key is `key` or starts with `key:`, else the
+   * newest such issue in any state. Keys are read whole from markers (their character set has no
+   * space or `>`), so a match never runs past a marker's end, and the `:` separator keeps
+   * `cve-svc-a-x:escalation` from matching `cve-svc-a-xy:escalation`.
+   */
+  const issueByKeyPrefix = async (key: string) => {
+    const matches = (body: string) => [...body.matchAll(MARKER_KEYS)].some((m) => m[1] === key || m[1]!.startsWith(`${key}:`));
+    let newest: Awaited<ReturnType<typeof issueByKey>>;
+    for (let page = 1; page <= MAX_ISSUE_PAGES; page++) {
+      const { data } = await octokit.request("GET /repos/{owner}/{repo}/issues", { ...r, state: "all", per_page: 100, page });
+      for (const i of data) {
+        if (i.pull_request || !matches(i.body ?? "")) continue;
+        if (i.state === "open") return i;
+        newest ??= i;
+      }
+      if (data.length < 100) break;
+    }
+    return newest;
   };
 
   const findOpenPull = async (head: string) => {
@@ -274,8 +297,8 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
       return { id: Number(data.id), url: data.html_url, existed: false };
     },
 
-    async findIssue({ key }) {
-      const hit = await issueByKey(key);
+    async findIssue({ key, prefix = false }) {
+      const hit = prefix ? await issueByKeyPrefix(key) : await issueByKey(key);
       return hit ? { number: hit.number, url: hit.html_url, state: hit.state === "closed" ? "closed" : "open" } : null;
     },
 

@@ -1,7 +1,8 @@
-// Test helpers: Task 1's recorded OSV and npm responses, served through an injected fetch.
-import { readFileSync, existsSync } from "node:fs";
+// Test helpers: the recorded OSV and npm responses (keyed by package and version), served through an injected fetch.
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fixtureFetch as recordedFetch } from "../dist/index.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../agents/technology/cve-remediator");
 const fileName = (pkg: string) => pkg.replaceAll("/", "__");
@@ -10,33 +11,28 @@ const read = (rel: string): unknown => JSON.parse(readFileSync(join(root, rel), 
 export const fleetLockfile = (service: string): string => readFileSync(join(root, "fleet", service, "pnpm-lock.yaml"), "utf8");
 export const vuln = (id: string) => read(`evals/fixtures/osv/vuln-${id}.json`) as Record<string, any>;
 export const packument = (pkg: string) => read(`evals/fixtures/npm/${fileName(pkg)}.json`) as Record<string, any>;
-export const query = (pkg: string) => read(`evals/fixtures/osv/query-${fileName(pkg)}.json`) as { vulns: Array<Record<string, any>> };
+/** The recorded OSV query for one package version (osv/query-<package>@<version>.json). */
+export const query = (pkg: string, version: string) => read(`evals/fixtures/osv/query-${fileName(pkg)}@${version}.json`) as { vulns: Array<Record<string, any>> };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-/** A fetch that serves the recorded fixtures; `extra` maps full URLs to bodies (tarballs and inline packuments). */
+/**
+ * A fetch that serves the recorded fixtures through the server's own fixture mode (src/fixtures.ts); `extra` maps full
+ * URLs to bodies (tarballs and inline packuments) and wins over the recordings. Anything else is a 500.
+ */
 export function fixtureFetch(extra: Record<string, Uint8Array | object> = {}) {
   const calls: string[] = [];
+  const network = (async (input: string | URL | Request) => {
+    const hit = extra[String(input instanceof Request ? input.url : input)];
+    if (hit instanceof Uint8Array) return new Response(hit, { status: 200 });
+    if (hit) return json(hit);
+    return new Response("unexpected", { status: 500 });
+  }) as typeof fetch;
+  const recorded = recordedFetch(join(root, "evals/fixtures"), network);
   const fn = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
     calls.push(url);
-    const hit = extra[url];
-    if (hit instanceof Uint8Array) return new Response(hit, { status: 200 });
-    if (hit) return json(hit);
-    const u = new URL(url);
-    if (u.host === "api.osv.dev" && u.pathname === "/v1/query") {
-      const name = (JSON.parse(String(init?.body)) as { package: { name: string } }).package.name;
-      return json(existsSync(join(root, `evals/fixtures/osv/query-${fileName(name)}.json`)) ? query(name) : {});
-    }
-    if (u.host === "api.osv.dev" && u.pathname.startsWith("/v1/vulns/")) {
-      const id = u.pathname.split("/").pop()!;
-      return existsSync(join(root, `evals/fixtures/osv/vuln-${id}.json`)) ? json(vuln(id)) : json({ code: 5, message: "Bug not found." }, 404);
-    }
-    if (u.host === "registry.npmjs.org") {
-      const name = decodeURIComponent(u.pathname.slice(1));
-      return existsSync(join(root, `evals/fixtures/npm/${fileName(name)}.json`)) ? json(packument(name)) : json({ error: "Not found" }, 404);
-    }
-    return new Response("unexpected", { status: 500 });
+    return url in extra ? network(input, init) : recorded(input, init);
   };
   return Object.assign(fn, { calls });
 }

@@ -8,7 +8,7 @@ The portfolio is one agent per reusable pattern ([ADR-0019](../docs/adr/0019-pat
 | [financial-services](financial-services/) | Five example applications of the patterns, with business cases ([ADR-0017](../docs/adr/0017-prototype-agent-portfolio.md)) | Examples, not scheduled |
 | [manufacturing](manufacturing/) | How the five patterns carry over to production, quality, maintenance and supply chain | Pattern notes only |
 | [healthcare](healthcare/) | How the five patterns carry over to provider, payer and life-sciences operations | Pattern notes only |
-| [technology](technology/) | `cve-remediator`, `finops-cost-sentinel`, `incident-commander` | Planned |
+| [technology](technology/) | [cve-remediator](technology/cve-remediator/) (built, not yet run on a cluster), `finops-cost-sentinel`, `incident-commander` | Built / planned |
 
 All agents use synthetic or public data only. To add an industry, create `agents/<industry>/` with a README listing its agents (copy [financial-services/README.md](financial-services/README.md)).
 

@@ -8,6 +8,9 @@ Tools that agents call run here as MCP servers in the cluster ([ADR-0020](../../
 | `mcp-erp-write` | MCP Toolbox for Databases 1.15.0, [`erp-write/tools.yaml`](erp-write/tools.yaml) | `post_resolution`, `queue_message`, `set_invoice_hold` | Postgres role `erp_writer`: insert resolutions and outbox messages, update invoice and exception status only (Secret `pg-erp-writer`) | Same agent, **workflow only** |
 | `mcp-docs` | Custom, [`apps/mcp-docs`](../../apps/mcp-docs/) | `list_directory`, `read_text_file`, `read_pdf_text`, `read_media_file` | None. The synthetic document store is built into the image | Same agent |
 | `mcp-match-engine` | Custom, [`apps/mcp-match-engine`](../../apps/mcp-match-engine/). **HorizontalPodAutoscaler, 1–10 replicas on CPU** | `run_match`, `check_duplicate`, `compute_adjustment` | None. Reads ERP data through `mcp-erp-read` | Same agent (workflow and activities) |
+| `mcp-osv` | Custom, [`apps/mcp-osv`](../../apps/mcp-osv/) | `scan_lockfile`, `get_vulnerability`, `choose_fix_version`, `get_release_notes` | None. Calls only `api.osv.dev` and `registry.npmjs.org` over https (checked in its own fetch). `OSV_FIXTURES_DIR=/app/fixtures` replays the recordings built into its image instead (evals only) | [CVE Remediator](../../agents/technology/cve-remediator/) |
+| `mcp-github` | Custom, [`apps/mcp-github`](../../apps/mcp-github/), pinned to one repository (ConfigMap `mcp-github-settings`) | Reads: `get_file_contents`, `search_code`, `list_commits`, `get_pull_request`, `get_main_sha`, `find_issue`. Writes: `create_branch`, `push_files`, `create_pull_request`, `add_issue_comment`, `create_issue` | A fine-grained token on the fleet repository only, contents, pull requests and issues read/write (Secret `mcp-github-token`, from `.env` or Secret Manager `fleet-github-token`). Calls only `api.github.com` and `codeload.github.com` | Same agent; writes **workflow only** |
+| `mcp-sandbox-runner` | Custom, [`apps/mcp-sandbox-runner`](../../apps/mcp-sandbox-runner/) | `check_diff_policy`, `run_tests` | The only server with a ServiceAccount token: a Role in namespace `sandbox` only (create, read and delete Jobs, list pods, read logs) | Same agent (activities) |
 
 ## match-engine: the deterministic part, and the part that scales
 
@@ -27,13 +30,27 @@ It is stateless and CPU-bound, so it scales with a standard HPA: CPU request 100
 
 24,321 `run_match` calls, 0 errors; throughput rose from about 108 to 144 calls a second as replicas came up, with p95 latency falling from 424 ms to about 220 ms. At 10 replicas CPU stayed above target, so the ceiling of 10 (and the namespace quota behind it) is what limited it, by design.
 
+## sandbox-runner: untrusted code in throwaway Jobs
+
+`run_tests` installs a service's dependencies and runs its tests, which is running code nobody reviewed. The runner never runs it itself: each call creates one Job in namespace `sandbox` ([`platform/sandbox`](../sandbox/)), waits for it, reads its logs and deletes it.
+
+- **The Job.** Non-root, no capabilities, no service account token, read-only root filesystem with an `emptyDir` workspace, an active deadline (install plus test budget), deleted by TTL, `runtimeClassName: gvisor` on GKE only. The namespace enforces the restricted Pod Security profile, and its quota allows 5 pods at once.
+- **Two network phases.** The `prepare` init container fetches the repository at the case's commit from `codeload.github.com` and installs with `pnpm install --ignore-scripts` through `sandbox-egress`, a Squid proxy that allows CONNECT on 443 to `registry.npmjs.org` and `codeload.github.com` only and wants a password only that container's environment holds. The `test` container runs the tests with no usable network: a NetworkPolicy covers the whole pod, so it can connect to the proxy, but it gets 407 without the password. Sandbox pods have no DNS (`dnsPolicy: None`, the proxy's ClusterIP through `hostAliases`), so tests cannot leak data in DNS queries.
+- **Output.** Logs are cut to a fixed size and decoded leniently; the test container hands back the changed files (`package.json`, the lockfile and any patched source, at most 1 MiB) for the pull request.
+- **A Job that never starts** (quota, image pull) is given up at its deadline with a clear error and deleted.
+
+`check_diff_policy` is plain code: a model-written patch may change only source files under `<service>/src/`, never tests, `package.json`, lockfiles, CI or `CODEOWNERS`, may not delete files or import a package the service does not already depend on, and stays within the agent's line limit.
+
+None of this has run on a cluster yet. `scripts/local/sandbox-verify.sh` checks it on k3d once there is one: a real `run_tests` at the fleet's baseline, and Jobs that try to reach the network from each container.
+
 ## How they are secured
 
-- **Least privilege per server.** Each ERP server has its own Postgres login, and the grants are in the seed SQL ([`sql.ts`](../../agents/general/invoice-exception-resolver/src/data/sql.ts)). `erp_writer` cannot read vendors, prices or messages at all.
+- **Least privilege per server.** Each ERP server has its own Postgres login, and the grants are in the seed SQL ([`sql.ts`](../../agents/general/invoice-exception-resolver/src/data/sql.ts)). `erp_writer` cannot read vendors, prices or messages at all. `mcp-github`'s token reaches one repository, and the server takes no repository argument. `mcp-sandbox-runner`'s token has rights in namespace `sandbox` only.
 - **Network.** [`networkpolicies.yaml`](networkpolicies.yaml) lets only pods labelled `app.kubernetes.io/name: worker` reach `app.kubernetes.io/component: mcp-server` pods, plus two narrow paths: `mcp-match-engine` → `mcp-erp-read`, and the on-demand load test → `mcp-match-engine`. Postgres accepts `mcp-erp-read` and `mcp-erp-write` ([base policies](../k8s/base/networkpolicies.yaml)). A new Toolbox pod can restart once at start-up while the cluster programs its network policy; it then connects.
 - **Host check.** Each server accepts only its own Service names and `localhost` (for `kubectl port-forward`) in the `Host` header, against DNS rebinding.
 - **Containers.** Non-root, read-only root filesystem, no capabilities, no service account token.
-- **Write tools never reach the model.** The agent's allow-list marks every `erp-write` tool workflow-only; the agent-kit client refuses them to the model and leaves them out of what it sees.
+- **Outbound hosts.** A NetworkPolicy cannot filter by hostname, so `mcp-osv` and `mcp-github` accept only their own upstream hosts over https in their fetch, and their NetworkPolicies (in each `deployment.yaml`) limit egress to TCP 443 plus DNS.
+- **Write tools never reach the model.** The agents' allow-lists mark every `erp-write` tool and every `github` write tool workflow-only; the agent-kit client refuses them to the model and leaves them out of what it sees.
 
 ## Why `docs` is custom
 
@@ -41,10 +58,12 @@ The design called for the reference MCP filesystem server. That server speaks MC
 
 ## Deploying and checking
 
-The apply scripts (`scripts/local/apply-k8s.sh`, `scripts/gke/apply-k8s.sh`) build the `mcp-docs` and `mcp-match-engine` images, create the two Postgres Secrets, deploy these servers with the rest of the platform, and load the synthetic ERP once.
+The apply scripts (`scripts/local/apply-k8s.sh`, `scripts/gke/apply-k8s.sh`) build the custom server images (and the sandbox image), create the two Postgres Secrets, the sandbox namespace and its proxy password, and, when `FLEET_GITHUB_REPO` and `FLEET_GITHUB_TOKEN` are set, `mcp-github`'s Secret and ConfigMap ([setup](../../agents/technology/cve-remediator/README.md#setup-the-fleet-repository)); then they deploy these servers with the rest of the platform and load the synthetic ERP once. Without the fleet settings `mcp-github` waits in `CreateContainerConfigError` and nothing else is affected.
 
 ```bash
 scripts/local/mcp-verify.sh           # tools per server, one call per server, allow-list checks; changes no data
+scripts/local/mcp-verify.sh cve       # the same for osv, github and sandbox-runner (not yet run)
+scripts/local/sandbox-verify.sh       # the sandbox's network phases, from inside Jobs (not yet run)
 scripts/local/match-engine-load.sh    # HPA demo: 3 minutes of load, prints replicas as they change
 scripts/local/erp-load.sh             # reset the ERP to its seeded state
 ```

@@ -3,11 +3,15 @@
 //   GET  /healthz  liveness and readiness
 // Outbound HTTPS goes only to api.osv.dev and registry.npmjs.org (enforced in the server's fetch).
 // ALLOWED_HOSTS: comma-separated Host names accepted; default any. PORT: default 8080.
+// OSV_FIXTURES_DIR: for the evals only. When set, OSV queries, advisories and packuments are read from the
+// recordings in that directory instead of the network (see fixtures.ts); tarballs still come from the registry.
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { osvDepsFromEnv } from "./fixtures.js";
 import { createOsvServer } from "./server.js";
 
 const port = Number(process.env.PORT ?? 8080);
+const deps = osvDepsFromEnv(process.env);
 const allowedHosts = (process.env.ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 
 function hostAllowed(req: IncomingMessage): boolean {
@@ -33,7 +37,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     res.writeHead(405, { allow: "POST" }).end();
     return;
   }
-  const server = createOsvServer();
+  const server = createOsvServer(deps);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on("close", () => {
     void transport.close();
@@ -49,7 +53,7 @@ const http = createServer((req, res) => {
     if (!res.headersSent) res.writeHead(500).end();
   });
 });
-http.listen(port, () => console.log(JSON.stringify({ level: "info", msg: "osv MCP server listening", port })));
+http.listen(port, () => console.log(JSON.stringify({ level: "info", msg: "osv MCP server listening", port, ...(deps.fetch ? { fixtures: process.env.OSV_FIXTURES_DIR } : {}) })));
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => http.close(() => process.exit(0)));
 }

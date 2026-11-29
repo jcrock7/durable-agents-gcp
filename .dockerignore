@@ -15,3 +15,6 @@ scripts
 # Skills (SKILL.md) are runtime files the agents load, so they go into the image.
 !packages/skills/*/SKILL.md
 !agents/*/*/skills/*/SKILL.md
+# The CVE Remediator's recorded OSV and npm responses go into the osv image for its fixture mode (evals only).
+!agents/technology/cve-remediator/evals/fixtures
+!agents/technology/cve-remediator/evals/fixtures/**

@@ -77,23 +77,27 @@ Organized by what things belong to: one folder per agent, and the platform by la
 ├── agents/                       # By industry, then one self-contained folder per agent (agents/README.md)
 │   ├── general/                  # Industry-neutral: research-summarize, invoice-exception-resolver (built; runs on k3d), audit-evidence-collector
 │   ├── financial-services/       # Example applications of the patterns, with business cases
-│   └── technology/, manufacturing/, healthcare/   # Technology: cve-remediator, finops-cost-sentinel, incident-commander (planned)
+│   └── technology/, manufacturing/, healthcare/   # Technology: cve-remediator (built; not yet run on a cluster), finops-cost-sentinel, incident-commander (planned)
 ├── apps/
 │   ├── api/                      # Agent portal: Fastify API + the built UI, one Deployment (+ Dockerfile, k8s)
 │   ├── web/                      # Agent portal UI (React + Vite), served by api
 │   ├── worker/                   # The Temporal worker that runs every agent (+ Dockerfile, k8s)
 │   ├── mcp-docs/                 # Custom MCP server: the synthetic document store (+ Dockerfile)
-│   └── mcp-match-engine/         # Custom MCP server: deterministic three-way match, scaled by an HPA
+│   ├── mcp-match-engine/         # Custom MCP server: deterministic three-way match, scaled by an HPA
+│   ├── mcp-osv/                  # Custom MCP server: lockfile scan, OSV advisories, fix version, release notes
+│   ├── mcp-github/               # Custom MCP server: GitHub reads and workflow-only writes, pinned to the fleet repo
+│   └── mcp-sandbox-runner/       # Custom MCP server: diff policy and install-and-test Jobs in namespace sandbox
 ├── packages/
 │   ├── agent-kit/                # Shared: LiteLLM clients, MCP tools + allow-lists, skills, retry presets, review gate
-│   └── skills/                   # Shared agent skills (SKILL.md): untrusted-content, vendor-correspondence
+│   └── skills/                   # Shared agent skills (SKILL.md): untrusted-content, vendor-correspondence, pull-request-evidence
 ├── platform/                     # Everything deployed to GCP, by layer (platform/README.md)
 │   ├── cost-guardrails/          # Deployed first: budget, alerts, enforcer function, cluster time limit
 │   ├── foundation/terraform/     # Persistent: registry, secrets, service accounts, IAP, CI federation
 │   ├── cluster/terraform/        # Per session: VPC + NAT, GKE Autopilot, gateway IP and certificate
 │   ├── k8s/                      # Kustomize: namespace, policies, Gateway + IAP (base + local/gke overlays)
 │   ├── services/                 # Postgres (CloudNativePG), Temporal, LiteLLM + guardrail
-│   ├── mcp/                      # In-cluster MCP servers: erp-read, erp-write (MCP Toolbox), docs, match-engine (HPA)
+│   ├── mcp/                      # In-cluster MCP servers: erp-read, erp-write (MCP Toolbox), docs, match-engine (HPA), osv, github, sandbox-runner
+│   ├── sandbox/                  # CVE Remediator test sandbox: namespace, quota, egress proxy, network policies
 │   └── modules/                  # network, gke-autopilot
 ├── scripts/                      # Named for when you run them (see scripts/README.md)
 │   ├── local/                    # Your PC: toolchain once, then k3d up / apply / down
@@ -167,5 +171,6 @@ Details: [SETUP.md §4](docs/SETUP.md#4-security--secrets-hygiene-public-repo-ru
 - [x] Invoice Exception Resolver: MCP tools, synthetic ERP, match engine, workflow and evals, every business-case target met on k3d ([results](agents/general/invoice-exception-resolver/evals/RESULTS.md)) (`agents/general/invoice-exception-resolver`)
 - [x] Shared worker, agent-kit, and the first agent: research and summarize, with human review (`agents/general/research-summarize`)
 - [x] Agent portal: API + web UI at http://localhost on k3d, reading Temporal and LiteLLM ([`apps/api`](apps/api/), design: [ADR-0021](docs/adr/0021-agent-portal-ui.md), [`docs/design/agent-portal`](docs/design/agent-portal/))
+- [x] CVE Remediator: OSV, GitHub and sandbox MCP servers, sandbox namespace, workflows, portal case view and eval suite, unit- and workflow-tested; not yet run on a cluster, evals not yet run (`agents/technology/cve-remediator`)
 - [ ] Evals in CI (promptfoo)
 - [ ] Verification scenarios scripted (worker failure, prompt injection, budget cap, approval, trace)

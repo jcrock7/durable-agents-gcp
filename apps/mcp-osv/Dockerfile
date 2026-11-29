@@ -26,6 +26,8 @@ FROM ${NODE_IMAGE}
 ENV NODE_ENV=production PORT=8080
 WORKDIR /app
 COPY --from=build /out /app
+# Recorded responses for fixture mode (OSV_FIXTURES_DIR=/app/fixtures), which only the evals turn on.
+COPY --from=build /repo/agents/technology/cve-remediator/evals/fixtures /app/fixtures
 USER 1000:1000
 EXPOSE 8080
 CMD ["node", "dist/main.js"]

@@ -2,6 +2,7 @@
 
 - **Status:** Proposed. Supersedes [ADR-0017](0017-prototype-agent-portfolio.md)
 - **Date:** 2026-11-18
+- **Build status:** 1 Invoice Exception Resolver built (prototype, runs on k3d); 2 CVE Remediator built (prototype, not yet run on a cluster, evals not yet run); 3 to 5 planned
 
 ## Context
 

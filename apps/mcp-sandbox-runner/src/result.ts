@@ -24,6 +24,11 @@ const MAX_MESSAGE = 2_000;
 const MAX_LOCKFILE_DIFF = 100_000;
 const PHASES: readonly Phase[] = ["fetch", "install", "test", "done"];
 
+/** Hides the password in any user:password@ URL (the prepare container's proxy URL, if a tool echoes it). */
+export function redactCredentials(text: string): string {
+  return text.replace(/\b([a-z][a-z0-9+.-]*:\/\/[^\s:@/]*):[^\s@/]*@/gi, "$1:***@");
+}
+
 const decoder = new TextDecoder("utf-8", { fatal: false });
 const decode = (b: Buffer | undefined) => (b && b.length > 0 ? decoder.decode(b) : "");
 
@@ -54,7 +59,7 @@ function readMarker(text: string): Marker | null {
       exitCode: r.exitCode as number | null,
       lockfileDiff: typeof r.lockfileDiff === "string" ? r.lockfileDiff.slice(0, MAX_LOCKFILE_DIFF) : "",
       report: typeof r.report === "string" ? r.report : "",
-      ...(typeof r.error === "string" && r.error ? { error: r.error.slice(0, MAX_MESSAGE) } : {}),
+      ...(typeof r.error === "string" && r.error ? { error: redactCredentials(r.error.slice(0, MAX_MESSAGE)) } : {}),
     };
   } catch {
     return null;
@@ -155,7 +160,8 @@ export function parseResult(testLog: Buffer, prepareLog?: Buffer): TestRun {
     const marker = readMarker(testText);
     const testHuman = testText.includes(MARKER) ? testText.split("\n").filter((l) => !l.includes(MARKER)).join("\n") : testText;
     const human = (decode(prepareLog) + testHuman).replace(/\n{2,}$/, "\n");
-    const log = human.length > LOG_LIMIT ? human.slice(-LOG_LIMIT) : human;
+    const clean = redactCredentials(human);
+    const log = clean.length > LOG_LIMIT ? clean.slice(-LOG_LIMIT) : clean;
     if (!marker) {
       return { passed: false, phase: "fetch", exitCode: null, summary: { total: 0, failed: 0, failures: [] }, lockfileDiff: "", log, durationMs: 0, error: "the sandbox printed no result marker" };
     }
@@ -164,7 +170,7 @@ export function parseResult(testLog: Buffer, prepareLog?: Buffer): TestRun {
       phase: marker.phase,
       exitCode: marker.exitCode,
       summary: parseTap(marker.report),
-      lockfileDiff: marker.lockfileDiff,
+      lockfileDiff: redactCredentials(marker.lockfileDiff),
       log,
       durationMs: 0,
       ...(marker.error ? { error: marker.error } : {}),

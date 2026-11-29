@@ -4,7 +4,8 @@
 //   prepare (init)  fetches the fleet repo's archive from codeload.github.com, installs with
 //                   --ignore-scripts (pnpm add for an upgrade, else a frozen install), applies the
 //                   patch and writes the lockfile diff. Its only network is the egress proxy
-//                   (HTTPS_PROXY=http://sandbox-egress:3128), which allows registry.npmjs.org and
+//                   (sandbox-egress:3128, basic auth as user "sandbox" with the password from the
+//                   Secret sandbox-egress-auth; only this container gets it), which allows registry.npmjs.org and
 //                   codeload.github.com.
 //   test            runs the service's tests with no proxy (the NetworkPolicy denies its egress),
 //                   then prints one `@@SANDBOX_RESULT@@ <json>` line, also when install or tests failed.
@@ -22,6 +23,9 @@ import { z } from "zod";
 
 export const MARKER = "@@SANDBOX_RESULT@@";
 export const EGRESS_PROXY = "http://sandbox-egress:3128";
+export const DEFAULT_PROXY_SECRET = "sandbox-egress-auth";
+/** Kubernetes expands $(SANDBOX_PROXY_PASSWORD) from the env var listed before it; the value never appears in the Job spec. */
+const PROXY_URL = "http://sandbox:$(SANDBOX_PROXY_PASSWORD)@sandbox-egress:3128";
 
 const packageName = z
   .string()
@@ -93,6 +97,8 @@ export interface JobSettings {
    * hostAliases, so the test phase cannot use DNS lookups as a way out.
    */
   egressIp?: string;
+  /** Secret (key `password`) holding the egress proxy's basic-auth password. Default sandbox-egress-auth. */
+  proxySecret?: string;
 }
 
 /** `sbx-<hash(caseId, attempt)>`: a retried activity finds the Job its earlier try created. */
@@ -103,7 +109,7 @@ export function jobName(input: Pick<ValidRunInput, "caseId" | "attempt">): strin
 /** A digest of everything the Job runs, so a leftover Job of the same name built from other input is not reused. */
 export function inputDigest(input: ValidRunInput, settings: JobSettings): string {
   const { repo, sha, service, upgrade, patch } = input;
-  const canonical = JSON.stringify([repo, sha, service, upgrade?.package ?? null, upgrade?.version ?? null, patch ?? null, settings.image, settings.runtimeClass || null, settings.egressIp || null, settings.limits]);
+  const canonical = JSON.stringify([repo, sha, service, upgrade?.package ?? null, upgrade?.version ?? null, patch ?? null, settings.image, settings.runtimeClass || null, settings.egressIp || null, settings.proxySecret || DEFAULT_PROXY_SECRET, settings.limits]);
   return createHash("sha256").update(canonical).digest("hex");
 }
 
@@ -218,17 +224,23 @@ export function buildJob(spec: ValidRunInput & JobSettings): V1Job {
     command: ["/bin/sh", "-c"],
     args: [PREPARE_SCRIPT],
     workingDir: "/work",
-    env: env({
-      ...common,
-      HTTPS_PROXY: EGRESS_PROXY,
-      https_proxy: EGRESS_PROXY,
-      SBX_REPO: spec.repo,
-      SBX_SHA: spec.sha,
-      SBX_UPGRADE_PACKAGE: spec.upgrade?.package,
-      SBX_UPGRADE_VERSION: spec.upgrade?.version,
-      SBX_PATCH: spec.patch,
-      SBX_INSTALL_TIMEOUT: String(installTimeout),
-    }),
+    env: [
+      // First, so the proxy URLs below can expand it. Only this container references the Secret.
+      { name: "SANDBOX_PROXY_PASSWORD", valueFrom: { secretKeyRef: { name: spec.proxySecret || DEFAULT_PROXY_SECRET, key: "password" } } },
+      ...env({
+        ...common,
+        HTTPS_PROXY: PROXY_URL,
+        HTTP_PROXY: PROXY_URL,
+        https_proxy: PROXY_URL,
+        http_proxy: PROXY_URL,
+        SBX_REPO: spec.repo,
+        SBX_SHA: spec.sha,
+        SBX_UPGRADE_PACKAGE: spec.upgrade?.package,
+        SBX_UPGRADE_VERSION: spec.upgrade?.version,
+        SBX_PATCH: spec.patch,
+        SBX_INSTALL_TIMEOUT: String(installTimeout),
+      }),
+    ],
     resources,
     securityContext: LOCKED_DOWN,
     volumeMounts: [...mounts, { name: "meta", mountPath: "/meta" }],

@@ -85,6 +85,12 @@ describe("parseResult", () => {
   it("ignores marker text in the middle of a line", () =>
     expect(parseResult(Buffer.from(`echo ${MARKER} ${JSON.stringify({ phase: "done", exitCode: 0 })}\n`))).toMatchObject({ passed: false, error: expect.stringContaining("no result") }));
 
+  it("redacts credentials in URLs from the log", () => {
+    const r = parseResult(logWith({}, "proxy http://sandbox:s3cr3t-Pa55@sandbox-egress:3128 refused\n"), Buffer.from("GET https://u:tok@registry.npmjs.org/x\n"));
+    expect(r.log).not.toMatch(/s3cr3t|tok@/);
+    expect(r.log).toContain("http://sandbox:***@sandbox-egress:3128");
+  });
+
   it("leaves the marker out of the log and puts the prepare log first", () => {
     const r = parseResult(logWith({}, "test output\n"), Buffer.from("fetched\ninstalled\n"));
     expect(r.log).toBe("fetched\ninstalled\ntest output\n");

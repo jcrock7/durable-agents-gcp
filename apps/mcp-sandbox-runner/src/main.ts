@@ -4,6 +4,7 @@
 // SANDBOX_IMAGE (required): the image both Job containers run.
 // SANDBOX_NAMESPACE: where Jobs go; default sandbox. SANDBOX_RUNTIME_CLASS: gvisor on GKE, unset on k3d.
 // SANDBOX_EGRESS_IP: the sandbox-egress Service's ClusterIP; when set, sandbox pods get no cluster DNS.
+// SANDBOX_PROXY_SECRET: Secret (key password) with the egress proxy's password; default sandbox-egress-auth.
 // SANDBOX_CPU / SANDBOX_MEMORY: per container; default 1 / 2Gi.
 // SANDBOX_INSTALL_TIMEOUT_SEC / SANDBOX_TEST_TIMEOUT_SEC: default 300 / 600.
 // ALLOWED_HOSTS: comma-separated Host names accepted; default any. PORT: default 8080.
@@ -34,7 +35,13 @@ if (egressIp && !/^(\d{1,3}\.){3}\d{1,3}$|^[0-9a-fA-F:]+:[0-9a-fA-F:]*$/.test(eg
   console.error(JSON.stringify({ level: "error", msg: "SANDBOX_EGRESS_IP must be an IP address", value: egressIp }));
   process.exit(1);
 }
+const proxySecret = process.env.SANDBOX_PROXY_SECRET || "sandbox-egress-auth";
+if (!/^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$/.test(proxySecret)) {
+  console.error(JSON.stringify({ level: "error", msg: "SANDBOX_PROXY_SECRET must be a Secret name", value: proxySecret }));
+  process.exit(1);
+}
 const runner: RunnerOptions = {
+  proxySecret,
   image,
   namespace: process.env.SANDBOX_NAMESPACE || "sandbox",
   ...(process.env.SANDBOX_RUNTIME_CLASS ? { runtimeClass: process.env.SANDBOX_RUNTIME_CLASS } : {}),

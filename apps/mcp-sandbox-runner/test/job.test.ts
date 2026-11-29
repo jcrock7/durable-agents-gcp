@@ -14,7 +14,15 @@ describe("buildJob", () => {
     expect(pod.enableServiceLinks).toBe(false);
     expect(pod.restartPolicy).toBe("Never");
     expect(pod.securityContext).toMatchObject({ runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: "RuntimeDefault" } });
-    expect(pod.initContainers![0].env).toContainEqual({ name: "HTTPS_PROXY", value: "http://sandbox-egress:3128" });
+    const initEnv = pod.initContainers![0].env!;
+    for (const name of ["HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"]) {
+      expect(initEnv).toContainEqual({ name, value: "http://sandbox:$(SANDBOX_PROXY_PASSWORD)@sandbox-egress:3128" });
+    }
+    // Kubernetes expands $(VAR) only from variables listed earlier.
+    expect(initEnv[0]).toEqual({ name: "SANDBOX_PROXY_PASSWORD", valueFrom: { secretKeyRef: { name: "sandbox-egress-auth", key: "password" } } });
+    expect(initEnv.filter((e) => e.valueFrom)).toHaveLength(1);
+    expect(JSON.stringify(pod.containers)).not.toMatch(/sandbox-egress-auth|secretKeyRef|proxy/i);
+    expect(JSON.stringify(pod.volumes)).not.toContain("secret");
     expect(pod.containers[0].env?.some((e) => e.name.endsWith("PROXY"))).toBe(false);
     expect(pod.containers[0].env?.some((e) => /proxy/i.test(e.name))).toBe(false);
     for (const c of [...pod.initContainers!, ...pod.containers]) {
@@ -55,6 +63,11 @@ describe("buildJob", () => {
     expect(envOf(init)).not.toHaveProperty("SBX_UPGRADE_PACKAGE");
     expect(envOf(init)).not.toHaveProperty("SBX_PATCH");
     expect(init.args!.join("\n")).toContain("--frozen-lockfile");
+  });
+
+  it("takes the proxy password from the configured Secret", () => {
+    const init = buildJob({ ...input, ...base, proxySecret: "other-auth" }).spec!.template.spec!.initContainers![0]!;
+    expect(init.env![0]!.valueFrom?.secretKeyRef).toEqual({ name: "other-auth", key: "password" });
   });
 
   it("leaves out runtimeClassName when none is configured (k3d)", () => {

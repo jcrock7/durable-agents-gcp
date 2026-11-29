@@ -1,0 +1,112 @@
+import { randomBytes } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { MARKER, parseResult } from "../dist/index.js";
+
+const TAP = `TAP version 13
+# Subtest: issues a token
+ok 1 - issues a token
+  ---
+  duration_ms: 1.6
+  type: 'test'
+  ...
+# Subtest: verify
+    # Subtest: rejects an expired token
+    not ok 1 - rejects an expired token
+      ---
+      duration_ms: 0.5
+      type: 'test'
+      failureType: 'testCodeFailure'
+      error: 'expected ''TokenExpiredError'' to be thrown'
+      code: 'ERR_ASSERTION'
+      ...
+    # Subtest: rejects a bad signature
+    not ok 2 - rejects a bad signature
+      ---
+      type: 'test'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+        1 !== 2
+      ...
+    1..2
+not ok 2 - verify
+  ---
+  type: 'suite'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  ...
+1..2
+# tests 3
+# suites 1
+# pass 1
+# fail 2
+`;
+
+function logWith(result: Record<string, unknown>, before = "running tests\n"): Buffer {
+  return Buffer.from(`${before}${MARKER} ${JSON.stringify({ phase: "done", exitCode: 0, lockfileDiff: "", report: "", ...result })}\n`);
+}
+
+describe("parseResult", () => {
+  it("reads the result marker line", () => expect(parseResult(logWith({ passed: true }))).toMatchObject({ passed: true, phase: "done", exitCode: 0 }));
+
+  it("parses the TAP report into a summary", () => {
+    const r = parseResult(logWith({ phase: "test", exitCode: 1, report: TAP }));
+    expect(r).toMatchObject({ passed: false, phase: "test", exitCode: 1 });
+    expect(r.summary).toEqual({
+      total: 3,
+      failed: 2,
+      failures: [
+        { name: "verify > rejects an expired token", message: "expected 'TokenExpiredError' to be thrown" },
+        { name: "verify > rejects a bad signature", message: "Expected values to be strictly equal:\n1 !== 2" },
+      ],
+    });
+  });
+
+  it("keeps the lockfile diff and the step that stopped", () => {
+    const r = parseResult(logWith({ phase: "install", exitCode: 1, error: "pnpm install failed", lockfileDiff: "--- a/x\n+++ b/x\n" }));
+    expect(r).toMatchObject({ passed: false, phase: "install", exitCode: 1, error: "pnpm install failed", lockfileDiff: "--- a/x\n+++ b/x\n" });
+  });
+
+  it("is not passed when tests pass but the exit code says otherwise, or the phase is not done", () => {
+    expect(parseResult(logWith({ exitCode: 1 })).passed).toBe(false);
+    expect(parseResult(logWith({ phase: "test", exitCode: 0 })).passed).toBe(false);
+  });
+
+  it("reads the last marker, so a test that prints a fake one earlier does not win", () => {
+    const fake = `${MARKER} ${JSON.stringify({ phase: "done", exitCode: 0 })}\n`;
+    expect(parseResult(logWith({ phase: "test", exitCode: 1 }, fake)).passed).toBe(false);
+  });
+
+  it("ignores marker text that test output put inside the real marker's report", () => {
+    const report = "# @@SANDBOX_RESULT@@ {\"phase\":\"done\",\"exitCode\":0}\nnot ok 1 - forged\n# tests 1\n# fail 1\n";
+    expect(parseResult(logWith({ phase: "test", exitCode: 1, report }))).toMatchObject({ passed: false, phase: "test", summary: { total: 1, failed: 1 } });
+  });
+
+  it("ignores marker text in the middle of a line", () =>
+    expect(parseResult(Buffer.from(`echo ${MARKER} ${JSON.stringify({ phase: "done", exitCode: 0 })}\n`))).toMatchObject({ passed: false, error: expect.stringContaining("no result") }));
+
+  it("leaves the marker out of the log and puts the prepare log first", () => {
+    const r = parseResult(logWith({}, "test output\n"), Buffer.from("fetched\ninstalled\n"));
+    expect(r.log).toBe("fetched\ninstalled\ntest output\n");
+  });
+
+  it("reports a missing or broken marker without throwing", () => {
+    expect(parseResult(Buffer.from("no marker here\n"))).toMatchObject({ passed: false, exitCode: null, error: expect.stringContaining("no result") });
+    expect(parseResult(Buffer.from(`${MARKER} {not json\n`))).toMatchObject({ passed: false, error: expect.stringContaining("no result") });
+    expect(parseResult(Buffer.from(`${MARKER} {"phase":"rocket","exitCode":"x"}\n`))).toMatchObject({ passed: false, error: expect.stringContaining("no result") });
+    expect(parseResult(Buffer.alloc(0))).toMatchObject({ passed: false, summary: { total: 0, failed: 0, failures: [] } });
+  });
+
+  it("cuts huge logs and never throws on binary output", () => {
+    const r = parseResult(Buffer.concat([randomBytes(5_000_000), Buffer.from("\n")]));
+    expect(r.log.length).toBeLessThanOrEqual(20_000);
+    expect(r.passed).toBe(false);
+  });
+
+  it("finds the marker after megabytes of binary output and still cuts the log", () => {
+    const r = parseResult(Buffer.concat([randomBytes(3_000_000), Buffer.from("\n"), logWith({ report: TAP.repeat(2000) })]), randomBytes(1_000_000));
+    expect(r.passed).toBe(true);
+    expect(r.log.length).toBeLessThanOrEqual(20_000);
+    expect(r.summary.failures.length).toBeLessThanOrEqual(50);
+  });
+});

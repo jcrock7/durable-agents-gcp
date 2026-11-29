@@ -1,0 +1,292 @@
+// Builds the Kubernetes Job that installs and tests one service at one commit.
+//
+// Two containers share an emptyDir workspace:
+//   prepare (init)  fetches the fleet repo's archive from codeload.github.com, installs with
+//                   --ignore-scripts (pnpm add for an upgrade, else a frozen install), applies the
+//                   patch and writes the lockfile diff. Its only network is the egress proxy
+//                   (HTTPS_PROXY=http://sandbox-egress:3128), which allows registry.npmjs.org and
+//                   codeload.github.com.
+//   test            runs the service's tests with no proxy (the NetworkPolicy denies its egress),
+//                   then prints one `@@SANDBOX_RESULT@@ <json>` line, also when install or tests failed.
+//
+// No input value is ever spliced into a script. Every value goes in as an env var, the scripts are
+// constants that quote those vars, and every value is validated (parseRunInput) before it gets here.
+// The patch goes in as an env var too and is written to a file with printf '%s'.
+//
+// The image (apps/sandbox-image, Task 4) needs: sh, node, pnpm, curl, tar, gzip, patch, diff and
+// coreutils `timeout`, and runs as uid 1000.
+import { createHash } from "node:crypto";
+import type { V1Container, V1EnvVar, V1Job } from "@kubernetes/client-node";
+import semver from "semver";
+import { z } from "zod";
+
+export const MARKER = "@@SANDBOX_RESULT@@";
+export const EGRESS_PROXY = "http://sandbox-egress:3128";
+
+const packageName = z
+  .string()
+  .max(214)
+  .regex(/^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/, "not a valid npm package name");
+const version = z
+  .string()
+  .max(256)
+  .transform((v, ctx) => {
+    const clean = semver.valid(v);
+    if (clean === null) {
+      ctx.addIssue({ code: "custom", message: "must be a semantic version like 1.2.3" });
+      return z.NEVER;
+    }
+    return clean;
+  });
+
+/** The run_tests input. Every field ends up in the Job, so each is held to a strict pattern. */
+export const RunInputSchema = z.object({
+  repo: z
+    .string()
+    .regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/, "must be owner/name")
+    .refine((r) => !/\/\.+$/.test(r), "the repository name cannot be only dots")
+    .describe("GitHub repository, owner/name (public; fetched from codeload.github.com)"),
+  sha: z
+    .string()
+    .regex(/^[0-9a-fA-F]{40}$/, "must be a full 40-character commit SHA")
+    .transform((s) => s.toLowerCase())
+    .describe("The exact commit to test"),
+  service: z
+    .string()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/, "must be a single directory name")
+    .describe("The service directory at the repo root, for example svc-auth"),
+  upgrade: z.object({ package: packageName, version }).optional().describe("Upgrade this direct dependency to this exact version before testing"),
+  patch: z.string().min(1).max(200_000).refine((p) => !p.includes("\0"), "must not contain NUL bytes").optional().describe("A unified diff (paths from the repo root) to apply after install"),
+  caseId: z
+    .string()
+    .max(63)
+    .regex(/^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$/, "must be a Kubernetes label value")
+    .describe("The case this run belongs to"),
+  attempt: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]{1,64}$/, "letters, digits, '.', '_' and '-' only")
+    .describe("Which run of the case (for example baseline, upgrade, fix-1); with caseId it names the Job"),
+});
+export type RunInput = z.input<typeof RunInputSchema>;
+export type ValidRunInput = z.output<typeof RunInputSchema>;
+
+export function parseRunInput(input: unknown): ValidRunInput {
+  return RunInputSchema.parse(input);
+}
+
+export interface SandboxLimits {
+  cpu: string;
+  memory: string;
+  installTimeoutSec: number;
+  testTimeoutSec: number;
+}
+
+export interface JobSettings {
+  image: string;
+  /** "gvisor" on GKE; unset (or empty) on k3d. */
+  runtimeClass?: string;
+  limits: SandboxLimits;
+  namespace?: string;
+  /**
+   * The egress proxy Service's ClusterIP. When set, the pod gets no cluster DNS at all
+   * (dnsPolicy None, a nameserver that does not answer) and resolves sandbox-egress through
+   * hostAliases, so the test phase cannot use DNS lookups as a way out.
+   */
+  egressIp?: string;
+}
+
+/** `sbx-<hash(caseId, attempt)>`: a retried activity finds the Job its earlier try created. */
+export function jobName(input: Pick<ValidRunInput, "caseId" | "attempt">): string {
+  return `sbx-${createHash("sha256").update(`${input.caseId}\0${input.attempt}`).digest("hex").slice(0, 20)}`;
+}
+
+/** A digest of everything the Job runs, so a leftover Job of the same name built from other input is not reused. */
+export function inputDigest(input: ValidRunInput, settings: JobSettings): string {
+  const { repo, sha, service, upgrade, patch } = input;
+  const canonical = JSON.stringify([repo, sha, service, upgrade?.package ?? null, upgrade?.version ?? null, patch ?? null, settings.image, settings.runtimeClass || null, settings.egressIp || null, settings.limits]);
+  return createHash("sha256").update(canonical).digest("hex");
+}
+
+// ---------- container scripts (constants; inputs arrive only as env vars) ----------
+
+const PNPM_FLAGS = "--ignore-workspace --ignore-scripts --ignore-pnpmfile";
+
+/** Writes the stopping step and exit code for the test container, then exits 0 so the test container still runs and reports. */
+const PREPARE_SCRIPT = `
+set -u
+umask 077
+stop() { printf '%s' "$1" > /meta/step; printf '%s' "$2" > /meta/exit; printf '%s' "$3" > /meta/error; echo "sandbox: $3 (exit $2)"; exit 0; }
+mkdir -p /work/repo "$HOME"
+echo "sandbox: fetching the repository archive"
+curl -fsSL --proto '=https' --max-time 120 --max-filesize 524288000 -o /work/src.tgz "https://codeload.github.com/\${SBX_REPO}/tar.gz/\${SBX_SHA}"
+code=$?; [ "$code" -eq 0 ] || stop fetch "$code" "fetching the repository archive failed"
+tar -xzf /work/src.tgz -C /work/repo --strip-components=1 --no-same-owner --no-same-permissions
+code=$?; rm -f /work/src.tgz; [ "$code" -eq 0 ] || stop fetch "$code" "unpacking the repository archive failed"
+[ -d "/work/repo/\${SBX_SERVICE}" ] && [ ! -L "/work/repo/\${SBX_SERVICE}" ] || stop fetch 1 "the service directory does not exist at this commit"
+cd "/work/repo/\${SBX_SERVICE}" || stop fetch 1 "the service directory cannot be entered"
+[ -f package.json ] && [ ! -L package.json ] || stop fetch 1 "the service has no package.json"
+cp package.json /meta/package.json.before
+if [ -f pnpm-lock.yaml ] && [ ! -L pnpm-lock.yaml ]; then cp pnpm-lock.yaml /meta/pnpm-lock.yaml.before; else : > /meta/pnpm-lock.yaml.before; fi
+if [ -n "\${SBX_UPGRADE_PACKAGE:-}" ]; then
+  echo "sandbox: pnpm add (upgrade)"
+  timeout -k 10 "$SBX_INSTALL_TIMEOUT" pnpm ${PNPM_FLAGS} add --save-exact "\${SBX_UPGRADE_PACKAGE}@\${SBX_UPGRADE_VERSION}"
+else
+  echo "sandbox: pnpm install --frozen-lockfile"
+  timeout -k 10 "$SBX_INSTALL_TIMEOUT" pnpm ${PNPM_FLAGS} install --frozen-lockfile
+fi
+code=$?; [ "$code" -eq 0 ] || stop install "$code" "installing dependencies failed"
+{
+  diff -u --label "a/\${SBX_SERVICE}/package.json" --label "b/\${SBX_SERVICE}/package.json" /meta/package.json.before package.json
+  diff -u --label "a/\${SBX_SERVICE}/pnpm-lock.yaml" --label "b/\${SBX_SERVICE}/pnpm-lock.yaml" /meta/pnpm-lock.yaml.before pnpm-lock.yaml
+} > /meta/lockfile.diff
+if [ -n "\${SBX_PATCH:-}" ]; then
+  echo "sandbox: applying the patch"
+  printf '%s' "$SBX_PATCH" > /meta/patch.diff
+  patch -d /work/repo -p1 --batch --forward --no-backup-if-mismatch -i /meta/patch.diff
+  code=$?; [ "$code" -eq 0 ] || stop install "$code" "the patch did not apply"
+fi
+printf '%s' ok > /meta/step
+echo "sandbox: prepared"
+`;
+
+/** Node program that prints the marker line. It reads only files and env, never argv from the repo. */
+const EMIT_RESULT = `
+const fs = require("node:fs");
+const read = (p, max) => { try { const s = fs.readFileSync(p, "utf8"); return s.length > max ? s.slice(-max) : s; } catch { return ""; } };
+const code = Number.parseInt(process.env.SBX_RESULT_EXIT ?? "", 10);
+const out = { phase: process.env.SBX_RESULT_PHASE, exitCode: Number.isFinite(code) ? code : null, lockfileDiff: read("/meta/lockfile.diff", 100000), report: read("/work/report.tap", 200000) };
+const error = process.env.SBX_RESULT_ERROR; if (error) out.error = error;
+process.stdout.write("\\n${MARKER} " + JSON.stringify(out) + "\\n");
+`;
+
+const TEST_SCRIPT = `
+set -u
+emit() {
+  kill -9 -1 2>/dev/null
+  cd / && SBX_RESULT_PHASE="$1" SBX_RESULT_EXIT="$2" SBX_RESULT_ERROR="$3" node -e "$SBX_EMIT_RESULT"
+  exit "$4"
+}
+step=$(cat /meta/step 2>/dev/null || echo fetch)
+if [ "$step" != ok ]; then
+  emit "$step" "$(cat /meta/exit 2>/dev/null)" "$(cat /meta/error 2>/dev/null || echo 'prepare did not finish')" 1
+fi
+mkdir -p "$HOME"
+cd "/work/repo/\${SBX_SERVICE}" || emit fetch 1 "the service directory cannot be entered" 1
+echo "sandbox: running tests"
+NODE_OPTIONS="--test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=/work/report.tap" \\
+  timeout -k 10 "$SBX_TEST_TIMEOUT" pnpm --ignore-workspace --ignore-pnpmfile test
+code=$?
+if [ "$code" -eq 0 ]; then emit done 0 "" 0; fi
+if [ "$code" -eq 124 ]; then emit test "$code" "the tests timed out" 1; fi
+emit test "$code" "" 1
+`;
+
+// ---------- Job ----------
+
+const env = (vars: Record<string, string | undefined>): V1EnvVar[] =>
+  Object.entries(vars)
+    .filter((e): e is [string, string] => e[1] !== undefined)
+    .map(([name, value]) => ({ name, value }));
+
+const LOCKED_DOWN = { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, privileged: false, runAsNonRoot: true, capabilities: { drop: ["ALL"] } };
+
+export function buildJob(spec: ValidRunInput & JobSettings): V1Job {
+  const { limits } = spec;
+  const resources = { requests: { cpu: limits.cpu, memory: limits.memory }, limits: { cpu: limits.cpu, memory: limits.memory } };
+  // Leave the outer deadlines headroom for the fetch, the summary and pod start.
+  const installTimeout = Math.max(30, limits.installTimeoutSec - 60);
+  const testTimeout = Math.max(30, limits.testTimeoutSec - 30);
+  const common = {
+    HOME: "/work/.home",
+    npm_config_store_dir: "/work/.pnpm-store",
+    npm_config_update_notifier: "false",
+    npm_config_ignore_scripts: "true",
+    npm_config_manage_package_manager_versions: "false",
+    COREPACK_ENABLE_STRICT: "0",
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: "0",
+    CI: "true",
+    SBX_SERVICE: spec.service,
+  };
+  const mounts = [
+    { name: "work", mountPath: "/work" },
+    { name: "tmp", mountPath: "/tmp" },
+  ];
+
+  const prepare: V1Container = {
+    name: "prepare",
+    image: spec.image,
+    command: ["/bin/sh", "-c"],
+    args: [PREPARE_SCRIPT],
+    workingDir: "/work",
+    env: env({
+      ...common,
+      HTTPS_PROXY: EGRESS_PROXY,
+      https_proxy: EGRESS_PROXY,
+      SBX_REPO: spec.repo,
+      SBX_SHA: spec.sha,
+      SBX_UPGRADE_PACKAGE: spec.upgrade?.package,
+      SBX_UPGRADE_VERSION: spec.upgrade?.version,
+      SBX_PATCH: spec.patch,
+      SBX_INSTALL_TIMEOUT: String(installTimeout),
+    }),
+    resources,
+    securityContext: LOCKED_DOWN,
+    volumeMounts: [...mounts, { name: "meta", mountPath: "/meta" }],
+  };
+
+  const test: V1Container = {
+    name: "test",
+    image: spec.image,
+    command: ["/bin/sh", "-c"],
+    args: [TEST_SCRIPT],
+    workingDir: "/work",
+    // No proxy here: the test phase has no network at all.
+    env: env({ ...common, SBX_TEST_TIMEOUT: String(testTimeout), SBX_EMIT_RESULT: EMIT_RESULT }),
+    resources,
+    securityContext: LOCKED_DOWN,
+    // The tests run untrusted code; they can read but not rewrite what prepare recorded.
+    volumeMounts: [...mounts, { name: "meta", mountPath: "/meta", readOnly: true }],
+  };
+
+  const labels = { "sandbox.agents/phase": "run", "sandbox.agents/case": spec.caseId, "app.kubernetes.io/managed-by": "mcp-sandbox-runner" };
+  return {
+    apiVersion: "batch/v1",
+    kind: "Job",
+    metadata: {
+      name: jobName(spec),
+      ...(spec.namespace ? { namespace: spec.namespace } : {}),
+      labels,
+      annotations: { "sandbox.agents/input": inputDigest(spec, spec), "sandbox.agents/attempt": spec.attempt },
+    },
+    spec: {
+      backoffLimit: 0,
+      activeDeadlineSeconds: limits.installTimeoutSec + limits.testTimeoutSec,
+      ttlSecondsAfterFinished: 600,
+      template: {
+        metadata: { labels },
+        spec: {
+          ...(spec.runtimeClass ? { runtimeClassName: spec.runtimeClass } : {}),
+          ...(spec.egressIp
+            ? { hostAliases: [{ ip: spec.egressIp, hostnames: ["sandbox-egress"] }], dnsPolicy: "None", dnsConfig: { nameservers: ["127.0.0.1"], searches: [], options: [{ name: "attempts", value: "1" }] } }
+            : {}),
+          restartPolicy: "Never",
+          automountServiceAccountToken: false,
+          enableServiceLinks: false,
+          shareProcessNamespace: false,
+          hostNetwork: false,
+          hostPID: false,
+          hostIPC: false,
+          terminationGracePeriodSeconds: 5,
+          securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: "RuntimeDefault" } },
+          initContainers: [prepare],
+          containers: [test],
+          volumes: [
+            { name: "work", emptyDir: { sizeLimit: "4Gi" } },
+            { name: "tmp", emptyDir: { sizeLimit: "1Gi" } },
+            { name: "meta", emptyDir: { sizeLimit: "64Mi" } },
+          ],
+        },
+      },
+    },
+  };
+}

@@ -49,6 +49,10 @@ replacements:
     targets:
       - select: { kind: Deployment, name: mcp-match-engine }
         fieldPaths: ["spec.template.spec.containers.[name=match-engine].image"]
+  - source: { kind: ConfigMap, name: image-settings, fieldPath: data.MCP_OSV_IMAGE }
+    targets:
+      - select: { kind: Deployment, name: mcp-osv }
+        fieldPaths: ["spec.template.spec.containers.[name=osv].image"]
   - source: { kind: ConfigMap, name: image-settings, fieldPath: data.WORKER_IMAGE }
     targets:
       - select: { kind: Deployment, name: worker }

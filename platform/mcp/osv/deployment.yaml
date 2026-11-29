@@ -1,0 +1,105 @@
+# osv: lockfile scan, OSV advisory lookup, fix-version choice and release notes (apps/mcp-osv) for
+# the CVE Remediator. Stateless and read-only, one replica. No credentials: it calls the public
+# api.osv.dev and registry.npmjs.org. Hostname filtering is not possible in a NetworkPolicy, so the
+# server's own fetch accepts only those two hosts over https (and refuses anything else), and the
+# NetworkPolicy below limits egress to TCP 443 plus DNS.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mcp-osv
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-osv
+  labels:
+    app.kubernetes.io/name: mcp-osv
+    app.kubernetes.io/component: mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-osv
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mcp-osv
+        app.kubernetes.io/component: mcp-server # network policies: reachable from the worker only
+    spec:
+      serviceAccountName: mcp-osv
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # "node" in the base image
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: osv
+          image: MCP_OSV_IMAGE # replaced per environment from images.env (see the overlays)
+          env:
+            - name: ALLOWED_HOSTS
+              value: mcp-osv,mcp-osv.agents,mcp-osv.agents.svc,mcp-osv.agents.svc.cluster.local,localhost
+          ports:
+            - name: mcp
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          # A tarball is unpacked in memory (capped at 128 MiB), so the limit leaves room for it.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-osv
+  labels:
+    app.kubernetes.io/name: mcp-osv
+    app.kubernetes.io/component: mcp-server
+spec:
+  selector:
+    app.kubernetes.io/name: mcp-osv
+  ports:
+    - name: mcp
+      port: 8080
+      targetPort: mcp
+---
+# Egress only on TCP 443 (api.osv.dev and registry.npmjs.org), plus DNS to resolve them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-osv-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-osv
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - port: 443
+          protocol: TCP
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

@@ -245,11 +245,11 @@ load_erp() {
 # Wait for the MCP servers.
 wait_for_mcp() {
   local d
-  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine; do
+  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv; do
     kubectl -n "$NS" rollout status "deployment/$d" --timeout=3m >/dev/null \
       || warn "$d not ready yet: kubectl -n $NS logs deploy/$d"
   done
-  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine (check: scripts/local/mcp-verify.sh)"
+  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine, mcp-osv (check: scripts/local/mcp-verify.sh)"
 }
 
 # The portal API's LiteLLM key (Secret litellm-portal-key, PORTAL_LITELLM_KEY): a user with the

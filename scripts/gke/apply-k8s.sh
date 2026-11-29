@@ -64,6 +64,7 @@ log "wrote ${OVERLAY#"$REPO_ROOT"/}/cluster.env"
 "${REPO_ROOT}/scripts/gke/build-push.sh" worker
 "${REPO_ROOT}/scripts/gke/build-push.sh" mcp-docs
 "${REPO_ROOT}/scripts/gke/build-push.sh" mcp-match-engine
+"${REPO_ROOT}/scripts/gke/build-push.sh" mcp-osv
 "${REPO_ROOT}/scripts/gke/build-push.sh" api
 
 if [[ "${1:-}" == "diff" ]]; then

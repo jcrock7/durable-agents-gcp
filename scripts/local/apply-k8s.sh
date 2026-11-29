@@ -39,6 +39,7 @@ log "models (LOCAL_MODELS=${LOCAL_MODELS}): fast=${fast}, smart=${smart}"
 "${REPO_ROOT}/scripts/local/build-push.sh" worker
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-docs
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-match-engine
+"${REPO_ROOT}/scripts/local/build-push.sh" mcp-osv
 "${REPO_ROOT}/scripts/local/build-push.sh" api
 
 if [[ "${1:-}" == "diff" ]]; then

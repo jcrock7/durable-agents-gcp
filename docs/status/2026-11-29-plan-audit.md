@@ -26,7 +26,7 @@ Method: read the README roadmap, `agents/` READMEs, ADRs 0008, 0009, 0018 and 00
 3. **Verification scenarios are not scripted.** All five are described in the brief; none has a script. Scenarios 1–4 are possible today (the `demo-controls` component already grants the pod-delete role).
 4. **No recorded GKE run of the full app.** RUNBOOK §3.2 still described a placeholder page, and actual cost per session is a `TODO` in SETUP §11.3.
 5. **Docs behind the code.** The README called the project "early build"; three READMEs and SETUP listed the invoice agent as "designed, next to build"; ADR-0019 was still "Proposed". Corrected in #27.
-6. **Open pull requests going stale.** #10 (DevEx design), #20 (software factory), #21 (dev-env scripts) and #22 (platform-engineering agents) have been open since 21–22 Nov and are behind `main`.
+6. **Open pull requests going stale.** #10 (DevEx design), #20 (software factory), #21 (dev-env scripts) and #22 (platform-engineering agents) have been open since 21–22 Nov and are behind `main`. *Update, later on 29 Nov: all four have since merged.*
 
 ## Decisions taken in this audit
 
@@ -51,7 +51,7 @@ Method: read the README roadmap, `agents/` READMEs, ADRs 0008, 0009, 0018 and 00
 3. A full GKE session with the portal and the invoice agent: run the scenarios there, record cost per session in SETUP §11.3.
 4. Audit Evidence Collector, once the CVE Remediator's GitHub MCP server exists (it reuses it). Then Incident Commander, last, since it needs the most new infrastructure.
 5. The rest of #8: golden path, PR preview environments, GitOps, guardrails, developer portal, inner loop.
-6. Triage the stale pull requests (#10, #20, #21, #22): merge, rebase or close.
+6. ~~Triage the stale pull requests (#10, #20, #21, #22).~~ Done: all four merged on 29 Nov.
 
 ## Risks to watch
 

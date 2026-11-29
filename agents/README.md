@@ -4,7 +4,7 @@ The portfolio is one agent per reusable pattern ([ADR-0019](../docs/adr/0019-pat
 
 | Industry | Agents | Status |
 |---|---|---|
-| [general](general/) | Industry-neutral agents: [research-summarize](general/research-summarize/) (built), [invoice-exception-resolver](general/invoice-exception-resolver/) (designed, next to build), `audit-evidence-collector` | Built / designed / planned |
+| [general](general/) | Industry-neutral agents: [research-summarize](general/research-summarize/) (built), [invoice-exception-resolver](general/invoice-exception-resolver/) (built, runs on k3d), `audit-evidence-collector` | Built / planned |
 | [financial-services](financial-services/) | Five example applications of the patterns, with business cases ([ADR-0017](../docs/adr/0017-prototype-agent-portfolio.md)) | Examples, not scheduled |
 | [manufacturing](manufacturing/) | How the five patterns carry over to production, quality, maintenance and supply chain | Pattern notes only |
 | [healthcare](healthcare/) | How the five patterns carry over to provider, payer and life-sciences operations | Pattern notes only |

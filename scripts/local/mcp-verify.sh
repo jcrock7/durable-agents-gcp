@@ -4,7 +4,8 @@
 # server's tools, makes one read call per server, and checks that write tools stay hidden from
 # the model). Changes no data.
 #
-# With "cve": the CVE Remediator's servers (osv, github, sandbox-runner) and its verify script instead.
+# With "cve": the CVE Remediator's servers (osv, github, sandbox-runner) and its verify script instead, plus a
+# warning when the osv server is still in fixture mode (OSV_FIXTURES_DIR) after an eval run.
 #
 # Usage: scripts/local/mcp-verify.sh [cve]
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
@@ -51,6 +52,11 @@ for port in "${ports[@]}"; do
 done
 
 if [[ "$WHICH" == cve ]]; then
+  # An eval run that was killed can leave the osv server on its recordings (scripts/local/cve-evals.sh).
+  fixtures="$(kubectl -n "$NS" get deploy mcp-osv -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="OSV_FIXTURES_DIR")].value}' 2>/dev/null || true)"
+  if [[ -n "$fixtures" ]]; then
+    warn "mcp-osv has OSV_FIXTURES_DIR=${fixtures}: it answers from recordings, not live OSV. Undo: kubectl -n $NS set env deploy/mcp-osv OSV_FIXTURES_DIR-"
+  fi
   MCP_OSV_URL=http://localhost:18085/mcp \
   MCP_GITHUB_URL=http://localhost:18086/mcp \
   MCP_SANDBOX_RUNNER_URL=http://localhost:18087/mcp \

@@ -42,6 +42,12 @@ spec:
             - name: LITELLM_VIEWER_KEY
               valueFrom:
                 secretKeyRef: { name: litellm-portal-key, key: PORTAL_LITELLM_KEY, optional: true }
+          # Tracing settings (OTEL_TRACES_EXPORTER, …). Absent unless an overlay or
+          # platform/services/jaeger provides it: tracing is then off (packages/telemetry).
+          envFrom:
+            - configMapRef:
+                name: telemetry
+                optional: true
           ports:
             - name: http
               containerPort: 8080

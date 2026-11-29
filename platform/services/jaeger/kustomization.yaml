@@ -1,0 +1,28 @@
+# Optional local trace viewer (ADR-0008): Jaeger with in-memory storage, and the ConfigMap that
+# turns tracing on for the API and the worker (they read it with envFrom, optional: true).
+# Not in any overlay: scripts/local/apply-k8s.sh applies it when LOCAL_TRACING=jaeger and deletes
+# it otherwise. GKE uses Cloud Trace instead (overlays/gke). Traces are lost when the pod restarts.
+#
+#   UI:  kubectl -n agents port-forward svc/jaeger 16686:16686  ->  http://localhost:16686
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: agents
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: durable-agents
+    includeSelectors: false
+
+resources:
+  - deployment.yaml
+  - networkpolicy.yaml
+
+configMapGenerator:
+  - name: telemetry
+    literals:
+      - OTEL_TRACES_EXPORTER=otlp
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+    options:
+      # The Deployments refer to it by this exact name: they are applied from another kustomization.
+      disableNameSuffixHash: true

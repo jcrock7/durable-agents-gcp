@@ -9,6 +9,7 @@ import { registerDemo, type ErpDemoSource } from "./demo.js";
 import { IAP_JWT_HEADER, isCrossSite, type IapVerifier } from "./iap.js";
 import { classifyFailover, condenseHistory, lastWorker } from "./live.js";
 import { AGENTS, MCP_SERVERS, agentById, agentForWorkflow, type AgentEntry } from "./registry.js";
+import { traceRequests } from "./tracing.js";
 import type { KubernetesSource, LiteLLMSource, RunInfo, TemporalSource } from "./sources.js";
 
 export interface AppDeps {
@@ -32,6 +33,8 @@ export interface AppDeps {
    * unset for local development, where there is no IAP and the identity is `localUser`.
    */
   iap?: IapVerifier;
+  /** One span per /api request (tracing.ts). Set when tracing is on (OTEL_TRACES_EXPORTER). */
+  tracing?: boolean;
 }
 
 /** One row in a case list, the same shape for every agent. */
@@ -160,6 +163,7 @@ export function summarize(agent: AgentEntry, run: RunInfo, state: AnyState | und
 export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "info" } });
   const { temporal, litellm, kubernetes } = deps;
+  if (deps.tracing) traceRequests(app);
 
   // Behind IAP, trust nothing but its signed token. The identity header is rewritten from the
   // verified token, so the rest of the app never reads a value a client could have sent itself.

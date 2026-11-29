@@ -2,7 +2,7 @@
 // Kubernetes API (MCP server replicas and platform health). Each is behind an interface so tests
 // can replace it.
 import { readFile } from "node:fs/promises";
-import { Client, Connection, defaultPayloadConverter, WorkflowNotFoundError } from "@temporalio/client";
+import { Client, Connection, defaultPayloadConverter, WorkflowNotFoundError, type WorkflowClientInterceptor } from "@temporalio/client";
 
 export interface RunInfo {
   workflowId: string;
@@ -118,10 +118,15 @@ function plain(v: unknown): unknown {
 const withTimeout = <T>(p: Promise<T>, ms: number, what: string): Promise<T> =>
   Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what} timed out`)), ms))]);
 
-export async function temporalSource(address: string, namespace = "default"): Promise<TemporalSource> {
+export async function temporalSource(
+  address: string,
+  namespace = "default",
+  /** Client interceptors, for example tracing's (packages/telemetry): they carry the trace into workflows. */
+  interceptors: { workflow?: WorkflowClientInterceptor[] } = {},
+): Promise<TemporalSource> {
   let client: Client | undefined;
   const get = async () => {
-    client ??= new Client({ connection: await Connection.connect({ address }), namespace });
+    client ??= new Client({ connection: await Connection.connect({ address }), namespace, interceptors });
     return client;
   };
   return {

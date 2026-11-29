@@ -4,8 +4,14 @@
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { hostname } from "node:os";
+import { startTelemetry, temporalWorkerTelemetry, WORKFLOW_INTERCEPTOR_MODULES } from "@agents/telemetry";
 import { NativeConnection, Worker } from "@temporalio/worker";
 import { agents } from "./agents.js";
+
+// Tracing first, so the fetch instrumentation is in place before any activity runs. Off unless
+// OTEL_TRACES_EXPORTER is set (packages/telemetry).
+const telemetry = startTelemetry("worker");
+const tracing = temporalWorkerTelemetry(telemetry);
 
 const address = process.env.TEMPORAL_ADDRESS ?? "temporal:7233";
 const namespace = process.env.TEMPORAL_NAMESPACE ?? "default";
@@ -34,13 +40,17 @@ const workers = await Promise.all(
   agents.map((agent) => {
     // Prefer the bundle built into the image; fall back to bundling at start (local development).
     const bundlePath = bundleDir ? `${bundleDir}/${agent.name}.js` : undefined;
-    const workflowCode =
-      bundlePath && existsSync(bundlePath) ? { workflowBundle: { codePath: bundlePath } } : { workflowsPath: agent.workflowsPath };
+    const bundled = bundlePath !== undefined && existsSync(bundlePath);
+    // A prebuilt bundle already contains the tracing workflow interceptor (src/bundle.ts).
+    const workflowCode = bundled ? { workflowBundle: { codePath: bundlePath } } : { workflowsPath: agent.workflowsPath };
     return Worker.create({
       connection,
       namespace,
       taskQueue: agent.taskQueue,
       activities: agent.createActivities(),
+      // The workflow-span sink is always registered: the bundled interceptor calls it.
+      sinks: tracing.sinks,
+      interceptors: { activity: tracing.activityInterceptors, workflowModules: bundled ? [] : WORKFLOW_INTERCEPTOR_MODULES },
       identity: `${hostname()}/${agent.name}`,
       // On SIGTERM (pod deletion, Spot preemption) stop polling and give running activities time
       // to finish. Anything still running is retried on another worker.
@@ -64,7 +74,9 @@ const server = createServer((req, res) => {
 });
 server.listen(healthPort);
 
-console.log(`worker started: ${agents.map((a) => `${a.name} on queue "${a.taskQueue}"`).join(", ")}; Temporal at ${address}`);
+console.log(
+  `worker started: ${agents.map((a) => `${a.name} on queue "${a.taskQueue}"`).join(", ")}; Temporal at ${address}; tracing: ${telemetry.config.exporter}`,
+);
 
 try {
   // Each run() resolves after a graceful shutdown (the SDK handles SIGINT and SIGTERM).
@@ -72,5 +84,6 @@ try {
 } finally {
   server.close();
   await connection.close();
+  await telemetry.shutdown();
   console.log("worker stopped");
 }

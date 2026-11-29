@@ -37,6 +37,11 @@ spec:
           envFrom:
             - secretRef:
                 name: litellm-agent-keys
+            # Tracing settings (OTEL_TRACES_EXPORTER, …). Absent unless an overlay or
+            # platform/services/jaeger provides it: tracing is then off (packages/telemetry).
+            - configMapRef:
+                name: telemetry
+                optional: true
           ports:
             - name: health
               containerPort: 8080

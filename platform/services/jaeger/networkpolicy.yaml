@@ -1,0 +1,21 @@
+# The namespace denies all inbound traffic (platform/k8s/base): let the API and the worker send
+# spans. The UI and query API are reached with kubectl port-forward.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jaeger-from-app
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jaeger
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [api, worker]
+      ports:
+        - port: 4318
+          protocol: TCP

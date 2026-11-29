@@ -5,6 +5,8 @@
 # their synthetic ERP, and the placeholder API behind Traefik.
 #
 # Usage: scripts/local/apply-k8s.sh [diff]
+#   LOCAL_MODELS=flash-lite|full|mock   which models LiteLLM serves (default flash-lite)
+#   LOCAL_TRACING=off|jaeger            jaeger: run Jaeger and send the API's and worker's traces to it (default off)
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/k8s.sh"
 
@@ -36,6 +38,10 @@ esac
   printf 'MOCK_LATENCY_SECONDS=%s\nMOCK_FAILURE_RATE=%s\n' "${MOCK_LATENCY_SECONDS:-2}" "${MOCK_FAILURE_RATE:-0}"
 } > "${OVERLAY}/local.env"
 log "models (LOCAL_MODELS=${LOCAL_MODELS}): fast=${fast}, smart=${smart}"
+case "${LOCAL_TRACING:=off}" in
+  off | jaeger) ;;
+  *) die "LOCAL_TRACING must be off or jaeger (got '${LOCAL_TRACING}')" ;;
+esac
 
 # Build the worker image from this checkout and push it to the k3d registry (writes images.env).
 "${REPO_ROOT}/scripts/local/build-push.sh" worker
@@ -61,6 +67,18 @@ else
 fi
 
 kubectl apply -k "$OVERLAY"
+
+# Tracing (ADR-0008). The API and worker read the ConfigMap "telemetry" if it exists; it comes
+# with Jaeger (platform/services/jaeger). Pods only read it at start, so restart them on a change.
+JAEGER="${REPO_ROOT}/platform/services/jaeger"
+had_tracing=$(kubectl -n "$NS" get configmap telemetry -o name 2>/dev/null || true)
+if [[ "$LOCAL_TRACING" == jaeger ]]; then
+  kubectl apply -k "$JAEGER"
+  [[ -n "$had_tracing" ]] || kubectl -n "$NS" rollout restart deployment/api deployment/worker
+else
+  kubectl delete -k "$JAEGER" --ignore-not-found >/dev/null
+  [[ -z "$had_tracing" ]] || kubectl -n "$NS" rollout restart deployment/api deployment/worker
+fi
 kubectl -n "$NS" rollout status deployment/api --timeout=2m
 wait_for_services
 wait_for_mcp
@@ -74,4 +92,5 @@ log "ready:"
 log "  app:          curl http://localhost/"
 log "  Temporal UI:  kubectl -n $NS port-forward svc/temporal 8233:8233  ->  http://localhost:8233"
 log "  LiteLLM:      kubectl -n $NS port-forward svc/litellm 4000:4000  (key: kubectl -n $NS get secret litellm -o jsonpath='{.data.master-key}' | base64 -d)"
+[[ "$LOCAL_TRACING" != jaeger ]] || log "  Traces:       kubectl -n $NS port-forward svc/jaeger 16686:16686  ->  http://localhost:16686"
 log "  Run an agent: agents/general/research-summarize/README.md"

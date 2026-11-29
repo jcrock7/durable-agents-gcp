@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import { ApplicationFailure } from "@temporalio/common";
 import { jsonSchema, tool, type ToolCallRepairFunction, type ToolSet } from "ai";
 import { FailureType } from "../failure-types.js";
@@ -25,6 +26,8 @@ export interface McpToolboxOptions {
    */
   replay?: Map<string, string>;
 }
+
+const tracer = trace.getTracer("agent-kit");
 
 /** A tool the agent may use, as listed by its server. */
 export interface AllowedTool extends McpToolInfo {
@@ -70,7 +73,38 @@ export class McpToolbox {
    * `isError`; a transport failure throws and is retried by the activity's policy.
    */
   async call(ref: string, args: Record<string, unknown>, caller: ToolCaller, signal?: AbortSignal, id: string = randomUUID()): Promise<McpCallResult> {
+    // One span per tool call, the parent of the HTTP request to the server. A no-op unless tracing
+    // is on (packages/telemetry). Arguments and results are not recorded: they can hold document text.
     const { server, tool: name } = parseToolRef(ref);
+    return tracer.startActiveSpan(
+      `mcp ${ref}`,
+      { kind: SpanKind.CLIENT, attributes: { "mcp.server": server, "mcp.tool": name, "mcp.caller": caller, "mcp.call_id": id } },
+      async (span) => {
+        try {
+          const result = await this.callUntraced(ref, server, name, args, caller, signal, id);
+          span.setAttribute("mcp.outcome", result.isError ? "error" : "ok");
+          if (result.isError) span.setStatus({ code: SpanStatusCode.ERROR, message: "tool reported an error" });
+          return result;
+        } catch (error) {
+          span.setAttribute("mcp.outcome", error instanceof ApplicationFailure && error.type === FailureType.ToolNotAllowed ? "refused" : "error");
+          span.setStatus({ code: SpanStatusCode.ERROR, message: error instanceof Error ? error.message : String(error) });
+          throw error;
+        } finally {
+          span.end();
+        }
+      },
+    );
+  }
+
+  private async callUntraced(
+    ref: string,
+    server: string,
+    name: string,
+    args: Record<string, unknown>,
+    caller: ToolCaller,
+    signal: AbortSignal | undefined,
+    id: string,
+  ): Promise<McpCallResult> {
     const startedAt = Date.now();
     const base = { id, ref, server, tool: name, caller, args, at: new Date(startedAt).toISOString() };
 

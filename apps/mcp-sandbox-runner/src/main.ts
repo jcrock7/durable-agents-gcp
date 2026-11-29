@@ -8,12 +8,12 @@
 // SANDBOX_CPU / SANDBOX_MEMORY: per container; default 1 / 2Gi.
 // SANDBOX_INSTALL_TIMEOUT_SEC / SANDBOX_TEST_TIMEOUT_SEC: default 300 / 600.
 // ALLOWED_HOSTS: comma-separated Host names accepted; default any. PORT: default 8080.
+import { listenMcp, parseAllowedHosts } from "@agents/mcp-server-kit";
 import { createSandboxHttpServer } from "./http.js";
 import { kubernetesSandboxK8s } from "./k8s.js";
 import type { RunnerOptions } from "./runner.js";
 
-const port = Number(process.env.PORT ?? 8080);
-const allowedHosts = (process.env.ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+const allowedHosts = parseAllowedHosts(process.env.ALLOWED_HOSTS);
 
 function positiveInt(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -58,7 +58,4 @@ const http = createSandboxHttpServer(
   { k8s, runner },
   { allowedHosts, log: (msg, fields) => console.error(JSON.stringify({ level: "error", msg, ...fields })) },
 );
-http.listen(port, () => console.log(JSON.stringify({ level: "info", msg: "sandbox-runner MCP server listening", port, namespace: runner.namespace, runtimeClass: runner.runtimeClass ?? null })));
-for (const signal of ["SIGTERM", "SIGINT"] as const) {
-  process.on(signal, () => http.close(() => process.exit(0)));
-}
+listenMcp(http, { name: "sandbox-runner", fields: { namespace: runner.namespace, runtimeClass: runner.runtimeClass ?? null } });

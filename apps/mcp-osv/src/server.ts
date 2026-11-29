@@ -1,3 +1,4 @@
+import { allowlistedFetch as kitFetch } from "@agents/mcp-server-kit";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import semver from "semver";
 import { z } from "zod";
@@ -8,7 +9,6 @@ import { chooseFix, getPackument } from "./versions.js";
 
 export const ALLOWED_FETCH_HOSTS: readonly string[] = ["api.osv.dev", "registry.npmjs.org"];
 
-/** Wraps a fetch so it only talks to api.osv.dev and registry.npmjs.org over https, and never follows a redirect. */
 export interface FetchTimeouts {
   /** Per request, for advisory and packument calls. Default 20 s. */
   timeoutMs?: number;
@@ -16,32 +16,10 @@ export interface FetchTimeouts {
   tarballTimeoutMs?: number;
 }
 
+/** Wraps a fetch so it only talks to api.osv.dev and registry.npmjs.org over https, and never follows a redirect. */
 export function allowlistedFetch(inner: Fetch, timeouts: FetchTimeouts = {}): Fetch {
   const { timeoutMs = 20_000, tarballTimeoutMs = 60_000 } = timeouts;
-  return ((input: string | URL | Request, init?: RequestInit) => {
-    let url: URL;
-    try {
-      url = new URL(input instanceof Request ? input.url : String(input));
-    } catch {
-      return Promise.reject(new Error("invalid URL"));
-    }
-    if (url.protocol !== "https:" || url.username || url.password || url.port || !ALLOWED_FETCH_HOSTS.includes(url.hostname)) {
-      return Promise.reject(new Error(`request not allowed: ${url.protocol}//${url.host} (only ${ALLOWED_FETCH_HOSTS.join(" and ")} over https)`));
-    }
-    const ms = url.pathname.endsWith(".tgz") ? tarballTimeoutMs : timeoutMs;
-    const timeout = AbortSignal.timeout(ms);
-    const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
-    // The signal also aborts a real fetch mid-body; the race covers a fetch that ignores it.
-    const expired = new Promise<never>((_, reject) => {
-      const fail = () => reject(new Error(`request to ${url.host}${url.pathname} timed out after ${ms} ms`));
-      if (signal.aborted) fail();
-      else signal.addEventListener("abort", fail, { once: true });
-    });
-    const request = inner(input, { ...init, redirect: "error", signal });
-    request.catch(() => undefined);
-    expired.catch(() => undefined);
-    return Promise.race([request, expired]);
-  }) as Fetch;
+  return kitFetch(inner, { hosts: ALLOWED_FETCH_HOSTS, timeoutMs, tarballTimeoutMs, isTarball: (url) => url.pathname.endsWith(".tgz") });
 }
 
 export interface OsvServerDeps extends FetchTimeouts {

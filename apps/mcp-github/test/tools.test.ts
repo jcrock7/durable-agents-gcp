@@ -654,23 +654,6 @@ describe("github MCP server", () => {
       }
     });
 
-    it("refuses a redirect to another host and drops Authorization when the host changes", async () => {
-      const seen: Array<{ url: string; auth: string | null }> = [];
-      const hops: Record<string, string> = {
-        "https://api.github.com/a": "https://codeload.github.com/b",
-        "https://api.github.com/evil": "https://example.com/c",
-      };
-      const f = allowlistedFetch((async (input: string, init?: RequestInit) => {
-        seen.push({ url: String(input), auth: new Headers(init?.headers).get("authorization") });
-        const next = hops[String(input)];
-        return next ? new Response(null, { status: 302, headers: { location: next } }) : new Response("done");
-      }) as unknown as typeof fetch);
-      expect(await (await f("https://api.github.com/a", { headers: { authorization: "token t" } })).text()).toBe("done");
-      expect(seen.map((s) => s.auth)).toEqual(["token t", null]);
-      await expect(f("https://api.github.com/evil")).rejects.toThrow(/not allowed/);
-      await expect(f("https://api.github.com/a", { method: "POST" })).rejects.toThrow(/redirect/);
-    });
-
     it("times out an API call and a tarball download, raced even if the fetch ignores its signal", async () => {
       const hang = (() => new Promise<Response>(() => undefined)) as unknown as typeof fetch;
       const f = allowlistedFetch(hang, { timeoutMs: 30, tarballTimeoutMs: 80 });

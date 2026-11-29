@@ -2,6 +2,7 @@
   "files": [],
   "references": [
     { "path": "packages/agent-kit" },
+    { "path": "packages/mcp-server-kit" },
     { "path": "agents/general/research-summarize" },
     { "path": "agents/general/invoice-exception-resolver" },
     { "path": "agents/technology/cve-remediator" },

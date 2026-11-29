@@ -323,6 +323,9 @@ importers:
       '@agents/invoice-exception-resolver':
         specifier: workspace:*
         version: link:../../agents/general/invoice-exception-resolver
+      '@agents/mcp-server-kit':
+        specifier: workspace:*
+        version: link:../../packages/mcp-server-kit
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)
@@ -332,6 +335,9 @@ importers:
 
   apps/mcp-github:
     dependencies:
+      '@agents/mcp-server-kit':
+        specifier: workspace:*
+        version: link:../../packages/mcp-server-kit
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)
@@ -347,6 +353,9 @@ importers:
       '@agents/agent-kit':
         specifier: workspace:*
         version: link:../../packages/agent-kit
+      '@agents/mcp-server-kit':
+        specifier: workspace:*
+        version: link:../../packages/mcp-server-kit
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)
@@ -360,6 +369,9 @@ importers:
 
   apps/mcp-osv:
     dependencies:
+      '@agents/mcp-server-kit':
+        specifier: workspace:*
+        version: link:../../packages/mcp-server-kit
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)
@@ -379,6 +391,9 @@ importers:
 
   apps/mcp-sandbox-runner:
     dependencies:
+      '@agents/mcp-server-kit':
+        specifier: workspace:*
+        version: link:../../packages/mcp-server-kit
       '@kubernetes/client-node':
         specifier: 2.0.2
         version: 2.0.2(bare-buffer@3.7.3)(supports-color@8.1.1)
@@ -469,6 +484,12 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+
+  packages/mcp-server-kit:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)
 
   packages/skills: {}
 

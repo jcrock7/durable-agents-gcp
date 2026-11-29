@@ -1,5 +1,5 @@
 // Release notes for an upgrade: the CHANGELOG.md (or README.md) from the target version's tarball.
-import { gunzipSync } from "node:zlib";
+import { readCapped, untar as untarKit } from "@agents/mcp-server-kit";
 import semver from "semver";
 import type { Fetch } from "./osv.js";
 import { getPackument } from "./versions.js";
@@ -15,47 +15,8 @@ export interface ReleaseNotes {
   truncated: boolean;
 }
 
-const cstring = (b: Buffer): string => {
-  const end = b.indexOf(0);
-  return b.toString("utf8", 0, end < 0 ? b.length : end);
-};
-
-/** Reads `path=value` records of a pax extended header. */
-function paxPath(data: Buffer): string | undefined {
-  let rest = data.toString("utf8");
-  while (rest) {
-    const space = rest.indexOf(" ");
-    const len = Number(rest.slice(0, space));
-    if (!Number.isInteger(len) || len <= 0) return undefined;
-    const record = rest.slice(space + 1, len - 1);
-    if (record.startsWith("path=")) return record.slice(5);
-    rest = rest.slice(len);
-  }
-  return undefined;
-}
-
 /** Regular files of a gzip tar archive, in order. Reads ustar, pax and GNU long names. */
-export function* untar(tgz: Uint8Array): Generator<{ name: string; data: Buffer }> {
-  const tar = gunzipSync(tgz, { maxOutputLength: MAX_UNPACKED_BYTES });
-  let longName: string | undefined;
-  for (let offset = 0; offset + 512 <= tar.length; ) {
-    const header = tar.subarray(offset, offset + 512);
-    if (header.every((b) => b === 0)) return;
-    const size = parseInt(cstring(header.subarray(124, 136)).trim() || "0", 8);
-    const type = String.fromCharCode(header[156] ?? 0x30);
-    if (!Number.isFinite(size) || size < 0) throw new Error("corrupt tar header");
-    const data = tar.subarray(offset + 512, offset + 512 + size);
-    offset += 512 + Math.ceil(size / 512) * 512;
-    if (type === "L") longName = cstring(data);
-    else if (type === "x") longName = paxPath(data) ?? longName;
-    else if (type === "0" || type === "\0") {
-      const prefix = cstring(header.subarray(257, 262)) === "ustar" ? cstring(header.subarray(345, 500)) : "";
-      const name = longName ?? (prefix ? `${prefix}/${cstring(header.subarray(0, 100))}` : cstring(header.subarray(0, 100)));
-      longName = undefined;
-      yield { name, data: Buffer.from(data) };
-    }
-  }
-}
+export const untar = (tgz: Uint8Array) => untarKit(tgz, MAX_UNPACKED_BYTES);
 
 /** The text of the first file whose path matches, or undefined. */
 export function readTarEntry(tgz: Uint8Array, match: RegExp): string | undefined {
@@ -93,23 +54,9 @@ export function sliceChangelog(text: string, from: string, to: string): string {
 async function download(fetch: Fetch, url: string): Promise<Uint8Array> {
   const res = await fetch(url, { redirect: "error" });
   if (!res.ok) throw new Error(`tarball download failed: HTTP ${res.status}`);
-  const length = Number(res.headers.get("content-length") ?? 0);
-  if (length > MAX_TARBALL_BYTES) throw new Error(`tarball is ${length} bytes, over the ${MAX_TARBALL_BYTES} byte limit`);
-  // Count while streaming, so a body without a content-length cannot grow past the cap in memory.
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  const reader = res.body?.getReader();
-  for (;;) {
-    const part = await reader?.read();
-    if (!part || part.done) break;
-    total += part.value.length;
-    if (total > MAX_TARBALL_BYTES) {
-      await reader!.cancel().catch(() => undefined);
-      throw new Error(`tarball is over the ${MAX_TARBALL_BYTES} byte limit`);
-    }
-    chunks.push(part.value);
-  }
-  return Buffer.concat(chunks);
+  return readCapped(res, MAX_TARBALL_BYTES, (length) =>
+    length === undefined ? `tarball is over the ${MAX_TARBALL_BYTES} byte limit` : `tarball is ${length} bytes, over the ${MAX_TARBALL_BYTES} byte limit`,
+  );
 }
 
 export async function getReleaseNotes(fetch: Fetch, args: { package: string; from: string; to: string }): Promise<ReleaseNotes> {

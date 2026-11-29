@@ -1,17 +1,18 @@
 name: evals-weekly
 
-# The Invoice Exception Resolver's promptfoo suite (ADR-0009), once a week and on demand.
+# The agents' promptfoo suites (ADR-0009), once a week and on demand: the Invoice Exception
+# Resolver, then the research agent (tuned and held-out sets).
 # It calls real models, so it doesn't run on pull requests (ci.yml runs the deterministic checks).
 #
 # How it runs: the whole platform on k3d inside the runner (scripts/local/k3d-up.sh and
-# apply-k8s.sh, as on a workstation), then scripts/local/invoice-evals.sh. LiteLLM reaches
+# apply-k8s.sh, as on a workstation), then scripts/local/invoice-evals.sh and research-evals.sh. LiteLLM reaches
 # Vertex AI as the same wl-litellm service account it uses on GKE, through Workload Identity
 # Federation: no stored key, and LiteLLM stays the only identity that can call a model. Only
 # this workflow file, running on main, may impersonate that account
 # (platform/foundation/terraform/ci.tf).
 #
-# Cost: 96 cases at about $0.005 each on Flash-Lite, about $0.50 a run, charged to the agent's
-# own LiteLLM key, whose budget ($3 for 30 days) caps it.
+# Cost on Flash-Lite: invoice, 96 cases at about $0.005 each (about $0.50); research, 25 cases,
+# expected to be cents. Each agent's own LiteLLM key and budget caps its share.
 #
 # Set these repository variables (Settings > Secrets and variables > Actions > Variables) from
 # the foundation layer's outputs. They are identifiers, not secrets:
@@ -24,12 +25,18 @@ on:
     - cron: "17 6 * * 1" # Mondays 06:17 UTC
   workflow_dispatch:
     inputs:
+      suites:
+        description: "Which suites: invoice, research or both."
+        required: false
+        default: both
+        type: choice
+        options: [both, invoice, research]
       scenarios:
-        description: "Only these scenarios (comma-separated, e.g. price_overcharge,wrong_po). Empty runs all."
+        description: "Invoice only: these scenarios (comma-separated, e.g. price_overcharge,wrong_po). Empty runs all."
         required: false
         default: ""
       limit:
-        description: "Only the first N cases. Empty runs all."
+        description: "Only the first N cases of each suite. Empty runs all."
         required: false
         default: ""
 
@@ -42,8 +49,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  invoice-evals:
-    name: Invoice Exception Resolver evals
+  agent-evals:
+    name: Agent evals
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     # Federation only trusts main; fail early and clearly anywhere else.
@@ -53,6 +60,7 @@ jobs:
       K3D_SHA256: 1ac1da365236736a8df8c32107b54aca208384ab1d9a06771443c85ad698a5eb
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       LOCAL_MODELS: flash-lite
+      SUITES: ${{ inputs.suites || 'both' }}
       EVAL_SCENARIOS: ${{ inputs.scenarios }}
       EVAL_LIMIT: ${{ inputs.limit }}
     steps:
@@ -107,34 +115,53 @@ jobs:
         run: scripts/local/apply-k8s.sh
 
       # Remove the committed results first, so a run that fails early can't be judged on them.
-      - name: Run the evals
+      - name: Run the invoice evals
+        if: env.SUITES != 'research'
         run: |
           rm -f agents/general/invoice-exception-resolver/evals/RESULTS.md
           scripts/local/invoice-evals.sh
 
+      - name: Run the research evals
+        if: env.SUITES != 'invoice' && !cancelled()
+        env:
+          EVAL_SCENARIOS: ""
+        run: |
+          rm -f agents/general/research-summarize/evals/RESULTS.md
+          scripts/local/research-evals.sh
+
       - name: Publish results
         if: always()
         run: |
-          results=agents/general/invoice-exception-resolver/evals/RESULTS.md
-          if [[ -f "$results" ]]; then cat "$results" >> "$GITHUB_STEP_SUMMARY"; fi
+          for results in agents/general/invoice-exception-resolver/evals/RESULTS.md agents/general/research-summarize/evals/RESULTS.md; do
+            if [[ -f "$results" ]]; then { cat "$results"; echo; } >> "$GITHUB_STEP_SUMMARY"; fi
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: invoice-evals-results
-          path: agents/general/invoice-exception-resolver/evals/RESULTS.md
+          name: eval-results
+          path: |
+            agents/general/invoice-exception-resolver/evals/RESULTS.md
+            agents/general/research-summarize/evals/RESULTS.md
           if-no-files-found: warn
 
-      # A business-case target missed (a ❌ in the success measures) fails the run, so it shows
-      # on the Actions page and GitHub emails the repository's watchers.
-      - name: Check business-case targets
+      # A missed target (a ❌ in a results file's measures) fails the run, so it shows on the
+      # Actions page and GitHub emails the repository's watchers.
+      - name: Check targets
+        if: ${{ !cancelled() }}
         run: |
-          results=agents/general/invoice-exception-resolver/evals/RESULTS.md
-          [[ -f "$results" ]] || { echo "::error::The eval run wrote no results"; exit 1; }
-          measures="$(sed -n '/^## Success measures/,/^## By scenario/p' "$results")"
-          if grep -q '❌' <<<"$measures"; then
-            echo "::error::A business-case target was missed; see the job summary"
-            grep '❌' <<<"$measures"
-            exit 1
-          fi
-          echo "All business-case targets met."
+          failed=0
+          check() { # check <RESULTS.md> <first heading of the measures> <heading after them>
+            local results="$1" measures
+            [[ -f "$results" ]] || { echo "::error::No results at ${results}: the run wrote none"; failed=1; return; }
+            measures="$(sed -n "/^## $2/,/^## $3/p" "$results")"
+            if grep -q '❌' <<<"$measures"; then
+              echo "::error::A target was missed in ${results}; see the job summary"
+              grep '❌' <<<"$measures"
+              failed=1
+            fi
+          }
+          [[ "$SUITES" == research ]] || check agents/general/invoice-exception-resolver/evals/RESULTS.md "Success measures" "By scenario"
+          [[ "$SUITES" == invoice ]] || check agents/general/research-summarize/evals/RESULTS.md "Measures" "Misses"
+          (( failed == 0 )) && echo "All targets met."
+          exit "$failed"

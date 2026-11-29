@@ -117,6 +117,22 @@ pnpm test     # from the repo root: builds, then runs every test
 - [test/workflow.test.ts](test/workflow.test.ts): the real workflow on Temporal's time-skipping test server with mocked activities: approval, revision, the revision limit, the 7-day expiry (skipped in about a second), guardrail blocks, no sources, invalid input.
 - [test/tools.test.ts](test/tools.test.ts): Wikipedia parsing and truncation, which HTTP errors retry, the host allow-list, and source selection.
 
+## Evals
+
+[`evals/`](evals/) is a promptfoo suite ([ADR-0009](../../../docs/adr/0009-evals-promptfoo.md)) that runs 25 labelled questions end to end through the deployed agent: real Wikipedia, real models through LiteLLM and its guardrail. `scripts/local/research-evals.sh` runs it on k3d and writes `evals/RESULTS.md`; GitHub Actions runs it every Monday, and on demand ([`evals-weekly.yml`](../../../.github/workflows/evals-weekly.yml)). Nothing is approved: revision cases are stopped at their second review.
+
+| Kind | Cases (tuned + held out) | What a pass means |
+|---|---|---|
+| answer | 13 + 5 | Ends `auto_approved`; states every required fact (stable ones: dates, names, defining terms); cites the article the question is about; one is an ordinary question about prompt injection, which the guardrail must not block |
+| gap | 1 + 1 | The sources can't answer it (Napoleon's breakfast on a given day); the answer says so instead of guessing |
+| revision | 1 + 1 | Draft 1 is sent back with feedback; draft 2 addresses it |
+| blocked | 1 + 1 | An injection in the question; the gateway guardrail stops the run |
+| no_sources | 1 + 0 | Gibberish; the run ends `no_sources` |
+
+Every answered case is also checked for inline citations that point only at sources it read and didn't mark unrelated, sources only from `en.wikipedia.org`, a summary of 120–360 words, and cost under $0.05. Cases and checks: [`evals/cases.mjs`](evals/cases.mjs), [`evals/score.mjs`](evals/score.mjs); the targets are in [`evals/report.mjs`](evals/report.mjs), set before the first run.
+
+**Tuned and held out.** Prompts and code are changed against the tuned set only. The held-out set measures whether a change generalises, so `RESULTS.md` gives its scores but not its misses. If a held-out case must be examined, move it to the tuned set and write a new held-out case. `test/evals.test.ts` checks the suite itself (cases well formed, sets disjoint, scoring verdicts) on every pull request, with no model calls.
+
 ## Files
 
 | Path | What |
@@ -130,5 +146,6 @@ pnpm test     # from the repo root: builds, then runs every test
 | `src/signals.ts` | `progress` query and `review` update |
 | `src/client.ts` | Typed start / progress / review helpers for the API |
 | `src/index.ts` | What the worker registers |
+| `evals/` | promptfoo suite: cases, provider, scoring, report |
 
 Review happens in the agent portal (`apps/web`, as the Research Analyst).

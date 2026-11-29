@@ -1,7 +1,7 @@
 ---
 name: pull-request-evidence
 description: Structure, required evidence, citations and tone for a pull request opened by an agent for a person to review and merge.
-version: "1.0.0"
+version: "1.0.1"
 ---
 
 # Pull request evidence
@@ -14,7 +14,7 @@ The case supplies numbered findings: F1, F2, and so on. Cite them in the body as
 
 ## Title
 
-What changes and where, in one line: package, version change and service, for example "Upgrade lodash 4.17.15 to 4.17.21 in svc-api". No emoji, no marketing words.
+What changes and where, as a single sentence: package, version change and service, for example "Upgrade lodash 4.17.15 to 4.17.21 in svc-api". No emoji, no marketing words.
 
 ## Body, in this order
 

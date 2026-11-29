@@ -83,6 +83,10 @@ describe("headline", () => {
     expect(headline([run({ startedAt: "2026-11-29T10:05:00Z", set: "heldout", action: [87, 93] }), run({})])).toMatchObject({ rate: "93.5%", set: "heldout" });
   });
 
+  it("says how many cases ran, so a partial run is never a silent headline", () => {
+    expect(headline([run({ set: "heldout", action: [19, 19], casesPlanned: 95, casesRan: 20 })])).toMatchObject({ rate: "100.0%", casesRan: 20, casesPlanned: 95 });
+  });
+
   it("is undefined with no runs", () => {
     expect(headline([])).toBeUndefined();
   });

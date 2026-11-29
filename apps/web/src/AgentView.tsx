@@ -4,7 +4,7 @@ import { CaseTable } from "./CaseTable.js";
 import { CaseView } from "./CaseView.js";
 import { DOMAIN } from "./domain/index.js";
 import { DOCS, docLink } from "./docs.js";
-import { setLabel } from "./evals.js";
+import { ranNote, setLabel } from "./evals.js";
 import { Term } from "./Glossary.js";
 import { Mark, MarkLegend, SheetHead } from "./sheet.js";
 import { caseHash, liveHash, setHashQuery } from "./routes.js";
@@ -118,6 +118,7 @@ export function AgentView({
                     {agent.evals ? (
                       <a href={`#/evals?agent=${agent.id}`}>
                         {agent.evals.passed} of {agent.evals.total} cases, {setLabel(agent.evals.set)}
+                        {ranNote(agent.evals) ? ` (${ranNote(agent.evals)})` : ""}
                       </a>
                     ) : (
                       "Latest eval run"

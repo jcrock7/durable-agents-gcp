@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { ago, caseGroup, cents, duration, GROUP_LABEL, plain, titleCase, usd, type Agent, type CaseGroup, type Mission } from "./api.js";
 import { nextStep } from "./CaseTable.js";
+import { ranNote } from "./evals.js";
 import { caseHash } from "./routes.js";
 import { Mark, MarkLegend, SheetHead, type MarkKind } from "./sheet.js";
 import { vocab } from "./vocab.js";
@@ -293,7 +294,7 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
                       </a>
                       <span className="agent-state">
                         {" "}
-                        · {a.needsPerson ? `${a.needsPerson} waiting` : label.toLowerCase()} · evals {a.evals ? `${a.evals.rate}${a.evals.set === "tuned" ? " (tuned set)" : ""}` : "not run"}
+                        · {a.needsPerson ? `${a.needsPerson} waiting` : label.toLowerCase()} · evals {a.evals ? `${a.evals.rate}${[a.evals.set === "tuned" ? "tuned set" : "", ranNote(a.evals)].filter(Boolean).map((n) => ` (${n})`).join("")}` : "not run"}
                         <Mark k={a.evals?.rate ? "recorded" : "absent"} />
                       </span>
                     </div>

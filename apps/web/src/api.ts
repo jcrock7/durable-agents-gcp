@@ -73,7 +73,7 @@ export interface Agent {
   /** The model behind each gateway alias, when the gateway reports it. */
   modelTiers?: Array<{ alias: string; model: string | null }>;
   /** Headline eval pass rate: the latest held-out run, else the latest tuned run (from the run records, via the API). */
-  evals?: { rate: string; passed: number; total: number; set: string; runId: string; startedAt: string };
+  evals?: { rate: string; passed: number; total: number; set: string; runId: string; startedAt: string; casesRan: number | null; casesPlanned: number };
   /** The agent's configured clocks (from its config, via the API). */
   schedule?: { reviewDays: number; receipt?: { reminderDays: number[]; escalateDays: number } };
   approval?: { amountCents: number; alwaysFor: string[] };

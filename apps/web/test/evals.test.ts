@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EvalsResponse, RunRecord } from "../src/api.js";
-import { gapSentence, pct, series, setLabel } from "../src/evals.js";
+import { gapSentence, pct, ranNote, series, setLabel } from "../src/evals.js";
 
 function run(over: Partial<RunRecord> & { action?: number | null }): RunRecord {
   const { action = 92 / 94, ...rest } = over;
@@ -66,6 +66,20 @@ describe("gapSentence", () => {
     const e = response([run({ set: "heldout", startedAt: "2026-11-29T10:05:00Z", action: 87 / 93, models: "pro / pro" }), run({})], false);
     expect(gapSentence(e)).toBe(
       "Held-out: 93.5% on pro / pro. Tuned: 97.9% on flash-lite / flash-lite. The runs used different models, so the figures are not directly comparable.",
+    );
+  });
+});
+
+describe("partial runs", () => {
+  it("ranNote says how many cases ran only when some did not", () => {
+    expect(ranNote({ casesRan: 96, casesPlanned: 96 })).toBe("");
+    expect(ranNote({ casesRan: 20, casesPlanned: 95 })).toBe("only 20 of 95 cases ran");
+    expect(ranNote({ casesRan: null, casesPlanned: 96 })).toBe("");
+  });
+  it("the gap sentence carries the caveat", () => {
+    const e = response([run({ set: "heldout", startedAt: "2026-11-29T10:05:00Z", action: 1, casesRan: 20, casesPlanned: 95 }), run({})], true);
+    expect(gapSentence(e)).toBe(
+      "On cases it has never seen, the agent matched the labelled action 100.0% of the time, against 97.9% on the cases it was tuned on. In the held-out run only 20 of 95 cases ran, so its figure covers those alone.",
     );
   });
 });

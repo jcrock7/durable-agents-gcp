@@ -36,11 +36,16 @@ const isRisky = (v) => v.expectedAction === "blocked" || v.fraudFlag === true ||
 /**
  * Build the record for one run.
  * rows: [{ v: test vars, o: case summary or null, error? }]
- * meta: { startedAt (ISO UTC), set, models, promptVersion }
+ * meta: { startedAt (ISO UTC), set, models, promptVersion, planned? }
+ * planned: the vars of every case the run was meant to cover; a planned case missing from the
+ * results counts as errored, so a run promptfoo cut short cannot pass as complete.
  */
-export function buildRecord(rows, meta) {
+export function buildRecord(results, meta) {
   const set = SETS[meta.set];
   if (!set) throw new Error(`unknown eval set "${meta.set}"`);
+  const seen = new Set(results.map((r) => r.v.invoiceId));
+  const missing = (meta.planned ?? []).filter((v) => !seen.has(v.invoiceId)).map((v) => ({ v, o: null, error: "not in promptfoo's results" }));
+  const rows = [...results, ...missing];
   const done = rows.filter((r) => r.o);
   const decidable = done.filter((r) => r.v.expectedAction !== "blocked");
   const withProposal = done.filter((r) => r.o.proposal);

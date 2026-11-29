@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { usd, usePoll, type Agent, type EvalsResponse, type Measure, type RunRecord } from "./api.js";
 import { DOCS, repoLink } from "./docs.js";
-import { actionRate, gapSentence, latestRun, pct, series, setLabel, type Series } from "./evals.js";
+import { actionRate, gapSentence, latestRun, pct, ranNote, series, setLabel, type Series } from "./evals.js";
 import { Term } from "./Glossary.js";
 import { hashQuery, setHashQuery } from "./routes.js";
 import { Mark, SheetHead } from "./sheet.js";
@@ -120,8 +120,12 @@ function Measures({ tuned, heldout, gap }: { tuned?: RunRecord; heldout?: RunRec
             <tr>
               <th>Measure</th>
               <th className="basis">Target</th>
-              <th className="num">Tuned Set</th>
-              <th className="num">Held-Out Set</th>
+              <th className="num">
+                Tuned Set{tuned && ranNote(tuned) ? <span className="sub">{ranNote(tuned)}</span> : null}
+              </th>
+              <th className="num">
+                Held-Out Set{heldout && ranNote(heldout) ? <span className="sub">{ranNote(heldout)}</span> : null}
+              </th>
             </tr>
           </thead>
           <tbody>

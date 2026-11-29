@@ -84,6 +84,9 @@ export interface EvalHeadline {
   set: string;
   runId: string;
   startedAt: string;
+  /** How many of the run's planned cases ran (null when not recorded), so a partial run is shown as one. */
+  casesRan: number | null;
+  casesPlanned: number;
 }
 
 /** Sets and runs for one agent; missing folders give nothing, bad files are skipped and logged. */
@@ -136,5 +139,5 @@ export function headline(runs: RunRecord[]): EvalHeadline | undefined {
   const run = scored("heldout") ?? scored("tuned");
   const action = run?.measures.find((m) => m.key === "action");
   if (!run || !action || action.rate === null) return undefined;
-  return { rate: `${(100 * action.rate).toFixed(1)}%`, passed: action.passed!, total: action.total!, set: run.set, runId: run.runId, startedAt: run.startedAt };
+  return { rate: `${(100 * action.rate).toFixed(1)}%`, passed: action.passed!, total: action.total!, set: run.set, runId: run.runId, startedAt: run.startedAt, casesRan: run.casesRan, casesPlanned: run.casesPlanned };
 }

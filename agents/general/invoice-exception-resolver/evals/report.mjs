@@ -75,11 +75,15 @@ export function readRows(file) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , inFile, outFile, models = "unknown models"] = process.argv;
   const { PROMPT_VERSION } = await import("../dist/prompts/index.js");
+  const { setLabels } = await import("./sets.mjs");
+  const set = process.env.EVAL_SET || "tuned";
   const record = buildRecord(readRows(inFile), {
     startedAt: process.env.EVAL_STARTED_AT || new Date().toISOString(),
-    set: process.env.EVAL_SET || "tuned",
+    set,
     models,
     promptVersion: PROMPT_VERSION,
+    // A recorded run covers the whole set, so every label is planned (a check run's filters would not match).
+    planned: process.env.EVAL_RECORD_DIR ? setLabels(set) : undefined,
   });
   const md = renderMarkdown(record);
   writeFileSync(outFile, md);

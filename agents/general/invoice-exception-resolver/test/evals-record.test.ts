@@ -59,6 +59,14 @@ describe("run records", () => {
     ]);
   });
 
+  it("counts planned cases from the set, so cases missing from the results show as errors", () => {
+    const planned = [...rows.map((x) => x.v), v("INV-5", "wrong_po", "wrong_po", "reassign_po")];
+    const r = buildRecord(rows, { ...meta, planned });
+    expect(r).toMatchObject({ casesPlanned: 5, casesRan: 3 });
+    expect(r.errors).toContain("INV-5: not in promptfoo's results");
+    expect(r.byScenario.find((s: { scenario: string }) => s.scenario === "wrong_po")).toMatchObject({ cases: 0, expected: "reassign_po" });
+  });
+
   it("hashes the cases independent of order", () => {
     const vars = rows.map((x) => x.v);
     expect(casesHash(vars)).toMatch(/^[0-9a-f]{16}$/);

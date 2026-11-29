@@ -24,7 +24,12 @@ export const latestRun = (e: EvalsResponse, set: string): RunRecord | undefined 
   return id ? e.runs.find((r) => r.runId === id) : undefined;
 };
 
-/** One sentence on the gap between the tuned and held-out sets. */
+/** "only 20 of 95 cases ran" when a run did not cover all its planned cases; "" otherwise (or when not recorded). */
+export function ranNote(r: { casesRan: number | null; casesPlanned: number }): string {
+  return r.casesRan != null && r.casesRan < r.casesPlanned ? `only ${r.casesRan} of ${r.casesPlanned} cases ran` : "";
+}
+
+/** One sentence on the gap between the tuned and held-out sets, with a caveat for a partial run. */
 export function gapSentence(e: EvalsResponse): string {
   const tuned = latestRun(e, "tuned");
   const heldout = latestRun(e, "heldout");
@@ -33,10 +38,14 @@ export function gapSentence(e: EvalsResponse): string {
   }
   const h = pct(actionRate(heldout));
   const t = pct(actionRate(tuned));
+  const caveats = [heldout, tuned]
+    .filter((r): r is RunRecord => Boolean(r && ranNote(r)))
+    .map((r) => ` In the ${r.set === "heldout" ? "held-out" : "tuned"} run ${ranNote(r)}, so its figure covers those alone.`)
+    .join("");
   if (e.comparable) {
-    return `On cases it has never seen, the agent matched the labelled action ${h} of the time, against ${t} on the cases it was tuned on.`;
+    return `On cases it has never seen, the agent matched the labelled action ${h} of the time, against ${t} on the cases it was tuned on.${caveats}`;
   }
-  return `Held-out: ${h} on ${heldout.models}. Tuned: ${t} on ${tuned?.models ?? "no recorded run"}. The runs used different models, so the figures are not directly comparable.`;
+  return `Held-out: ${h} on ${heldout.models}. Tuned: ${t} on ${tuned?.models ?? "no recorded run"}. The runs used different models, so the figures are not directly comparable.${caveats}`;
 }
 
 export interface SeriesPoint {

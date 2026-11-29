@@ -36,6 +36,21 @@ describe("runTests", () => {
     expect(k8s.deleted).toEqual([jobName(input)]);
   });
 
+  it("gives up on ErrImagePull only when the next poll still shows it", async () => {
+    const k8s = fakeK8s({ podPhase: "Pending", waitingReason: "ErrImagePull" });
+    const r = await runTests(k8s, input, { ...opts, deadlineMs: 60_000 });
+    expect(r.error).toContain("ErrImagePull");
+    expect(k8s.podQueries).toHaveLength(2);
+  });
+
+  it("waits through a single ErrImagePull that clears (a registry hiccup)", async () => {
+    const k8s = fakeK8s({ podPhase: "Pending", waitingReasons: ["ErrImagePull", "ContainerCreating", "ErrImagePull", "ContainerCreating"] });
+    const r = await runTests(k8s, input, { ...opts, deadlineMs: 100 });
+    // Given up at the deadline, not at the first pull error.
+    expect(r.error).toContain("ContainerCreating");
+    expect(k8s.podQueries.length).toBeGreaterThan(3);
+  });
+
   it("says a Job the controller stopped at its active deadline did not start, when its pod is still Pending", async () => {
     const k8s = fakeK8s({ podPhase: "Pending", waitingReason: "ContainerCreating", jobCondition: { type: "Failed", reason: "DeadlineExceeded" } });
     const r = await runTests(k8s, input, opts);

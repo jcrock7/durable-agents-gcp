@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ApplicationFailure } from "@temporalio/common";
@@ -122,6 +123,52 @@ describe("McpToolbox", () => {
     const result = await box.call("erp:get_vendor", { id: "missing" }, "activity");
     expect(result.isError).toBe(true);
     expect(box.calls[0]).toMatchObject({ outcome: "error", error: "vendor not found" });
+  });
+});
+
+describe("recorded arguments", () => {
+  const big = "x".repeat(5_000);
+  const digest = createHash("sha256").update(big).digest("hex");
+
+  it("records a string argument over 4,096 characters as its length and sha256, in arrays and objects too", async () => {
+    let received: unknown;
+    const echo = async () => {
+      const server = new McpServer({ name: "erp", version: "1.0.0" });
+      server.registerTool("get_invoice", { description: "Read", inputSchema: { id: z.string(), files: z.array(z.object({ path: z.string(), content: z.string() })).optional() } }, async (a) => {
+        received = a;
+        return { content: [{ type: "text", text: "ok" }] };
+      });
+      return connectInMemory(server);
+    };
+    const seen: Array<{ record: ToolCallRecord; args: Record<string, unknown> }> = [];
+    toolbox = new McpToolbox({ policy, connect: echo, onCall: (record, args) => seen.push({ record, args: args! }) });
+    const args = { id: big, files: [{ path: "a.txt", content: big }, { path: "b.txt", content: "small" }] };
+    await toolbox.call("erp:get_invoice", args, "workflow");
+    // The server gets the full arguments.
+    expect(received).toEqual(args);
+    // The record keeps a stand-in for each long string; short ones are kept as they are.
+    const stand = { chars: 5_000, sha256: digest };
+    expect(toolbox.calls[0]!.args).toEqual({ id: stand, files: [{ path: "a.txt", content: stand }, { path: "b.txt", content: "small" }] });
+    expect(JSON.stringify(toolbox.calls[0]).length).toBeLessThan(1_000);
+    // onCall still sees the full arguments, for a replay key.
+    expect(seen[0]!.args).toEqual(args);
+    expect(seen[0]!.record).toBe(toolbox.calls[0]);
+  });
+
+  it("keeps arguments of 4,096 characters or fewer unchanged", async () => {
+    const box = newToolbox();
+    const id = "y".repeat(4_096);
+    await box.call("erp:get_invoice", { id }, "activity");
+    expect(box.calls[0]!.args).toEqual({ id });
+  });
+
+  it("a refused call and a replayed call record long strings the same way", async () => {
+    const replay = new Map([[replayKey("erp:get_invoice", { id: big }), "cached row"]]);
+    toolbox = new McpToolbox({ policy, connect: () => connectInMemory(erpServer()), replay });
+    const tools = await toolbox.modelTools();
+    expect(await tools["erp__get_invoice"]!.execute!({ id: big }, { toolCallId: "c1", messages: [] })).toBe("cached row");
+    await refusal(toolbox.call("erp:drop_tables", { id: big }, "workflow"));
+    expect(toolbox.calls.map((c) => c.args)).toEqual([{ id: { chars: 5_000, sha256: digest } }, { id: { chars: 5_000, sha256: digest } }]);
   });
 });
 

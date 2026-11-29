@@ -32,12 +32,12 @@ It is stateless and CPU-bound, so it scales with a standard HPA: CPU request 100
 
 ## sandbox-runner: untrusted code in throwaway Jobs
 
-`run_tests` installs a service's dependencies and runs its tests, which is running code nobody reviewed. The runner never runs it itself: each call creates one Job in namespace `sandbox` ([`platform/sandbox`](../sandbox/)), waits for it, reads its logs and deletes it.
+`run_tests` installs a service's dependencies and runs its tests, which is running code nobody reviewed. The runner never runs it itself: each call creates one Job in namespace `sandbox` ([`platform/sandbox`](../sandbox/)), waits for it and reads its logs. A finished Job stays until its TTL (10 minutes) removes it; the runner deletes only a Job it gives up on.
 
 - **The Job.** Non-root, no capabilities, no service account token, read-only root filesystem with an `emptyDir` workspace, one active deadline of 900 s (install plus test budget) with a time budget for each step inside it, deleted by TTL, `runtimeClassName: gvisor` on GKE only. The namespace enforces the restricted Pod Security profile, and its quota allows 6 pods: 5 sandbox Jobs plus the egress proxy.
 - **Two network phases.** The `prepare` init container fetches the repository at the case's commit from `codeload.github.com` and installs with `pnpm install --ignore-scripts` through `sandbox-egress`, a Squid proxy that allows CONNECT on 443 to `registry.npmjs.org` and `codeload.github.com` only and wants a password only that container's environment holds. The `test` container runs the tests with no usable network: a NetworkPolicy covers the whole pod, so it can connect to the proxy, but it gets 407 without the password. Sandbox pods have no DNS (`dnsPolicy: None`, the proxy's ClusterIP through `hostAliases`), so tests cannot leak data in DNS queries.
 - **Output.** Logs are cut to a fixed size and decoded leniently; the test container hands back the changed files (`package.json`, the lockfile and any patched source, at most 1 MiB) for the pull request.
-- **A Job that never starts** (quota, image pull) is given up at its deadline with a clear error and deleted.
+- **A Job that never starts** (quota, image pull) is given up at its deadline with a clear error and deleted. A pod that cannot be scheduled, or waits on `ImagePullBackOff` (or on `ErrImagePull` at two polls in a row), is given up at once.
 
 `check_diff_policy` is plain code: a model-written patch may change only source files under `<service>/src/`, never tests, `package.json`, lockfiles, CI or `CODEOWNERS`, may not delete files or import a package the service does not already depend on, and stays within the agent's line limit.
 

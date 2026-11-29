@@ -168,8 +168,10 @@ exit 0
 TEST_NO_NETWORK='
 set -u
 fail=0
-reached() { code=`curl -sk --max-time 6 -o /dev/null -w "%{http_code}" "$1"`; [ "$code" != 000 ]; }
-probe() { if reached "$2"; then echo "VERIFY $1=reached"; fail=1; else echo "VERIFY $1=blocked"; fi; }
+# Blocked means curl never got a connection: 6 (name not resolved), 7 (connection refused or no
+# route) or 28 (timed out). Any other result reached the host, a TLS failure after connecting included.
+reached() { curl -sk --max-time 6 -o /dev/null "$1"; rc=$?; case "$rc" in 6 | 7 | 28) return 1 ;; *) return 0 ;; esac; }
+probe() { if reached "$2"; then echo "VERIFY $1=reached(curl-exit-${rc})"; fail=1; else echo "VERIFY $1=blocked(curl-exit-${rc})"; fi; }
 probe example.com https://example.com
 probe public-ip https://1.1.1.1/
 probe metadata http://169.254.169.254/

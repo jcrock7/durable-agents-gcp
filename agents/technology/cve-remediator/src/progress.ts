@@ -21,10 +21,13 @@ export const emptyProgress = (note?: string): Progress => ({ v: 1, ...(note ? { 
 
 const size = (p: Progress) => Buffer.byteLength(JSON.stringify(p));
 
-/** Add a completed call. Its result text is kept only while the details stay under PROGRESS_MAX_BYTES. */
-export function addCall(p: Progress, record: ToolCallRecord, resultText?: string): Progress {
+/**
+ * Add a completed call. Its result text is kept only while the details stay under PROGRESS_MAX_BYTES.
+ * `args` are the arguments as called (the record keeps long strings as stand-ins): the replay key.
+ */
+export function addCall(p: Progress, record: ToolCallRecord, resultText?: string, args: Record<string, unknown> = record.args): Progress {
   const next: Progress = { ...p, calls: [...p.calls, record] };
-  const key = replayKey(record.ref, record.args);
+  const key = replayKey(record.ref, args);
   if (resultText === undefined || p.results.some((r) => r.key === key)) return next;
   const withResult: Progress = { ...next, results: [...next.results, { key, text: resultText }] };
   return size(withResult) <= PROGRESS_MAX_BYTES ? withResult : next;

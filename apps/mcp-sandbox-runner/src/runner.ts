@@ -45,7 +45,9 @@ export interface RunnerOptions extends JobSettings {
 const PATCH_LINE_CEILING = 10_000;
 const INPUT_ANNOTATION = "sandbox.agents/input";
 /** Waiting reasons that will not clear by themselves: give up at once instead of at the deadline. */
-const STUCK_WAITING = new Set(["ErrImagePull", "ImagePullBackOff", "InvalidImageName", "ErrImageNeverPull", "CreateContainerConfigError"]);
+const STUCK_WAITING = new Set(["ImagePullBackOff", "InvalidImageName", "ErrImageNeverPull", "CreateContainerConfigError"]);
+/** A pull error can be a registry hiccup the kubelet's next try gets past: stuck only when two polls in a row show it. */
+const PULL_ERROR = "ErrImagePull";
 
 class Cancelled extends Error {
   constructor() {
@@ -104,11 +106,20 @@ function pendingReason(pod: V1Pod): string {
   return reasons.length > 0 ? reasons.join("; ").slice(0, 1_000) : "pod Pending";
 }
 
-/** True when a pending pod will not start without someone changing something. */
-function stuck(pod: V1Pod): boolean {
+const waitingReasons = (pod: V1Pod) => [...(pod.status?.initContainerStatuses ?? []), ...(pod.status?.containerStatuses ?? [])].map((s) => s.state?.waiting?.reason ?? "");
+
+/** True when the pod is waiting on an image pull error. */
+const pullFailing = (pod: V1Pod) => waitingReasons(pod).includes(PULL_ERROR);
+
+/**
+ * True when a pending pod will not start without someone changing something. `pullFailedBefore`:
+ * the previous poll saw ErrImagePull too, so it is not a one-off.
+ */
+function stuck(pod: V1Pod, pullFailedBefore: boolean): boolean {
   const scheduled = pod.status?.conditions?.find((c) => c.type === "PodScheduled");
   if (scheduled?.status === "False" && scheduled.reason === "Unschedulable") return true;
-  return [...(pod.status?.initContainerStatuses ?? []), ...(pod.status?.containerStatuses ?? [])].some((s) => STUCK_WAITING.has(s.state?.waiting?.reason ?? ""));
+  if (pullFailedBefore && pullFailing(pod)) return true;
+  return waitingReasons(pod).some((r) => STUCK_WAITING.has(r));
 }
 
 const NO_POD = "no pod was created (namespace quota exhausted, or pod creation refused)";
@@ -205,6 +216,7 @@ async function runJob(k8s: SandboxK8s, raw: RunInput, opts: RunnerOptions): Prom
   const pods = async () => newest(uid ? await k8s.listPods(namespace, uid).catch(() => []) : []);
 
   let done: ReturnType<typeof finished> = finished(current);
+  let pullFailedBefore = false;
   while (!done) {
     if (signal?.aborted) throw new Cancelled();
     try {
@@ -217,7 +229,8 @@ async function runJob(k8s: SandboxK8s, raw: RunInput, opts: RunnerOptions): Prom
       log("reading the sandbox Job failed; retrying", { job: name, error: String(error) });
     }
     const pod = await pods();
-    if (pod && isPending(pod) && stuck(pod)) return giveUp(`the sandbox Job did not start within ${waited()}: ${pendingReason(pod)}`);
+    if (pod && isPending(pod) && stuck(pod, pullFailedBefore)) return giveUp(`the sandbox Job did not start within ${waited()}: ${pendingReason(pod)}`);
+    pullFailedBefore = pod !== undefined && isPending(pod) && pullFailing(pod);
     if (Date.now() >= deadline) break;
     await sleep(Math.min(pollMs, deadline - Date.now()), signal);
   }

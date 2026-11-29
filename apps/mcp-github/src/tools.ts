@@ -49,7 +49,7 @@ export interface GithubTools {
   listCommits(a: { ref: string; path?: string; limit?: number }): Promise<{ commits: Array<{ sha: string; message: string; author: string; date: string }> }>;
   getPullRequest(a: { number?: number; head?: string }): Promise<PullRequest | null>;
   getMainSha(): Promise<{ sha: string }>;
-  createBranch(a: { branch: string; sha: string }): Promise<{ created: boolean }>;
+  createBranch(a: { branch: string; sha: string; resetIfNoOpenPr?: boolean }): Promise<{ created: boolean; reset?: true }>;
   pushFiles(a: { branch: string; baseSha: string; message: string; files: Array<{ path: string; content: string }> }): Promise<{ commitSha: string }>;
   createPullRequest(a: { head: string; title: string; body: string; labels: string[] }): Promise<{ number: number; url: string; existed: boolean }>;
   addIssueComment(a: { number: number; body: string; key?: string }): Promise<{ id: number; url: string; existed: boolean }>;
@@ -224,12 +224,20 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
       return { sha };
     },
 
-    async createBranch({ branch, sha }) {
+    async createBranch({ branch, sha, resetIfNoOpenPr = false }) {
+      // Only cve/ branches, with or without a reset.
       assertBranch(branch);
       const existing = await getRefSha(branch);
       if (existing !== undefined) {
         if (existing === sha) return { created: false };
-        throw new Error(`branch ${branch} already exists at ${existing}, not ${sha}`);
+        if (!resetIfNoOpenPr) throw new Error(`branch ${branch} already exists at ${existing}, not ${sha}`);
+        // An earlier case's branch (its pull request merged or closed, and the branch not deleted)
+        // is moved to the new commit. A branch an open pull request uses is never moved.
+        const { data: open } = await octokit.request("GET /repos/{owner}/{repo}/pulls", { ...r, head: `${owner}:${branch}`, state: "open", per_page: 10 });
+        const pr = open.find((p) => p.head.ref === branch);
+        if (pr) throw new Error(`branch ${branch} already exists at ${existing}, not ${sha}, and open pull request #${pr.number} uses it`);
+        await octokit.request("PATCH /repos/{owner}/{repo}/git/refs/{ref}", { ...r, ref: `heads/${branch}`, sha, force: true });
+        return { created: false, reset: true };
       }
       try {
         await octokit.request("POST /repos/{owner}/{repo}/git/refs", { ...r, ref: `refs/heads/${branch}`, sha });

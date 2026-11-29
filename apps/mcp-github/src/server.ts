@@ -105,8 +105,9 @@ export function createGithubServer(deps: GithubServerDeps): McpServer {
   server.registerTool(
     "create_branch",
     {
-      description: "Create a branch cve/... at the given commit (not at main's head). Returns created false when it already exists at that sha; fails when it exists elsewhere. Workflow only.",
-      inputSchema: { branch: z.string().min(1).max(200), sha },
+      description:
+        "Create a branch cve/... at the given commit (not at main's head). Returns created false when it already exists at that sha; fails when it exists elsewhere, unless resetIfNoOpenPr is true and no open pull request uses the branch: then the branch is moved to the commit (reset true). Workflow only.",
+      inputSchema: { branch: z.string().min(1).max(200), sha, resetIfNoOpenPr: z.boolean().optional() },
       annotations: write,
     },
     async (a) => guarded(() => tools.createBranch(a)),

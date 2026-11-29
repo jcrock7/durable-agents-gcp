@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { ApplicationFailure } from "@temporalio/common";
 import { jsonSchema, tool, type ToolCallRepairFunction, type ToolSet } from "ai";
 import { FailureType } from "../failure-types.js";
@@ -11,13 +11,17 @@ export interface McpToolboxOptions {
   connect: (server: string) => Promise<McpConnection>;
   /** Characters of a tool result passed back to the model. Longer results are cut. Default 20,000. */
   maxResultChars?: number;
-  /** Called after every call, refused ones included. Use it to log or trace. */
-  onCall?: (record: ToolCallRecord) => void;
+  /**
+   * Called after every call, refused ones included. Use it to log or trace. The record's long
+   * string arguments are stand-ins (see `recordedArgs`); `args` are the arguments as called, for
+   * a replay key.
+   */
+  onCall?: (record: ToolCallRecord, args?: Record<string, unknown>) => void;
   /**
    * Called with the result of every call that ran. Records keep only result sizes; an activity
    * that needs the content (for example to cite it as evidence) collects it here.
    */
-  onResult?: (record: ToolCallRecord, result: McpCallResult) => void;
+  onResult?: (record: ToolCallRecord, result: McpCallResult, args?: Record<string, unknown>) => void;
   /**
    * Results from an earlier attempt of this activity, keyed by `replayKey(ref, args)`. A model
    * tool call that hits the cache is answered from it without reaching the server, and recorded
@@ -83,11 +87,11 @@ export class McpToolbox {
     const callOptions = options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : undefined;
     const { server, tool: name } = parseToolRef(ref);
     const startedAt = Date.now();
-    const base = { id, ref, server, tool: name, caller, args, at: new Date(startedAt).toISOString() };
+    const base = { id, ref, server, tool: name, caller, args: recordedArgs(args), at: new Date(startedAt).toISOString() };
 
     const permitted = caller === "model" ? this.allow.isModelVisible(server, name) : this.allow.isAllowed(server, name);
     if (!permitted) {
-      this.record({ ...base, outcome: "refused", durationMs: 0 });
+      this.record({ ...base, outcome: "refused", durationMs: 0 }, args);
       throw ApplicationFailure.nonRetryable(
         caller === "model" && this.allow.isAllowed(server, name)
           ? `${ref} is a workflow-only tool; the model may not call it`
@@ -107,11 +111,11 @@ export class McpToolbox {
         durationMs: Date.now() - startedAt,
         ...(result.isError ? { error: resultText(result, 500) } : {}),
       };
-      this.record(record);
-      this.options.onResult?.(record, result);
+      this.record(record, args);
+      this.options.onResult?.(record, result, args);
       return result;
     } catch (error) {
-      this.record({ ...base, outcome: "error", error: String(error instanceof Error ? error.message : error), durationMs: Date.now() - startedAt });
+      this.record({ ...base, outcome: "error", error: String(error instanceof Error ? error.message : error), durationMs: Date.now() - startedAt }, args);
       throw error;
     }
   }
@@ -131,7 +135,10 @@ export class McpToolbox {
           const args = (input ?? {}) as Record<string, unknown>;
           const cached = this.options.replay?.get(replayKey(info.ref, args));
           if (cached !== undefined) {
-            this.record({ id: toolCallId, ref: info.ref, server: info.server, tool: info.name, caller: "model", args, outcome: "ok", resultChars: cached.length, durationMs: 0, at: new Date().toISOString(), replayed: true });
+            this.record(
+              { id: toolCallId, ref: info.ref, server: info.server, tool: info.name, caller: "model", args: recordedArgs(args), outcome: "ok", resultChars: cached.length, durationMs: 0, at: new Date().toISOString(), replayed: true },
+              args,
+            );
             return cached;
           }
           const result = await this.call(info.ref, args, "model", signal, toolCallId);
@@ -151,17 +158,21 @@ export class McpToolbox {
     if (!(toolCall.toolName in tools)) {
       const ref = fromModelToolName(toolCall.toolName);
       const parsed = safeParseRef(ref);
-      this.record({
-        id: toolCall.toolCallId,
-        ref,
-        server: parsed?.server ?? "unknown",
-        tool: parsed?.tool ?? toolCall.toolName,
-        caller: "model",
-        args: safeJson(toolCall.input),
-        outcome: "refused",
-        durationMs: 0,
-        at: new Date().toISOString(),
-      });
+      const args = safeJson(toolCall.input);
+      this.record(
+        {
+          id: toolCall.toolCallId,
+          ref,
+          server: parsed?.server ?? "unknown",
+          tool: parsed?.tool ?? toolCall.toolName,
+          caller: "model",
+          args: recordedArgs(args),
+          outcome: "refused",
+          durationMs: 0,
+          at: new Date().toISOString(),
+        },
+        args,
+      );
     }
     return null;
   };
@@ -182,10 +193,33 @@ export class McpToolbox {
     return pending;
   }
 
-  private record(record: ToolCallRecord): void {
+  private record(record: ToolCallRecord, args: Record<string, unknown>): void {
     this.calls.push(record);
-    this.options.onCall?.(record);
+    this.options.onCall?.(record, args);
   }
+}
+
+/** A string argument longer than this is recorded as its length and digest, not its text. */
+export const MAX_RECORDED_ARG_CHARS = 4_096;
+
+/**
+ * Arguments as a call record keeps them: every string longer than MAX_RECORDED_ARG_CHARS, at any
+ * depth in arrays and objects, becomes `{ chars, sha256 }`. Whole lockfiles, pushed files and diffs
+ * would otherwise land in workflow state and every payload that carries it. The call itself and
+ * its replay key use the full arguments.
+ */
+export function recordedArgs(args: Record<string, unknown>): Record<string, unknown> {
+  const compact = (v: unknown): unknown =>
+    typeof v === "string"
+      ? v.length > MAX_RECORDED_ARG_CHARS
+        ? { chars: v.length, sha256: createHash("sha256").update(v).digest("hex") }
+        : v
+      : Array.isArray(v)
+        ? v.map(compact)
+        : v && typeof v === "object"
+          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, compact(x)]))
+          : v;
+  return compact(args) as Record<string, unknown>;
 }
 
 /** The text parts of a tool result, joined and cut to `maxChars`. Structured content is used if there is no text. */

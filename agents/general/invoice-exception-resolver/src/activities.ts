@@ -178,19 +178,19 @@ export function createActivities({ models, connect = (server) => connectHttp(ser
       let report: (details: unknown) => void = () => {};
       const cite = (record: ToolCallRecord, text: string) =>
         evidence.push({ ref: `E${evidence.length + 1}`, source: record.ref, args: record.args, excerpt: excerptOf(text) || "(no rows)" });
-      const onResult = (record: ToolCallRecord, result: McpCallResult) => {
+      const onResult = (record: ToolCallRecord, result: McpCallResult, args: Record<string, unknown> = record.args) => {
         const ok = record.caller === "model" && record.outcome === "ok";
         // Cache what the model saw (the toolbox's default cut), so a replayed call gives it the same input.
         const text = ok ? resultText(result, MODEL_RESULT_CHARS) : undefined;
         if (text !== undefined) cite(record, text);
-        progress = addCall(progress, record, text);
+        progress = addCall(progress, record, text, args);
         report(progress);
       };
-      const onCall = (record: ToolCallRecord) => {
+      const onCall = (record: ToolCallRecord, args: Record<string, unknown> = record.args) => {
         if (record.replayed) {
-          const text = resume.replay.get(replayKey(record.ref, record.args)) ?? "";
+          const text = resume.replay.get(replayKey(record.ref, args)) ?? "";
           cite(record, text);
-          progress = addCall(progress, record, text);
+          progress = addCall(progress, record, text, args);
           report(progress);
         } else if (record.outcome !== "ok" || record.caller !== "model") {
           progress = addCall(progress, record);

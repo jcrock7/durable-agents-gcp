@@ -120,6 +120,57 @@ describe("github MCP server", () => {
       expect((await call("create_branch", { branch: BRANCH, sha: "f".repeat(40) })).isError).toBe(true);
       expect(gh.refs[`heads/${BRANCH}`]).toBeUndefined();
     });
+
+    describe("resetIfNoOpenPr", () => {
+      /** The branch left at a pushed commit by an earlier case, with its pull request in `state`. */
+      async function earlierCase(state: "open" | "merged" | "closed") {
+        await ok("create_branch", { branch: BRANCH, sha: gh.baseSha });
+        const pushed = (await ok("push_files", { branch: BRANCH, baseSha: gh.baseSha, message: "m", files: [{ path: "a.txt", content: "v1" }] })).commitSha as string;
+        await ok("create_pull_request", { head: BRANCH, title: "t", body: "b", labels: [] });
+        if (state !== "open") {
+          gh.pulls[0]!.state = "closed";
+          gh.pulls[0]!.merged = state === "merged";
+        }
+        return pushed;
+      }
+
+      it("moves a branch whose pull request was merged to the given sha", async () => {
+        const pushed = await earlierCase("merged");
+        const next = gh.advanceMain()!;
+        expect(gh.refs[`heads/${BRANCH}`]).toBe(pushed);
+        expect(await ok("create_branch", { branch: BRANCH, sha: next, resetIfNoOpenPr: true })).toEqual({ created: false, reset: true });
+        expect(gh.refs[`heads/${BRANCH}`]).toBe(next);
+        // A push on top of the new sha now works.
+        expect((await call("push_files", { branch: BRANCH, baseSha: next, message: "m2", files: [{ path: "a.txt", content: "v2" }] })).isError).toBeFalsy();
+      });
+
+      it("refuses a branch with an open pull request, and moves nothing", async () => {
+        const pushed = await earlierCase("open");
+        const next = gh.advanceMain()!;
+        const r = await call("create_branch", { branch: BRANCH, sha: next, resetIfNoOpenPr: true });
+        expect(r.isError).toBe(true);
+        expect(r.content[0]!.text).toMatch(/already exists at \S+, not \S+/);
+        expect(r.content[0]!.text).toMatch(/open pull request/);
+        expect(gh.refs[`heads/${BRANCH}`]).toBe(pushed);
+      });
+
+      it("without the flag, still refuses a branch at another sha", async () => {
+        const pushed = await earlierCase("merged");
+        const next = gh.advanceMain()!;
+        expect((await call("create_branch", { branch: BRANCH, sha: next })).isError).toBe(true);
+        expect(gh.refs[`heads/${BRANCH}`]).toBe(pushed);
+      });
+
+      it("refuses a branch outside cve/ and writes nothing", async () => {
+        gh.refs["heads/feature/x"] = gh.baseSha;
+        const next = gh.advanceMain()!;
+        const before = { ...gh.refs };
+        expect((await call("create_branch", { branch: "feature/x", sha: next, resetIfNoOpenPr: true })).isError).toBe(true);
+        expect((await call("create_branch", { branch: "main", sha: gh.baseSha, resetIfNoOpenPr: true })).isError).toBe(true);
+        expect(gh.refs).toEqual(before);
+        expect(gh.calls.filter((c) => c.method !== "GET")).toEqual([]);
+      });
+    });
   });
 
   describe("push_files", () => {

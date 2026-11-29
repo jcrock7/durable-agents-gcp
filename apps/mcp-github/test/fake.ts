@@ -151,7 +151,13 @@ export function fakeGitHub(opts: { files?: Record<string, string>; assignable?: 
     if (method === "PATCH" && (m = /^\/git\/refs\/(.+)$/.exec(path))) {
       const ref = decodeURIComponent(m[1]!);
       if (!refs[ref]) return notFound();
-      if (body.force !== false) return invalid("force must be false in this test");
+      if (body.force === true) {
+        // A forced update (create_branch's reset): any commit that exists.
+        if (!commits.has(body.sha)) return invalid("Object does not exist");
+        refs[ref] = body.sha;
+        return json({ ref: `refs/${ref}`, object: { sha: body.sha } });
+      }
+      if (body.force !== false) return invalid("force must be given in this test");
       // fast-forward only
       let c = body.sha as string | undefined;
       let ok = false;

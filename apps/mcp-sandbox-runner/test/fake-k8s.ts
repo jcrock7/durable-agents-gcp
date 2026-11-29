@@ -5,6 +5,8 @@ export interface FakeOptions {
   /** Phase of the Job's pod; undefined means the Job never gets a pod (quota exhausted). */
   podPhase?: "Pending" | "Running" | "Succeeded" | "Failed";
   waitingReason?: string;
+  /** The waiting reason at each pod listing in turn; the last one repeats. Overrides waitingReason. */
+  waitingReasons?: string[];
   /** The pod's PodScheduled condition is False with this reason (for example Unschedulable). */
   unscheduledReason?: string;
   /** The Job's terminal condition; derived from podPhase when left out. */
@@ -62,6 +64,8 @@ export function fakeK8s(o: FakeOptions = {}): FakeK8s {
       const job = [...jobs.values()].find((j) => j.metadata!.uid === controllerUid);
       if (!job || o.podPhase === undefined) return [];
       const terminated = o.podPhase === "Succeeded" || o.podPhase === "Failed";
+      const listing = fake.podQueries.length - 1;
+      const waitingReason = o.waitingReasons ? o.waitingReasons[Math.min(listing, o.waitingReasons.length - 1)] : o.waitingReason;
       const pod: V1Pod = {
         metadata: { name: `${job.metadata!.name}-abcde`, creationTimestamp: new Date() },
         status: {
@@ -74,7 +78,7 @@ export function fakeK8s(o: FakeOptions = {}): FakeK8s {
               imageID: "",
               ready: false,
               restartCount: 0,
-              state: terminated ? { terminated: { exitCode: o.testExitCode ?? 0 } } : { waiting: { reason: o.waitingReason ?? "PodInitializing" } },
+              state: terminated ? { terminated: { exitCode: o.testExitCode ?? 0 } } : { waiting: { reason: waitingReason ?? "PodInitializing" } },
             },
           ],
         },

@@ -297,14 +297,44 @@ write_sandbox_env() {
   log "wrote ${1#"$REPO_ROOT"/}/sandbox.env (SANDBOX_EGRESS_IP=${ip:-unset until the first apply})"
 }
 
+# The fleet repo token for the github MCP server (Secret mcp-github-token, key token) and the repo it is
+# pinned to (ConfigMap mcp-github-settings, GITHUB_REPO). Only when both are set; otherwise a warning and
+# nothing is created, so the rest of the platform still applies (mcp-github then waits for them).
+#   ensure_github_token env  -> FLEET_GITHUB_TOKEN from .env (k3d)
+#   ensure_github_token gsm  -> Secret Manager fleet-github-token (GKE), else FLEET_GITHUB_TOKEN from .env
+# The token goes to kubectl on stdin (printf is a builtin), never on a command line, and is never printed.
+ensure_github_token() {
+  local from="$1" token="" repo="${FLEET_GITHUB_REPO:-}" where=".env FLEET_GITHUB_TOKEN"
+  if [[ "$from" == gsm ]]; then
+    where="Secret Manager fleet-github-token or .env FLEET_GITHUB_TOKEN"
+    token="$(gcloud secrets versions access latest --project "$PROJECT_ID" --secret fleet-github-token 2>/dev/null || true)"
+  fi
+  [[ -n "$token" ]] || token="${FLEET_GITHUB_TOKEN:-}"
+  if [[ -z "$token" ]]; then
+    warn "no fleet repo token (${where}): skipping Secret mcp-github-token; mcp-github will not start until it exists"
+    return 0
+  fi
+  if [[ ! "$repo" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$ ]]; then
+    warn "FLEET_GITHUB_REPO is not set to owner/name in .env: skipping mcp-github-token and mcp-github-settings"
+    unset token
+    return 0
+  fi
+  kubectl -n "$NS" create configmap mcp-github-settings --from-literal="GITHUB_REPO=${repo}" \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  printf '%s' "$token" | kubectl -n "$NS" create secret generic mcp-github-token --from-file=token=/dev/stdin \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  unset token
+  log "github MCP server pinned to ${repo}; Secret mcp-github-token in place"
+}
+
 # Wait for the MCP servers.
 wait_for_mcp() {
   local d
-  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv mcp-sandbox-runner; do
+  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv mcp-github mcp-sandbox-runner; do
     kubectl -n "$NS" rollout status "deployment/$d" --timeout=3m >/dev/null \
       || warn "$d not ready yet: kubectl -n $NS logs deploy/$d"
   done
-  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine, mcp-osv, mcp-sandbox-runner (check: scripts/local/mcp-verify.sh, scripts/local/sandbox-verify.sh)"
+  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine, mcp-osv, mcp-github, mcp-sandbox-runner (check: scripts/local/mcp-verify.sh, scripts/local/sandbox-verify.sh)"
 }
 
 # The portal API's LiteLLM key (Secret litellm-portal-key, PORTAL_LITELLM_KEY): a user with the

@@ -1,0 +1,123 @@
+# github: GitHub tools pinned to the fleet repository (apps/mcp-github) for the CVE Remediator.
+# It is the agent's only access to GitHub. Its write tools are called by the workflow only.
+# Needs two objects the apply scripts create (neither is in this manifest, and no token is ever
+# committed):
+#   Secret    mcp-github-token      key token: from .env FLEET_GITHUB_TOKEN (k3d) or Secret Manager
+#                                   fleet-github-token (GKE); a fine-grained token on the fleet repo only,
+#                                   with contents, pull requests and issues read/write
+#   ConfigMap mcp-github-settings   key GITHUB_REPO: owner/name, from .env FLEET_GITHUB_REPO
+# Without them the pod stays in CreateContainerConfigError and the rest of the platform is unaffected.
+# Hostname filtering is not possible in a NetworkPolicy, so the server's own fetch accepts only
+# api.github.com and codeload.github.com over https, and the NetworkPolicy below limits egress to
+# TCP 443 plus DNS.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mcp-github
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-github
+  labels:
+    app.kubernetes.io/name: mcp-github
+    app.kubernetes.io/component: mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-github
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mcp-github
+        app.kubernetes.io/component: mcp-server # network policies: reachable from the worker only
+    spec:
+      serviceAccountName: mcp-github
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # "node" in the base image
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: github
+          image: MCP_GITHUB_IMAGE # replaced per environment from images.env (see the overlays)
+          env:
+            - name: ALLOWED_HOSTS
+              value: mcp-github,mcp-github.agents,mcp-github.agents.svc,mcp-github.agents.svc.cluster.local,localhost
+            - name: GITHUB_REPO
+              valueFrom:
+                configMapKeyRef:
+                  name: mcp-github-settings
+                  key: GITHUB_REPO
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-github-token
+                  key: token
+          ports:
+            - name: mcp
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          # search_code reads a commit's tarball (at most 50 MiB) into memory, unpacks it, and keeps the
+          # text of up to three commits, so the limit leaves room for that.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-github
+  labels:
+    app.kubernetes.io/name: mcp-github
+    app.kubernetes.io/component: mcp-server
+spec:
+  selector:
+    app.kubernetes.io/name: mcp-github
+  ports:
+    - name: mcp
+      port: 8080
+      targetPort: mcp
+---
+# Egress only on TCP 443 (api.github.com and codeload.github.com), plus DNS to resolve them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-github-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-github
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - port: 443
+          protocol: TCP
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

@@ -91,6 +91,22 @@ resource "google_secret_manager_secret_version" "secret" {
   secret_data = each.key == "litellm-master-key" ? "sk-${random_password.secret[each.key].result}" : random_password.secret[each.key].result
 }
 
+# The fleet repository token for the CVE Remediator's github MCP server. Not generated: it is a GitHub
+# token, so only the secret is declared here and its value is added by hand, outside Terraform and its
+# state:  printf '%s' "$TOKEN" | gcloud secrets versions add fleet-github-token --data-file=-
+# scripts/gke/apply-k8s.sh reads the latest version into the cluster Secret mcp-github-token and skips
+# (with a warning) while there is none. No workload reads it directly.
+resource "google_secret_manager_secret" "fleet_github_token" {
+  project   = var.project_id
+  secret_id = "fleet-github-token"
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
 resource "google_secret_manager_secret_iam_member" "access" {
   for_each  = { for a in local.secret_access : "${a.workload}/${a.secret}" => a }
   project   = var.project_id

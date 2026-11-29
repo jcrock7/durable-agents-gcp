@@ -40,6 +40,7 @@ log "models (LOCAL_MODELS=${LOCAL_MODELS}): fast=${fast}, smart=${smart}"
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-docs
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-match-engine
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-osv
+"${REPO_ROOT}/scripts/local/build-push.sh" mcp-github
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-sandbox-runner
 "${REPO_ROOT}/scripts/local/build-push.sh" sandbox-image
 "${REPO_ROOT}/scripts/local/build-push.sh" api
@@ -55,6 +56,7 @@ install_cnpg_operator
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 ensure_platform_secrets local
 ensure_erp_secrets
+ensure_github_token env
 
 if [[ -f "$ADC_FILE" ]]; then
   kubectl -n "$NS" create secret generic gcp-adc --from-file=adc.json="$ADC_FILE" \

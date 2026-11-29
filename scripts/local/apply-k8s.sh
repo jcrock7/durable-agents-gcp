@@ -14,7 +14,9 @@ load_env
 
 CLUSTER="${K3D_CLUSTER_NAME:-agents-local}"
 OVERLAY="${REPO_ROOT}/platform/k8s/overlays/local"
-ADC_FILE="${HOME}/.config/gcloud/application_default_credentials.json"
+# Your gcloud ADC by default; GOOGLE_APPLICATION_CREDENTIALS wins when set (the weekly eval workflow
+# sets it to a keyless Workload Identity Federation credential, .github/workflows/evals-weekly.yml).
+ADC_FILE="${GOOGLE_APPLICATION_CREDENTIALS:-${HOME}/.config/gcloud/application_default_credentials.json}"
 
 ctx="$(kubectl config current-context 2>/dev/null || true)"
 [[ "$ctx" == "k3d-${CLUSTER}" ]] || die "kubectl context is '${ctx}', expected 'k3d-${CLUSTER}'. Run scripts/local/k3d-up.sh"

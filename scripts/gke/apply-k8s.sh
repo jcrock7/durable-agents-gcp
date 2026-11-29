@@ -72,6 +72,7 @@ if [[ "${1:-}" == "diff" ]]; then
 fi
 
 # 4. Operator, namespace and secrets first, then everything else.
+# shellcheck disable=SC2034 # read by the functions in scripts/lib/k8s.sh
 NS="$ns"
 install_cnpg_operator
 kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f - >/dev/null

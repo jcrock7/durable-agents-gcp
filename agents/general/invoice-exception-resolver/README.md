@@ -158,7 +158,7 @@ The queue gives a case's slot back as soon as the case waits (for a person or a 
 
 ## Evals (M5)
 
-[`evals/`](evals/) is a promptfoo suite ([ADR-0009](../../../docs/adr/0009-evals-promptfoo.md)) that runs every labelled exception end to end through the deployed agent and scores it against its label. `scripts/local/invoice-evals.sh` runs it, writes [`evals/RESULTS.md`](evals/RESULTS.md) with the business case's measures, and resets the ERP. Latest run, Gemini 3.5 Flash-Lite for both model aliases:
+[`evals/`](evals/) is a promptfoo suite ([ADR-0009](../../../docs/adr/0009-evals-promptfoo.md)) that runs every labelled exception end to end through the deployed agent and scores it against its label. `scripts/local/invoice-evals.sh` runs it, writes [`evals/RESULTS.md`](evals/RESULTS.md) with the business case's measures, and resets the ERP. GitHub Actions runs it every Monday, and on demand ([`evals-weekly.yml`](../../../.github/workflows/evals-weekly.yml)). Latest run, Gemini 3.5 Flash-Lite for both model aliases:
 
 | Measure | Result | Target |
 |---|---|---|

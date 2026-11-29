@@ -54,7 +54,7 @@ Patterns, selection and build order: [ADR-0019](adr/0019-pattern-agent-portfolio
 | Guardrails | Vertex safety filters + Flash-Lite injection check in LiteLLM + app-side allow-lists/approvals; Presidio deferred; Model Armor for production | [ADR-0012](adr/0012-guardrails-lightweight.md) |
 | Data | One Postgres + pgvector (CloudNativePG; Cloud SQL optional) | [ADR-0007](adr/0007-postgres-pgvector.md) |
 | Observability | OpenTelemetry exported directly to Cloud Trace/Logging/Monitoring; Langfuse deferred | [ADR-0008](adr/0008-observability.md), [ADR-0013](adr/0013-consolidated-workloads.md) |
-| Evals | promptfoo in GitHub Actions | [ADR-0009](adr/0009-evals-promptfoo.md) |
+| Evals | promptfoo in GitHub Actions, weekly; deterministic checks on every pull request | [ADR-0009](adr/0009-evals-promptfoo.md) |
 | Edge & access | GKE Gateway API + Identity-Aware Proxy + spend caps | [ADR-0010](adr/0010-edge-access-iap.md) |
 | Compute | GKE Autopilot; Spot for stateless pods, on-demand for Postgres and Temporal | [ADR-0014](adr/0014-gke-autopilot-spot.md) |
 
@@ -104,7 +104,7 @@ Each significant choice has an Architecture Decision Record (ADR) in [`docs/adr/
 | [0006](adr/0006-guardrails.md) | Presidio + LLM Guard | Superseded by 0012 |
 | [0007](adr/0007-postgres-pgvector.md) | One Postgres + pgvector on CloudNativePG | Accepted, amended by 0011 |
 | [0008](adr/0008-observability.md) | OpenTelemetry → Cloud Trace; Langfuse deferred | Accepted, amended by 0013 |
-| [0009](adr/0009-evals-promptfoo.md) | promptfoo evals in CI | Accepted, amended by 0016 |
+| [0009](adr/0009-evals-promptfoo.md) | promptfoo evals in CI, weekly | Accepted, amended by 0016 and 2026-11-29 |
 | [0010](adr/0010-edge-access-iap.md) | GKE Gateway + IAP + spend caps | Accepted |
 | [0011](adr/0011-temporal-single-pod.md) | Temporal as a single dev-server pod | Accepted |
 | [0012](adr/0012-guardrails-lightweight.md) | Lightweight, layered guardrails | Accepted |

@@ -52,8 +52,7 @@ restore() {
   [[ -n "$pf" ]] && kill "$pf" 2>/dev/null
   if [[ -n "$docs_image" ]]; then
     log "putting the demo docs image and ERP back"
-    kubectl -n "$NS" set image deploy/mcp-docs "docs=${docs_image}" >/dev/null
-    kubectl -n "$NS" rollout status deploy/mcp-docs --timeout=3m >/dev/null || warn "mcp-docs not ready: kubectl -n $NS logs deploy/mcp-docs"
+    set_docs_image "$docs_image"
   fi
   load_erp force
 }
@@ -66,13 +65,19 @@ if [[ "$EVAL_SET" != "tuned" ]]; then
   heldout_ref="mcp-docs:$(image_tag)-seed${seed}"
   build_image mcp-docs "localhost:${REG_PORT}/${heldout_ref}" --build-arg "ERP_SEED=${seed}"
   docker push -q "localhost:${REG_PORT}/${heldout_ref}" >/dev/null
+fi
+
+# Whatever the set, the demo docs image must be the one deployed now: a held-out (-seed) image left
+# by an interrupted run would make a tuned run measure the wrong seed, and a held-out run "restore" to it.
+docs_now="$(kubectl -n "$NS" get deploy mcp-docs -o jsonpath='{.spec.template.spec.containers[?(@.name=="docs")].image}')"
+[[ -n "$docs_now" ]] || die "mcp-docs is not deployed: run scripts/local/apply-k8s.sh"
+[[ "$docs_now" != *-seed* ]] || die "a held-out docs image is still deployed (${docs_now}): run scripts/local/apply-k8s.sh to put the demo one back"
+
+if [[ "$EVAL_SET" != "tuned" ]]; then
   # Remember what is deployed now, and set the trap before changing anything, so a failed run restores it.
-  docs_image="$(kubectl -n "$NS" get deploy mcp-docs -o jsonpath='{.spec.template.spec.containers[?(@.name=="docs")].image}')"
-  [[ -n "$docs_image" ]] || die "mcp-docs is not deployed: run scripts/local/apply-k8s.sh"
-  [[ "$docs_image" != *-seed* ]] || die "a held-out docs image is still deployed (${docs_image}): run scripts/local/apply-k8s.sh to put the demo one back"
+  docs_image="$docs_now"
   trap restore EXIT
-  kubectl -n "$NS" set image deploy/mcp-docs "docs=$(k3d_registry_name):${REG_PORT}/${heldout_ref}" >/dev/null
-  kubectl -n "$NS" rollout status deploy/mcp-docs --timeout=3m >/dev/null || die "held-out mcp-docs not ready: kubectl -n $NS logs deploy/mcp-docs"
+  set_docs_image "$(k3d_registry_name):${REG_PORT}/${heldout_ref}"
   load_erp force
 else
   trap restore EXIT

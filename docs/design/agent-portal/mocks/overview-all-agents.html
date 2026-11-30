@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview mockup: all agents · Agent Operations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Mockup of the all-agents Overview. Tokens are copied from apps/web/src/styles.css; sample data only. */
+.app {
+  --bg: #EFE9DD; --surface: #FCFAF5; --surface-2: #F5F1E8; --hover: #F1ECE1;
+  --border: #E3DACB; --rule: #D3C8B4;
+  --text: #24211C; --text-2: #575046; --text-3: #635B50;
+  --accent: #161B22; --on-accent: #FFFFFF; --link: #0B5CAD; --link-hover: #08467F;
+  --track: #E3DACB; --gridline: #E3DACB;
+  --ok: #1E7A34; --warn: #8F4C00; --warn-fill: #E39A1B; --on-warn: #1B1200; --crit: #A8281F; --idle: #575046;
+  /* Outcome colours: status meanings only (agent built-in, decided, waiting, stopped). */
+  --o-auto: #1E7A34; --o-decided: #6F86A8; --o-wait: #E39A1B; --o-stop: #A8281F;
+  --side-bg: #161B22; --side-line: #2C333C; --side-sel: #2C333C;
+  --rail-ink: #FFFFFF; --rail-text: #C9D0D8; --rail-muted: #9CA3AF; --rail-control: #39414B; --rail-ok: #6DD58C; --rail-off: #4B5563;
+  color-scheme: light;
+}
+.app[data-theme="dark"] {
+  --bg: #14120F; --surface: #1C1916; --surface-2: #221E1A; --hover: #27221D;
+  --border: #2C2620; --rule: #3A332B;
+  --text: #ECE6DC; --text-2: #B8AE9F; --text-3: #A69C8E;
+  --accent: #ECE6DC; --on-accent: #161B22; --link: #86B8F4; --link-hover: #AFD0F8;
+  --track: #3A332B; --gridline: #2C2620;
+  --ok: #6DD58C; --warn: #F2B45A; --crit: #F0958C; --idle: #B8AE9F;
+  --o-auto: #4FB46C; --o-decided: #7F93AF; --o-wait: #E39A1B; --o-stop: #E2554A;
+  --side-bg: #090C10; --side-line: #232A33; --side-sel: #232A33;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
+::selection { background: var(--warn-fill); color: var(--on-warn); }
+.app { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; color: var(--text); background: var(--bg); min-height: 100vh; display: flex; font-variant-numeric: tabular-nums; }
+.app a { color: var(--link); text-underline-offset: 3px; } .app a:hover { color: var(--link-hover); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; }
+.sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+table.sr { display: block; }
+
+/* Rail: unchanged from the portal. */
+.sidebar { flex: none; width: 236px; position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; background: var(--side-bg); border-right: 1px solid var(--side-line); color: var(--rail-text); padding: 14px 12px; display: flex; flex-direction: column; gap: 4px; }
+.brand { font-weight: 600; font-size: 15px; color: var(--rail-ink); min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 10px; margin-bottom: 10px; }
+.nav-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 6px; color: inherit; text-decoration: none; font-size: 14.5px; }
+.app .nav-item { color: var(--rail-text); }
+.app .nav-item:hover { background: rgba(255,255,255,.06); color: var(--rail-ink); }
+.nav-item.current { background: var(--side-sel); color: var(--rail-ink); font-weight: 500; }
+.nav-item .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-item.soon { opacity: .7; }
+.nav-count { background: var(--warn-fill); color: var(--on-warn); font-weight: 600; font-size: 12px; border-radius: 4px; padding: 0 6px; line-height: 18px; }
+.side-label { padding: 16px 10px 4px; font-size: 11.5px; color: var(--rail-muted); text-transform: uppercase; letter-spacing: .09em; font-weight: 600; }
+.monogram { flex: none; width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--rail-control); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--rail-ink); position: relative; }
+.monogram .dot { position: absolute; right: -3px; bottom: -3px; width: 8px; height: 8px; border-radius: 2px; border: 1px solid var(--side-bg); background: var(--rail-ok); }
+.monogram .dot.w { background: var(--warn-fill); } .monogram .dot.off { background: var(--rail-off); }
+.side-foot { margin-top: auto; min-height: 44px; padding: 14px 10px 0; border-top: 1px solid var(--side-line); display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.hdot { width: 8px; height: 8px; border-radius: 2px; background: var(--rail-ok); }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 28px; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.crumbs { font-size: 14px; color: var(--text-2); flex: 1 1 200px; }
+.crumbs b { color: var(--text); font-weight: 500; }
+.sample { font-size: 13px; font-weight: 600; border: 1px dashed var(--rule); border-radius: 4px; padding: 3px 10px; color: var(--text-2); }
+.ghost { min-height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; }
+.page { flex: 1; padding: 28px; min-width: 0; }
+
+/* The sheet */
+.sheet { background: var(--surface); border: 1px solid var(--rule); padding: 28px 32px 32px; display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+.sheet-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px; padding-bottom: 14px; border-bottom: 2px solid var(--text); margin-bottom: -8px; }
+.sheet-title { flex: 1 1 420px; min-width: 0; }
+.sheet-title h1 { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+.sheet-title p { margin-top: 6px; font-size: 14px; color: var(--text-2); }
+.sheet-ref { margin-left: auto; text-align: right; font-size: 13px; color: var(--text-2); display: flex; flex-direction: column; gap: 2px; }
+.sheet-ref b { color: var(--text); font-size: 14px; font-weight: 600; }
+.sec { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sec > h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-size: 17px; line-height: 1.3; font-weight: 600; }
+.sec-sub { font-size: 13.5px; font-weight: 400; color: var(--text-2); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 6px; font-size: 15px; font-weight: 600; border: 1px solid var(--accent); background: var(--accent); white-space: nowrap; text-decoration: none; }
+.app .btn { color: var(--on-accent); }
+.app .btn:hover { color: var(--on-accent); filter: brightness(1.25); }
+.btn.sm { min-height: 36px; padding: 0 14px; font-size: 14px; }
+
+/* Today at a glance: one ruled row of five figures, hairline dividers, no boxes. */
+.glance { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); }
+.kpi { padding: 4px 20px 18px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kpi:first-child { border-left: 0; padding-left: 0; }
+.kpi-name { font-size: 14px; font-weight: 600; }
+.kpi-val { font-size: 34px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 8px; }
+.kpi-val small { font-size: 15px; font-weight: 500; color: var(--text-2); letter-spacing: 0; }
+.kpi-cov { font-size: 13.5px; color: var(--text-2); }
+.kpi-cov b { color: var(--text); font-weight: 600; }
+.kpi.act .kpi-val::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--warn-fill); align-self: center; }
+.kpi .bar { height: 6px; border-radius: 2px; background: var(--track); overflow: hidden; margin: 6px 0 2px; }
+.kpi .bar > i { display: block; height: 100%; background: var(--accent); }
+.kpi .act-link { margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 600; }
+.trend { font-size: 13.5px; color: var(--text-2); }
+.trend .up-good { color: var(--ok); font-weight: 600; }
+.trend .flat { color: var(--text); font-weight: 600; }
+
+/* Agents: small multiples, ruled columns on one shared scale. */
+.agents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.agent { padding: 0 22px 6px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.agent:first-child { border-left: 0; padding-left: 0; }
+.agent:last-child { padding-right: 0; }
+.agent-top { display: flex; align-items: flex-start; gap: 10px; }
+.agent-top h3 { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.agent-top h3 a { color: var(--text); text-decoration: none; }
+.agent-top h3 a:hover { text-decoration: underline; color: var(--text); }
+.agent-top p { font-size: 13.5px; color: var(--text-2); min-height: 2.9em; }
+.state { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; border: 1px solid var(--rule); border-radius: 4px; padding: 2px 8px; white-space: nowrap; }
+.state::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ok); }
+.state.w::before { background: var(--warn-fill); }
+.waitline { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.waitline .n { font-size: 28px; font-weight: 600; line-height: 1; min-width: 1.2ch; }
+.waitline .n.zero { color: var(--text-3); }
+.waitline .what { font-size: 14px; color: var(--text-2); line-height: 1.35; flex: 1; min-width: 0; }
+.waitline .what b { color: var(--text); font-weight: 600; display: block; }
+.chart-title { font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.chart-title span { font-weight: 400; color: var(--text-2); font-size: 13px; }
+.chart { position: relative; }
+.chart svg { display: block; overflow: visible; }
+.a-head { display: flex; flex-direction: column; gap: 14px; }
+.a-chart { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.chart .grid { stroke: var(--gridline); stroke-width: 1; }
+.chart .base { stroke: var(--rule); stroke-width: 1; }
+.chart .axis { font-size: 11.5px; fill: var(--text-3); }
+.chart .axis.today { fill: var(--text); font-weight: 600; }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .col.dim { opacity: .35; }
+.o-auto { fill: var(--o-auto); background: var(--o-auto); } .o-decided { fill: var(--o-decided); background: var(--o-decided); }
+.o-wait { fill: var(--o-wait); background: var(--o-wait); } .o-stop { fill: var(--o-stop); background: var(--o-stop); }
+.facts { display: grid; grid-template-columns: auto 1fr; font-size: 14px; }
+.facts dt, .facts dd { padding: 7px 0; border-bottom: 1px solid var(--border); }
+.facts dt { color: var(--text-2); padding-right: 12px; }
+.facts dd { text-align: right; font-weight: 600; white-space: nowrap; }
+.facts dd .meter { display: block; height: 5px; border-radius: 2px; background: var(--track); margin-top: 5px; overflow: hidden; }
+.facts dd .meter i { display: block; height: 100%; background: var(--accent); }
+.facts dd .meter.hot i { background: var(--warn-fill); }
+.facts dd small { display: block; font-weight: 400; font-size: 12.5px; color: var(--text-2); }
+.open-agent { font-size: 14px; font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* Tooltip */
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 10px 12px; font-size: 13.5px; min-width: 190px; opacity: 0; transition: opacity .12s cubic-bezier(.2,.8,.2,1); }
+.tip.on { opacity: 1; }
+.tip b { display: block; font-size: 14px; margin-bottom: 4px; }
+.tip div { display: flex; align-items: center; gap: 8px; }
+.tip div i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.tip div em { font-style: normal; margin-left: auto; font-weight: 600; padding-left: 12px; }
+
+/* Lower half */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 40px; align-items: start; }
+.col-main, .col-margin { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+.dq { list-style: none; padding: 0; }
+.dq li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 6px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.dq-mark { width: 9px; height: 9px; border-radius: 2px; background: var(--warn-fill); }
+.dq-what { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dq-what b { font-size: 16px; font-weight: 600; }
+.dq-what span { font-size: 14px; color: var(--text-2); }
+.dq-age { text-align: right; font-size: 14px; color: var(--text-2); white-space: nowrap; }
+.dq-age b { display: block; color: var(--text); font-size: 16px; font-weight: 600; }
+.dq-age.late b { color: var(--warn); }
+.more { font-weight: 600; font-size: 14px; }
+.stops { list-style: none; padding: 0; }
+.stops li { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.stops li::before { content: ""; width: 8px; height: 8px; border-radius: 2px; margin-top: 7px; border: 1.5px solid var(--idle); box-sizing: border-box; }
+.stops li.crit::before { background: var(--crit); border-color: var(--crit); }
+.stops .meta { grid-column: 2; font-size: 13.5px; color: var(--text-2); margin-top: 2px; }
+.spend { display: flex; flex-direction: column; gap: 12px; }
+.spend-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; font-size: 14px; }
+.spend-row .v { font-weight: 600; text-align: right; }
+.spend-row .meter { grid-column: 1 / -1; height: 8px; border-radius: 2px; background: var(--track); position: relative; overflow: hidden; }
+.spend-row .meter i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-right: 2px solid var(--surface); }
+.spend-row .meter i.proj { background: repeating-linear-gradient(135deg, var(--rule) 0 3px, transparent 3px 6px); border: 0; }
+.spend-row small { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-2); }
+.road { display: flex; flex-wrap: wrap; gap: 8px; }
+.road a { text-decoration: none; display: inline-flex; align-items: center; min-height: 36px; border: 1px dashed var(--rule); border-radius: 4px; padding: 4px 12px; font-size: 14px; }
+.app .road a { color: var(--text-2); }
+.health { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+.health i { height: 18px; border-radius: 2px; background: var(--o-auto); }
+.health-line { font-size: 14px; color: var(--text-2); }
+.health-line b { color: var(--text); }
+.foot-note { font-size: 13px; color: var(--text-3); }
+
+@media (max-width: 1280px) {
+  .glance { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi:nth-child(4) { border-left: 0; padding-left: 0; }
+  .kpi:nth-child(n+4) { border-top: 1px solid var(--rule); padding-top: 14px; }
+}
+@media (max-width: 1100px) {
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .col-margin { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 30px; }
+}
+@media (max-width: 1240px) {
+  .agents { grid-template-columns: minmax(0, 1fr); }
+  .agent { border-left: 0; padding: 0 0 20px; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px 28px; align-items: start; }
+  .agent + .agent { padding-top: 20px; }
+  .agent:first-child { padding-left: 0; } .agent:last-child { padding-right: 0; }
+  .agent .a-head { grid-column: 1; grid-row: 1 / span 2; }
+  .agent .a-chart { grid-column: 2; grid-row: 1 / span 2; }
+  .agent .facts { grid-column: 3; grid-row: 1; }
+  .agent .open-agent { grid-column: 3; grid-row: 2; }
+}
+@media (max-width: 980px) {
+  .agents { grid-template-columns: minmax(0, 1fr); }
+  .agent { display: flex; }
+  .agent { border-left: 0; padding: 0 0 18px; border-bottom: 1px solid var(--rule); }
+  .agent + .agent { padding-top: 18px; }
+}
+@media (max-width: 900px) { .page { padding: 12px; } .sheet { padding: 22px 22px 26px; } }
+@media (max-width: 720px) {
+  .app { flex-direction: column; }
+  .sidebar { position: static; width: auto; height: auto; flex-direction: row; align-items: center; padding: 8px 12px; overflow-x: auto; }
+  .sidebar .brand { margin: 0; }
+  .sidebar .side-label, .sidebar .agent-nav, .sidebar .side-foot { display: none; }
+  .page { padding: 0; }
+  .sheet { border-left: 0; border-right: 0; padding: 20px 16px 24px; gap: 26px; }
+  .sheet-ref { margin-left: 0; text-align: left; }
+  .sheet-title h1 { font-size: 22px; }
+  .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi, .kpi:nth-child(4) { border-left: 0; padding: 12px 12px 14px 0; border-top: 1px solid var(--rule); }
+  .kpi:nth-child(-n+2) { border-top: 0; padding-top: 0; }
+  .kpi:nth-child(2n) { border-left: 1px solid var(--rule); padding-left: 14px; }
+  .kpi:last-child { grid-column: 1 / -1; border-left: 0; padding-left: 0; }
+  .kpi-val { font-size: 28px; }
+  .dq li { grid-template-columns: 10px minmax(0, 1fr) auto; }
+  .dq li .btn { grid-column: 2 / -1; justify-self: start; }
+  .topbar { padding: 8px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <nav class="sidebar" aria-label="Portal">
+    <div class="brand">Agent Operations</div>
+    <a class="nav-item current" href="#" aria-current="page"><span class="grow">Overview</span></a>
+    <a class="nav-item" href="#"><span class="grow">Decisions</span><span class="nav-count">7</span></a>
+    <a class="nav-item" href="#"><span class="grow">All Cases</span></a>
+    <a class="nav-item" href="#"><span class="grow">Evals</span></a>
+    <div class="side-label">Agents</div>
+    <div class="agent-nav">
+      <a class="nav-item" href="#"><span class="monogram">IR<i class="dot w"></i></span><span class="grow">Invoice Resolver</span><span class="nav-count">4</span></a>
+      <a class="nav-item" href="#"><span class="monogram">VP<i class="dot w"></i></span><span class="grow">Vulnerability Patcher</span><span class="nav-count">2</span></a>
+      <a class="nav-item" href="#"><span class="monogram">RA<i class="dot w"></i></span><span class="grow">Research Analyst</span><span class="nav-count">1</span></a>
+      <a class="nav-item soon" href="#"><span class="monogram">AC<i class="dot off"></i></span><span class="grow">Audit Collector</span></a>
+      <a class="nav-item soon" href="#"><span class="monogram">CS<i class="dot off"></i></span><span class="grow">Cost Sentinel</span></a>
+      <a class="nav-item soon" href="#"><span class="monogram">IC<i class="dot off"></i></span><span class="grow">Incident Commander</span></a>
+    </div>
+    <div class="side-foot"><i class="hdot"></i>System Health</div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs"><b>Overview</b></div>
+      <span class="sample">Sample data</span>
+      <button class="ghost" id="theme" type="button" aria-pressed="false">Dark theme</button>
+    </header>
+
+    <main class="page">
+      <div class="sheet">
+        <div class="sheet-head">
+          <div class="sheet-title">
+            <h1>Agent Operations, 30 Nov 2026</h1>
+            <p>Every number here comes from an agent run. You make the decisions.</p>
+          </div>
+          <div class="sheet-ref"><b>3 agents live · 3 on the roadmap</b>Last 7 days · updated 14:05</div>
+        </div>
+
+        <section class="sec" aria-labelledby="h-glance">
+          <h2 id="h-glance" class="sr">Today at a Glance</h2>
+          <div class="glance">
+            <div class="kpi act">
+              <span class="kpi-name">Decisions waiting</span>
+              <span class="kpi-val">7</span>
+              <span class="kpi-cov">Oldest <b>2 days 4 hours</b>, Invoice Resolver</span>
+              <a class="act-link" href="#decisions">Review oldest ›</a>
+            </div>
+            <div class="kpi">
+              <span class="kpi-name">Running now</span>
+              <span class="kpi-val">12</span>
+              <span class="kpi-cov">3 waiting on a vendor reply</span>
+              <span class="trend">All within their step limits</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-name">Closed without a person</span>
+              <span class="kpi-val">81%</span>
+              <span class="kpi-cov">142 of 176 closed cases</span>
+              <span class="trend"><span class="up-good">Up 6 points</span> on the week before</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-name">Stopped by a rule</span>
+              <span class="kpi-val">5</span>
+              <span class="kpi-cov">Last 24 hours, <b>1 blocked outright</b></span>
+              <a class="act-link" href="#stops">See the stops ›</a>
+            </div>
+            <div class="kpi">
+              <span class="kpi-name">Model spend</span>
+              <span class="kpi-val">$41.20 <small>of $150</small></span>
+              <div class="bar" role="img" aria-label="27% of the budget used"><i style="width:27%"></i></div>
+              <span class="kpi-cov">Budget period ends 15 Dec · on track</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" aria-labelledby="h-agents">
+          <h2 id="h-agents">Agents <span class="sec-sub">same scale for every agent, so their charts compare directly</span></h2>
+          <div class="legend" aria-label="Chart key">
+            <span><i class="o-auto"></i>Closed by the agent</span>
+            <span><i class="o-decided"></i>Closed after your decision</span>
+            <span><i class="o-wait"></i>Waiting on you</span>
+            <span><i class="o-stop"></i>Stopped by a rule</span>
+          </div>
+          <div class="agents" id="agents"></div>
+        </section>
+
+        <div class="cols">
+          <div class="col-main">
+            <section class="sec" aria-labelledby="h-dq" id="decisions">
+              <h2 id="h-dq">Decisions Waiting on You <span class="sec-sub">7, oldest first · nothing is written until you decide</span></h2>
+              <ul class="dq">
+                <li>
+                  <span class="dq-mark" aria-hidden="true"></span>
+                  <div class="dq-what"><b>Price above contract · Case INV-20944</b><span>Invoice Resolver · Northwind Packaging · approve the price or send it back</span></div>
+                  <div class="dq-age late"><b>$18,420.00</b>waiting 2 days 4 h</div>
+                  <a class="btn" href="#">Review<span class="sr"> Case INV-20944</span></a>
+                </li>
+                <li>
+                  <span class="dq-mark" aria-hidden="true"></span>
+                  <div class="dq-what"><b>Patch openssl to 3.0.15 · PR for payments-api</b><span>Vulnerability Patcher · critical finding · approve to push the branch</span></div>
+                  <div class="dq-age"><b>Critical</b>waiting 9 h</div>
+                  <a class="btn" href="#">Review<span class="sr"> payments-api patch</span></a>
+                </li>
+                <li>
+                  <span class="dq-mark" aria-hidden="true"></span>
+                  <div class="dq-what"><b>Duplicate invoice suspected · Case INV-21007</b><span>Invoice Resolver · Acme Freight · confirm it is not a duplicate</span></div>
+                  <div class="dq-age"><b>$2,315.60</b>waiting 6 h</div>
+                  <a class="btn" href="#">Review<span class="sr"> Case INV-21007</span></a>
+                </li>
+                <li>
+                  <span class="dq-mark" aria-hidden="true"></span>
+                  <div class="dq-what"><b>“EU AI Act obligations for internal tools”</b><span>Research Analyst · 14 sources cited · the brief is not final until you approve it</span></div>
+                  <div class="dq-age"><b>Brief</b>waiting 3 h</div>
+                  <a class="btn" href="#">Review<span class="sr"> research brief</span></a>
+                </li>
+              </ul>
+              <a class="more" href="#">All 7 decisions ›</a>
+            </section>
+
+            <section class="sec" aria-labelledby="h-stops" id="stops">
+              <h2 id="h-stops">Stopped by a Rule <span class="sec-sub">last 24 hours, newest first</span></h2>
+              <ul class="stops">
+                <li class="crit"><div><b>Blocked.</b> Bank details changed on a vendor with an invoice in flight.</div><div class="meta">Invoice Resolver · <a href="#">Case INV-21012</a> · 40 min ago</div></li>
+                <li><div><b>Approval line.</b> Amount over $10,000 needs a person.</div><div class="meta">Invoice Resolver · 2 cases: <a href="#">INV-20944</a>, <a href="#">INV-21003</a> · latest 2 h ago</div></li>
+                <li><div><b>Allow-list.</b> Tried to call a package registry outside the allow-list.</div><div class="meta">Vulnerability Patcher · <a href="#">Case CVE-0412</a> · 5 h ago</div></li>
+                <li><div><b>Citation rule.</b> A draft point had no source and was sent back.</div><div class="meta">Research Analyst · <a href="#">Case RS-118</a> · 11 h ago</div></li>
+              </ul>
+            </section>
+          </div>
+
+          <aside class="col-margin">
+            <section class="sec" aria-labelledby="h-spend">
+              <h2 id="h-spend">Spend by Agent <span class="sec-sub">this budget period</span></h2>
+              <div class="spend">
+                <div class="spend-row"><span>Invoice Resolver</span><span class="v">$24.10 of $80</span><span class="meter" role="img" aria-label="30% used"><i style="width:30%"></i></span><small>$0.11 a case · 214 cases</small></div>
+                <div class="spend-row"><span>Vulnerability Patcher</span><span class="v">$13.60 of $40</span><span class="meter" role="img" aria-label="34% used"><i style="width:34%"></i></span><small>$0.29 a case · 47 cases</small></div>
+                <div class="spend-row"><span>Research Analyst</span><span class="v">$3.50 of $30</span><span class="meter" role="img" aria-label="12% used"><i style="width:12%"></i></span><small>$0.23 a brief · 15 briefs</small></div>
+              </div>
+            </section>
+            <section class="sec" aria-labelledby="h-health">
+              <h2 id="h-health">System Health <span class="sec-sub">all 9 healthy</span></h2>
+              <div class="health" role="img" aria-label="9 of 9 systems healthy"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <p class="health-line"><b>Platform, gateway and 7 tool servers</b> are up. Details open from System Health in the left nav.</p>
+            </section>
+            <section class="sec" aria-labelledby="h-road">
+              <h2 id="h-road">On the Roadmap</h2>
+              <div class="road"><a href="#">Audit Collector</a><a href="#">Cost Sentinel</a><a href="#">Incident Commander</a></div>
+            </section>
+          </aside>
+        </div>
+        <p class="foot-note">Mockup with sample data. Every figure maps to a field the portal API returns today or one it would need to add (runs per day by outcome, week-on-week rate).</p>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+// Sample data: runs per day for the last 7 days, by outcome. Shared y scale across agents.
+const DAYS = ["Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Today"];
+const OUT = [["auto", "Closed by the agent"], ["decided", "Closed after your decision"], ["wait", "Waiting on you"], ["stop", "Stopped by a rule"]];
+const AGENTS = [
+  { name: "Invoice Resolver", purpose: "Resolves invoice exceptions against contracts", state: "Needs a decision", w: true, waiting: 4, waitWhat: "invoices waiting", oldest: "oldest 2 days 4 h · $27,890 in total",
+    days: [[22,5,0,1],[26,4,0,0],[30,6,0,2],[28,5,0,1],[9,1,0,0],[7,2,0,0],[18,3,4,1]],
+    facts: [["Closed without a person", "84%", "121 of 144 closed"], ["Median time to proposal", "3 m 40 s"], ["Evals passed", "92%", "held-out set, 46 of 50"], ["Budget", "$24.10 of $80", null, 30]] },
+  { name: "Vulnerability Patcher", purpose: "Patches vulnerable dependencies and opens pull requests", state: "Needs a decision", w: true, waiting: 2, waitWhat: "pull requests to approve", oldest: "oldest 9 h · 1 critical",
+    days: [[4,2,0,0],[6,1,0,1],[5,3,0,0],[7,2,0,0],[1,0,0,0],[2,0,0,0],[3,1,2,1]],
+    facts: [["Closed without a person", "68%", "21 of 31 closed"], ["Median time to pull request", "11 m"], ["Evals passed", "88%", "held-out set, 22 of 25"], ["Budget", "$13.60 of $40", null, 34]] },
+  { name: "Research Analyst", purpose: "Writes cited briefs from public sources", state: "Needs a decision", w: true, waiting: 1, waitWhat: "brief to approve", oldest: "waiting 3 h",
+    days: [[0,2,0,0],[0,3,0,1],[0,2,0,0],[0,2,0,0],[0,0,0,0],[0,1,0,0],[0,1,1,0]],
+    facts: [["Closed without a person", "Not applicable", "every brief needs approval"], ["Median time to draft", "6 m 20 s"], ["Evals passed", "90%", "held-out set, 18 of 20"], ["Budget", "$3.50 of $30", null, 12]] },
+];
+const MAX = 40; // shared scale: gridlines at 0, 20, 40 runs a day
+let W = 300; const H = 140, PADL = 22, PADB = 20, GAP = 2;
+
+const el = (t, a = {}, html = "") => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) e.setAttribute(k, a[k]); if (html) e.textContent = html; return e; };
+const tip = document.getElementById("tip");
+
+function chart(agent, wrap = document.createElement("div")) {
+  wrap.className = "chart"; wrap.replaceChildren(); wrap._agent = agent;
+  W = Math.max(220, Math.round(wrap.clientWidth || 300));
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": `${agent.name}: runs per day for the last 7 days, by outcome. Table follows.` });
+  const ph = H - PADB, y = (v) => ph - (v / MAX) * (ph - 6);
+  for (const g of [0, 20, 40]) {
+    svg.append(el("line", { x1: PADL, x2: W, y1: y(g), y2: y(g), class: g === 0 ? "base" : "grid" }));
+    svg.append(el("text", { x: PADL - 6, y: y(g) + 4, "text-anchor": "end", class: "axis" }, String(g)));
+  }
+  const slot = (W - PADL) / DAYS.length, bw = Math.min(24, slot * 0.56);
+  agent.days.forEach((d, i) => {
+    const g = el("g", { class: "col" });
+    const x = PADL + i * slot + (slot - bw) / 2;
+    let top = ph;
+    d.forEach((v, k) => {
+      if (!v) return;
+      const h = Math.max(2, (v / MAX) * (ph - 6));
+      const yy = top - h;
+      // 2px surface gap between stacked segments; the top segment gets rounded ends.
+      g.append(el("rect", { x, y: yy + (top === ph ? 0 : 0), width: bw, height: Math.max(1, h - (top === ph ? 0 : GAP)), rx: 0, class: `o-${OUT[k][0]}` }));
+      top = yy;
+    });
+    svg.append(g);
+    svg.append(el("text", { x: x + bw / 2, y: H - 4, "text-anchor": "middle", class: "axis" + (i === 6 ? " today" : "") }, DAYS[i]));
+    const hit = el("rect", { x: PADL + i * slot, y: 0, width: slot, height: ph, class: "hit", tabindex: "0", "aria-label": `${DAYS[i]}: ${d.reduce((a, b) => a + b, 0)} runs` });
+    const show = (ev) => {
+      svg.querySelectorAll(".col").forEach((c, j) => c.classList.toggle("dim", j !== i));
+      const total = d.reduce((a, b) => a + b, 0);
+      tip.innerHTML = `<b>${agent.name} · ${DAYS[i]}</b>` + OUT.map(([k, label], j) => `<div><i class="o-${k}"></i>${label}<em>${d[j]}</em></div>`).join("") + `<div style="border-top:1px solid var(--rule);margin-top:4px;padding-top:4px">All runs<em>${total}</em></div>`;
+      const r = (ev.target.getBoundingClientRect ? ev.target : hit).getBoundingClientRect();
+      tip.style.left = Math.min(window.innerWidth - 220, r.left + r.width / 2 + 10) + "px";
+      tip.style.top = Math.max(8, r.top - 10) + "px";
+      tip.classList.add("on");
+    };
+    const hide = () => { svg.querySelectorAll(".col").forEach((c) => c.classList.remove("dim")); tip.classList.remove("on"); };
+    hit.addEventListener("mouseenter", show); hit.addEventListener("focus", show);
+    hit.addEventListener("mouseleave", hide); hit.addEventListener("blur", hide);
+    svg.append(hit);
+  });
+  wrap.append(svg);
+  // Table view for screen readers.
+  const t = document.createElement("table"); t.className = "sr";
+  t.innerHTML = `<caption>${agent.name}, runs per day</caption><tr><th>Day</th>${OUT.map((o) => `<th>${o[1]}</th>`).join("")}</tr>` + agent.days.map((d, i) => `<tr><td>${DAYS[i]}</td>${d.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("");
+  wrap.append(t);
+  return wrap;
+}
+
+const host = document.getElementById("agents");
+for (const a of AGENTS) {
+  const runs = a.days.flat().reduce((x, y) => x + y, 0);
+  const col = document.createElement("article"); col.className = "agent";
+  col.innerHTML = `
+    <div class="a-head"><div class="agent-top"><div><h3><a href="#">${a.name}</a></h3><p>${a.purpose}</p></div></div>
+    <div class="waitline"><span class="n${a.waiting ? "" : " zero"}">${a.waiting}</span><span class="what"><b>${a.waitWhat}</b>${a.oldest}</span><a class="btn sm" href="#decisions">Review</a></div></div>`;
+  const cw = document.createElement("div"); cw.className = "a-chart";
+  cw.innerHTML = `<div class="chart-title">Runs per day <span>${runs} in 7 days</span></div>`;
+  cw.append(chart(a)); col.append(cw);
+  const dl = document.createElement("dl"); dl.className = "facts";
+  dl.innerHTML = a.facts.map(([k, v, sub, pct]) => `<dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ""}${pct != null ? `<span class="meter${pct >= 90 ? " hot" : ""}" role="img" aria-label="${pct}% of budget used"><i style="width:${pct}%"></i></span>` : ""}</dd>`).join("");
+  col.append(dl);
+  const open = document.createElement("a"); open.className = "open-agent"; open.href = "#"; open.textContent = `Open ${a.name} ›`;
+  col.append(open);
+  host.append(col);
+}
+
+// Draw each chart at its real pixel width so axis text stays at 11.5px; redraw when the layout changes.
+const redraw = () => document.querySelectorAll(".chart").forEach((c) => chart(c._agent, c));
+let raf = 0; new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); }).observe(host);
+const app = document.getElementById("app"), tb = document.getElementById("theme");
+tb.addEventListener("click", () => {
+  const dark = app.dataset.theme !== "dark";
+  if (dark) app.dataset.theme = "dark"; else delete app.dataset.theme;
+  tb.setAttribute("aria-pressed", String(dark)); tb.textContent = dark ? "Light theme" : "Dark theme";
+});
+</script>
+</body>
+</html>

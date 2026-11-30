@@ -335,7 +335,7 @@ A word with a squared marker, nothing more.
 The page itself. One sheet per page on the desk (Sheet fill, 1px Rule border, square corners). The head holds the sheet title, the subtitle line in 14px Text 2 (a case's deadline line takes its place, with the time left in 600 Text), and at the right the record reference in 14px 600 with a 13px sub-line or the status tag, all over a 2px Text rule. Record facts follow as one ruled row of labelled values (13px column-head terms, 16px 600 values), closed by a Rule.
 
 ### Key Numbers
-Key numbers are a ruled table, never tiles: Measure, What It Covers and Value columns under 13px sentence-case heads on a 1px Text rule; rows 9px tall-padded on Rule Faint lines; the value right-aligned at 600; the what-it-covers cell in 14px Text 2 saying where the number comes from. A total row is ruled 1px Text above and 3px double Text below. Outcome counts use the same rows with a squared marker per status. A block of one agent's figures on a shared screen is titled with that agent's name ("Invoice Resolver · Last 7 Cases").
+Key numbers are a ruled table, never tiles: Measure, What It Covers and Value columns under 13px sentence-case heads on a 1px Text rule; rows 9px tall-padded on Rule Faint lines; the value right-aligned at 600; the what-it-covers cell in 14px Text 2 saying where the number comes from. A total row is ruled 1px Text above and 3px double Text below. Outcome counts use the same rows with a squared marker per status. On a screen that lists several agents, each agent's numbers sit in its own agent panel (Overview, below), never in a block for one agent alone.
 
 ### Decision Queue
 What waits on the reader. Ruled rows on a Rule line: a 9px amber square, the title at 16px 600 with the case reference, a 14px Text 2 line of who, where, how long and why, the amount at 16px 600, and Review in ink. Oldest first. When nothing waits, a single Text 2 line says so.
@@ -379,6 +379,9 @@ Terms in running text (confidence, three-way match, eval pass rate, budget, mode
 
 ### Skip Link
 The first focusable element is "Skip to Main Content", shown on focus in ink. It moves focus to the content without changing the URL hash the router uses.
+
+### Overview: Glance Row and Agent Panels
+The Overview speaks for every agent. Under the sheet head, one ruled row of five numbers (decisions waiting, running now, closed without a person, stopped by a rule, model spend) divided by Rule hairlines, never boxed: a 14px 600 name, the value at 34px 600, a 13.5px Text 2 line saying what it covers, and a link where the number asks for action; decisions waiting carries the amber square. Below it, one panel per live agent in ruled columns (rows of three parts under 1240px, stacked under 980px), every panel the same shape so they compare: name and purpose, what waits on the reader with Review in ink, runs per day for 7 days stacked by outcome, then ruled facts. All charts share one scale and one key above them. Outcome colours are status colours only: Done Green closed by the agent, a quiet slate closed after a decision, amber waiting, Stop Red stopped by a rule, Rule-coloured still running; 2px sheet-coloured gaps between segments; hovering or focusing a day shows its numbers, and a hidden table carries them for screen readers. Panels use neutral words (Neutral Portal Rule).
 
 ### Data Marks
 Budget and progress tracks (5–6px, Track with an Ink fill, amber when over), comparison bars (22px, Held Slate with the variance in amber) and a threshold meter. Marks are flat fills with a 2px radius and always sit beside the number they show.

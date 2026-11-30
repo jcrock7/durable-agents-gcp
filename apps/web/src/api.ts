@@ -290,6 +290,29 @@ export interface Mission {
     manualCostPerCaseUsd: number | null;
   };
   servers: Array<{ name: string; kind: string; ready: number; replicas: number; hpa?: { min: number; max: number; current: number; cpuPercent: number | null } }>;
+  /** Per-agent figures over the loaded cases: outcomes by day for the last 7 days, and each agent's rates. Absent on older APIs. */
+  agents?: AgentOverview[];
+}
+
+/** How a case stands on the Overview chart. */
+export type Outcome = "auto" | "decided" | "waiting" | "stopped" | "open";
+
+export interface AgentOverview {
+  agentId: string;
+  cases: number;
+  /** The load limit cut off older cases inside the 7 days: the chart shows at least this many. */
+  capped: boolean;
+  days: Array<{ day: string } & Record<Outcome, number>>;
+  closed: number;
+  closedWithoutPerson: number;
+  closedWithoutPersonPct: number | null;
+  /** Every case ends with a person deciding, by design. */
+  alwaysReviewed: boolean;
+  waiting: number;
+  waitingAmountCents: number;
+  oldestWaitingSince: string | null;
+  medianSecondsToProposal: number | null;
+  costPerCaseUsd: number | null;
 }
 
 /** A failed request in words a reviewer can act on; the API's own message when it sent one. */

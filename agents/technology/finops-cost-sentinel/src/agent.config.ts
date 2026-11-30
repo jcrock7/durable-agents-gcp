@@ -32,8 +32,21 @@ export const agentConfig = {
       "finops-write:record_answer",
       "finops-write:record_recommendation",
       "finops-write:set_recommendation_status",
+      // M6: approved changes go out as one pull request in the pinned repository (apps/mcp-github).
+      "github:get_main_sha",
+      "github:create_branch",
+      "github:push_files",
+      "github:create_pull_request",
     ],
-    workflowOnly: ["finops-write:record_answer", "finops-write:record_recommendation", "finops-write:set_recommendation_status"],
+    workflowOnly: [
+      "finops-write:record_answer",
+      "finops-write:record_recommendation",
+      "finops-write:set_recommendation_status",
+      "github:get_main_sha",
+      "github:create_branch",
+      "github:push_files",
+      "github:create_pull_request",
+    ],
   },
 
   analysis: {
@@ -67,6 +80,12 @@ export const agentConfig = {
     productionProjects: ["tw-prod"],
   },
 
+  /**
+   * Approved recommendations as a change request: one pull request per case in the github server's
+   * pinned repository. Off, or with the server not deployed, the decision is still recorded.
+   */
+  changeRequests: { enabled: true },
+
   /** How long recommendations wait for a decision, and how long a case takes follow-up questions. */
   review: { days: 7 },
   followUp: { days: 7 },
@@ -74,3 +93,14 @@ export const agentConfig = {
 } as const;
 
 export type AgentConfig = typeof agentConfig;
+
+/**
+ * The allow-list narrowed to some servers. Listing tools opens a session with every server in the
+ * policy, so each activity gets only the servers it uses: the bill's servers for analysis, github
+ * only for the change request (a cluster without the github server still answers questions).
+ */
+export function policyFor(servers: readonly string[]) {
+  const on = (ref: string) => servers.includes(ref.slice(0, ref.indexOf(":")));
+  return { allow: agentConfig.tools.allow.filter(on), workflowOnly: agentConfig.tools.workflowOnly.filter(on) };
+}
+export const BILL_SERVERS = ["finops-read", "finops-write"] as const;

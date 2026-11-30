@@ -58,7 +58,7 @@ describe("Cost Sentinel in the portal", () => {
     expect(f.approval.alwaysFor).toEqual(["stop_idle", "rightsize", "schedule_hours"]);
     expect(f.guardrails.join(" ")).toMatch(/never a SQL statement/);
     expect(f.guardrails.join(" ")).toMatch(/tw-prod/);
-    expect(Object.keys(f.writes)).toEqual(["finops-write:record_answer", "finops-write:record_recommendation", "finops-write:set_recommendation_status"]);
+    expect(Object.keys(f.writes)).toEqual(["github:create_branch", "github:push_files", "github:create_pull_request", "finops-write:record_answer", "finops-write:record_recommendation", "finops-write:set_recommendation_status"]);
     expect(f.layout.case.main).toEqual(expect.arrayContaining(["answer", "drivers", "proposal", "followup"]));
   });
 

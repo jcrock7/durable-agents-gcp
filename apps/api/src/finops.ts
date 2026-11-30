@@ -29,6 +29,8 @@ export interface FinopsCase {
   earlier: AnyState[];
   recommendations: AnyState[];
   droppedRecommendations: Array<{ resourceId: string; reason: string }>;
+  /** M6: the pull request carrying approved changes, or why none was opened. */
+  changeRequests: Array<{ opened: boolean; number?: number; url?: string; path: string; reason?: string }>;
   /** Monthly saving of the recommendations still waiting for a decision, and of all of them. */
   proposedSavingCents: number;
   totalSavingCents: number;
@@ -106,6 +108,13 @@ export function finopsOf(state: AnyState | undefined): FinopsCase | undefined {
     earlier,
     recommendations,
     droppedRecommendations: Array.isArray(state.droppedRecommendations) ? state.droppedRecommendations : [],
+    changeRequests: (Array.isArray(state.changeRequests) ? state.changeRequests : []).map((c: AnyState) => ({
+      opened: c.opened === true,
+      ...(typeof c.number === "number" ? { number: c.number } : {}),
+      ...(typeof c.url === "string" && /^https:\/\/github\.com\//.test(c.url) ? { url: c.url } : {}),
+      path: String(c.path ?? ""),
+      ...(c.reason ? { reason: String(c.reason) } : {}),
+    })),
     proposedSavingCents: sum(recommendations.filter((r) => r.status === "proposed")),
     totalSavingCents: sum(recommendations),
     evidence: (Array.isArray(state.evidence) ? state.evidence : []).map((e: AnyState) => finopsEvidenceOf(e, cited)),

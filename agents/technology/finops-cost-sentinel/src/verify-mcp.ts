@@ -8,12 +8,14 @@
 import { ApplicationFailure } from "@temporalio/common";
 import { connectHttp, McpToolbox, resultText } from "@agents/agent-kit";
 import { rows } from "./activities.js";
-import { agentConfig } from "./agent.config.js";
+import { BILL_SERVERS, policyFor } from "./agent.config.js";
 
 const checks: Array<[string, () => Promise<string>]> = [];
 const check = (name: string, fn: () => Promise<string>) => checks.push([name, fn]);
 
-const toolbox = new McpToolbox({ policy: agentConfig.tools, connect: (server) => connectHttp(server) });
+// The bill's servers; the github server (change requests, M6) is the CVE Remediator's and is checked by its own verify script.
+const policy = policyFor(BILL_SERVERS);
+const toolbox = new McpToolbox({ policy, connect: (server) => connectHttp(server) });
 const read = async (tool: string, args: Record<string, unknown>) => {
   const result = await toolbox.call(`finops-read:${tool}`, args, "activity");
   if (result.isError) throw new Error(resultText(result, 500));
@@ -25,7 +27,7 @@ check("tools listed per server (allow-listed only)", async () => {
   const tools = await toolbox.listTools();
   const byServer = new Map<string, string[]>();
   for (const t of tools) byServer.set(t.server, [...(byServer.get(t.server) ?? []), t.name]);
-  const missing = agentConfig.tools.allow.filter((ref) => !tools.some((t) => t.ref === ref));
+  const missing = policy.allow.filter((ref) => !tools.some((t) => t.ref === ref));
   if (missing.length) throw new Error(`allow-listed tools not offered by their servers: ${missing.join(", ")}`);
   return [...byServer].map(([s, names]) => `${s}: ${names.length}`).join("; ");
 });

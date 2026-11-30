@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Context, log } from "@temporalio/activity";
+import { ApplicationFailure } from "@temporalio/common";
 import {
   connectHttp,
   gatewayCostUsd,
@@ -22,8 +23,9 @@ import {
   type ToolCaller,
 } from "@agents/agent-kit";
 import { generateText, Output, type LanguageModel } from "ai";
-import { agentConfig } from "./agent.config.js";
+import { agentConfig, BILL_SERVERS, policyFor } from "./agent.config.js";
 import { addDays, breakdownFrom, days, detectInstructions, filterArgs, OTHER, toCents, type Breakdown, type Filter, type Scope } from "./analysis.js";
+import { changeBranch, changeFile, changePath, changePullRequest, type ChangeRequestInput } from "./changes.js";
 import { EXPLAIN_SYSTEM, explainPrompt, INVESTIGATE_SYSTEM, investigatePrompt, SCOPE_SYSTEM, scopePrompt, splitNotes } from "./prompts/index.js";
 import { addCall, emptyProgress, resumeFrom, type Progress } from "./progress.js";
 import { ExplanationSchema, ScopeSchema, type ExplanationOutput, type ScopeOutput, type WasteCheck } from "./schemas.js";
@@ -101,6 +103,7 @@ export interface WasteCandidate {
   basis: string;
   rationale: string;
   evidenceRefs: string[];
+  change?: { from: string; to: string };
 }
 
 /**
@@ -112,8 +115,9 @@ export function createActivities({ models, connect = (server) => connectHttp(ser
   const withToolbox = async <T>(
     fn: (toolbox: McpToolbox) => Promise<T>,
     hooks: Pick<McpToolboxOptions, "onResult" | "onCall" | "replay"> = {},
+    servers: readonly string[] = BILL_SERVERS,
   ): Promise<T & { calls: ToolCallRecord[] }> => {
-    const toolbox = new McpToolbox({ policy: agentConfig.tools, connect, ...hooks });
+    const toolbox = new McpToolbox({ policy: policyFor(servers), connect, ...hooks });
     try {
       const value = await fn(toolbox);
       return { ...value, calls: toolbox.calls };
@@ -364,6 +368,7 @@ export function createActivities({ models, connect = (server) => connectHttp(ser
             subAccountId: String(f.row.sub_account_id),
             ...(tagTeam(f.row.tags) ? { team: tagTeam(f.row.tags) } : {}),
             monthlySavingCents: toCents(s?.monthly_saving),
+            ...(f.type === "rightsize" && s?.current_sku && s?.smaller_sku ? { change: { from: String(s.current_sku), to: String(s.smaller_sku) } } : {}),
             basis: String(s?.basis ?? ""),
             rationale: `${f.why} [${f.ref}]; saving per estimate_savings [${saving.ref}].`,
             evidenceRefs: [f.ref, saving.ref],
@@ -371,6 +376,32 @@ export function createActivities({ models, connect = (server) => connectHttp(ser
         }
         return { evidence, candidates, window: { start, end, days: days({ start, end }) } };
       });
+    },
+
+    /**
+     * M6: one pull request in the pinned repository carrying the approved changes as
+     * finops/changes/<case>.yaml. Idempotent: a retry finds its branch at the same commit, push_files
+     * returns the same commit, and create_pull_request returns the open one.
+     */
+    async openChangeRequest(input: ChangeRequestInput) {
+      const ids = input.recommendations.filter((r) => r.status === "approved").map((r) => r.id ?? 0);
+      if (ids.length === 0) throw ApplicationFailure.nonRetryable("nothing approved: no change request to open", "InvalidInput");
+      const branch = changeBranch(input.caseId);
+      const path = changePath(input.caseId);
+      return withToolbox(async (t) => {
+        const json = <T>(ref: string, result: McpCallResult): T => {
+          if (result.isError) throw new Error(`${ref}: ${resultText(result, 500)}`);
+          return (result.structuredContent as T | undefined) ?? (JSON.parse(resultText(result, 1_000_000)) as T);
+        };
+        const { sha } = json<{ sha: string }>("github:get_main_sha", await call(t, "github:get_main_sha", {}));
+        const created = await call(t, "github:create_branch", { branch, sha, resetIfNoOpenPr: true });
+        // A retry after the push finds the branch already at its own commit: carry on.
+        if (created.isError && !/already exists at \S+, not /.test(resultText(created, 1_000))) json("github:create_branch", created);
+        json("github:push_files", await call(t, "github:push_files", { branch, baseSha: sha, message: `FinOps: approved cost changes from ${input.caseId}`, files: [{ path, content: changeFile(input) }] }));
+        const pr = changePullRequest(input);
+        const opened = json<{ number: number; url: string }>("github:create_pull_request", await call(t, "github:create_pull_request", { head: branch, title: pr.title, body: pr.body, labels: pr.labels }));
+        return { opened: true as const, number: opened.number, url: opened.url, branch, path, recommendationIds: ids };
+      }, {}, ["github"]);
     },
 
     /** Write tools: called only by the workflow. */

@@ -243,6 +243,9 @@ export const AGENTS: AgentEntry[] = [
     },
     approval: { alwaysFor: ["stop_idle", "rightsize", "schedule_hours"] },
     writes: {
+      "github:create_branch": { label: "Change branch created", rule: "Only after a person approves the recommendations: one finops/ branch per case in the pinned repository." },
+      "github:push_files": { label: "Change file pushed", rule: "The approved changes as finops/changes/<case>.yaml, only after approval." },
+      "github:create_pull_request": { label: "Change request opened", rule: "Only after approval: the owning teams merge it, or close it to decline. The agent changes no infrastructure." },
       "finops-write:record_answer": { label: "Answer recorded", rule: "Every answer is recorded with its evidence references as soon as it is written; recording an answer changes nothing and needs no approval." },
       "finops-write:record_recommendation": { label: "Recommendation recorded", rule: "A recommendation is recorded as proposed when the waste scan finds it, before anyone decides; recording it changes nothing." },
       "finops-write:set_recommendation_status": { label: "Recommendation decision recorded" },

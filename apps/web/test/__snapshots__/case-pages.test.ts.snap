@@ -614,7 +614,7 @@ outcome ok · 12 ms</pre>
 </main>
 <section class="dbar" aria-label="Your decision">
 <div class="what">
-<b>If you approve:</b> all 2 recommendations are recorded as approved, with you as the approver: ml-platform is asked to stop gke-training-gpu-pool-1 and gke-training-gpu-pool-2, saving about $21,435.64 a month by the query&#x27;s estimate. The agent changes no infrastructure itself.</div>
+<b>If you approve:</b> all 2 recommendations are recorded as approved, with you as the approver: ml-platform is asked to stop gke-training-gpu-pool-1 and gke-training-gpu-pool-2, saving about $21,435.64 a month by the query&#x27;s estimate. The agent opens one pull request with the approved changes for the owners to merge; it changes no infrastructure itself.</div>
 <div class="dbar-actions">
 <button type="button" class="btn primary" aria-haspopup="dialog" aria-keyshortcuts="A">Approve Recommendations…</button>
 <button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="S">Reject Recommendations…</button>
@@ -904,6 +904,14 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 </tbody>
 </table>
 </div>
+<h3>Change Request</h3>
+<ul class="rules">
+<li class="ok">
+<span class="sr">Opened:</span>
+<div>
+<a href="https://github.com/example/fleet/pull/41">pull request #41</a> adds <span class="mono">finops/changes/cost-3.yaml</span>; the owning teams merge it, or close it to decline.</div>
+</li>
+</ul>
 </section>
 <section class="sec" aria-labelledby="earlier-h">
 <h2 id="earlier-h">Earlier Answers <span class="sec-sub">1 before the latest follow-up</span>

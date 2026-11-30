@@ -41,7 +41,7 @@ export function approveEffect(recs: AnyState[], savingCents: number): string {
   const owners = [...new Set(recs.map((r) => r.team).filter(Boolean))];
   const names = recs.map((r) => r.resourceName).join(" and ");
   const what = [...new Set(recs.map((r) => DOES[r.type] ?? "change"))].join(" or ");
-  return `all ${recs.length} ${recs.length === 1 ? "recommendation is" : "recommendations are"} recorded as approved, with you as the approver: ${owners.length ? owners.join(", ") : "the owners"} ${owners.length === 1 ? "is" : "are"} asked to ${what} ${names}, saving about ${cents(savingCents)} a month by the query's estimate. The agent changes no infrastructure itself.`;
+  return `all ${recs.length} ${recs.length === 1 ? "recommendation is" : "recommendations are"} recorded as approved, with you as the approver: ${owners.length ? owners.join(", ") : "the owners"} ${owners.length === 1 ? "is" : "are"} asked to ${what} ${names}, saving about ${cents(savingCents)} a month by the query's estimate. The agent opens one pull request with the approved changes for the owners to merge; it changes no infrastructure itself.`;
 }
 
 export const REJECT_EFFECT = "all the recommendations are recorded as rejected, with your reason. Nothing changes, the answer stays as it is, and the agent does not propose them again on this case.";
@@ -349,6 +349,24 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
               </tbody>
             </table>
           </div>
+        )}
+        {(f?.changeRequests ?? []).length > 0 && (
+          <>
+            <h3>Change Request</h3>
+            <ul className="rules">
+              {f!.changeRequests.map((c) => (
+                <RuleLine key={c.path} tone={c.opened ? "ok" : "note"} label={c.opened ? "Opened:" : "Not opened:"}>
+                  {c.opened ? (
+                    <>
+                      {c.url ? <a href={c.url}>pull request #{c.number}</a> : <>pull request #{c.number}</>} adds <span className="mono">{c.path}</span>; the owning teams merge it, or close it to decline.
+                    </>
+                  ) : (
+                    <>the approval is recorded, but no pull request was opened: {plain(c.reason ?? "unknown reason")}.</>
+                  )}
+                </RuleLine>
+              ))}
+            </ul>
+          </>
         )}
         {(f?.droppedRecommendations ?? []).length > 0 && (
           <>

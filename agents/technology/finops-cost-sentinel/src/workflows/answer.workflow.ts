@@ -10,7 +10,7 @@ import type { Answer, CaseResult, CaseState, CaseStatus, DataFindings, Driver, E
 
 // Deterministic orchestration only: every model and tool call is an activity.
 const { scopeQuestion, investigate, explain } = proxyActivities<Activities>(MODEL_CALL_OPTIONS);
-const { measure, breakdown, dataChecks, lookupOwners, wasteScan, recordAnswer, recordRecommendation, setRecommendationStatus } = proxyActivities<Activities>(TOOL_CALL_OPTIONS);
+const { measure, breakdown, dataChecks, lookupOwners, wasteScan, recordAnswer, recordRecommendation, setRecommendationStatus, openChangeRequest } = proxyActivities<Activities>(TOOL_CALL_OPTIONS);
 
 export const REVIEW_TIMEOUT = `${agentConfig.review.days} days` as const;
 export const FOLLOW_UP_WINDOW = `${agentConfig.followUp.days} days` as const;
@@ -48,6 +48,7 @@ export async function answerCostQuestion(rawInput: QuestionInput): Promise<CaseR
     droppedRecommendations: [],
     followUps: [],
     draftVersion: 0,
+    changeRequests: [],
     timeline: [],
     toolCalls: [],
     skillVersions: {},
@@ -302,6 +303,25 @@ export async function answerCostQuestion(rawInput: QuestionInput): Promise<CaseR
       "done",
       status === "expired" ? `Nobody decided within ${REVIEW_TIMEOUT}; the recommendations are recorded as not reviewed.` : `${verdict?.reviewer ?? "A reviewer"} ${status} the recommendations${verdict?.feedback?.trim() ? `: ${verdict.feedback.trim()}` : ""}.`,
     );
+
+    // M6: approved changes leave as one pull request for the owning teams to merge. A failure to
+    // open it (no github server deployed, GitHub down after retries) is recorded, never fatal: the
+    // decision itself is already recorded.
+    if (status === "approved" && agentConfig.changeRequests.enabled) {
+      enter("opening_change_request");
+      const branch = `finops/${caseId}`;
+      const path = `finops/changes/${caseId}.yaml`;
+      try {
+        const pr = await openChangeRequest({ caseId, question: state.answer?.question ?? input.question, approver: verdict?.reviewer ?? "a reviewer", approvedOn: new Date().toISOString().slice(0, 10), recommendations: set });
+        record(pr);
+        state.changeRequests.push({ opened: true, number: pr.number, url: pr.url, branch: pr.branch, path: pr.path, recommendationIds: pr.recommendationIds });
+        step("Change request opened", `pull request #${pr.number}: ${pr.path}`, "done", `Opened pull request #${pr.number} with the approved changes for the owning teams to merge; the agent changes nothing itself.`);
+      } catch (error) {
+        const reason = (error as Error & { cause?: Error }).cause?.message ?? (error as Error).message;
+        state.changeRequests.push({ opened: false, branch, path, recommendationIds: set.map((r) => r.id ?? 0), reason });
+        step("No change request", reason, "done", `The approval is recorded, but no pull request was opened: ${reason}.`);
+      }
+    }
   }
 
   function finalStatus(): CaseStatus {

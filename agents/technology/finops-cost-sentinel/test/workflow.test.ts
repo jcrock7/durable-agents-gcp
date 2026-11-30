@@ -126,6 +126,15 @@ function mockActivities(script: Script = {}, overrides: Partial<Activities> = {}
     recordAnswer: vi.fn(async () => ({ answerId: 1, calls: [] })),
     recordRecommendation: vi.fn(async () => ({ recommendationId: ++ids, calls: [] })),
     setRecommendationStatus: vi.fn(async () => ({ updated: 1, calls: [] })),
+    openChangeRequest: vi.fn(async ({ caseId, recommendations }: { caseId: string; recommendations: Array<{ id?: number; status: string }> }) => ({
+      opened: true,
+      number: 41,
+      url: "https://github.com/acme/fleet/pull/41",
+      branch: `finops/${caseId}`,
+      path: `finops/changes/${caseId}.yaml`,
+      recommendationIds: recommendations.filter((r) => r.status === "approved").map((r) => r.id ?? 0),
+      calls: [],
+    })),
     ...overrides,
   } as unknown as Activities;
 }
@@ -269,6 +278,35 @@ describe("answerCostQuestion", () => {
     expect(state.recommendations[0]).toMatchObject({ status: "approved", decidedBy: "platform.lead" });
   });
 
+  it("M6: approved recommendations go out as one change-request pull request, after the decision is recorded", async () => {
+    const acts = mockActivities({ scopes: [scopeOut({ kind: "waste", comparisonStart: "", comparisonEnd: "", wasteChecks: ["idle"] })], candidates: [candidate(), candidate({ resourceId: "pool-2", resourceName: "gke-training-gpu-pool-2" })] });
+    const { result, state } = await run(acts, async (handle) => {
+      await waitFor(handle, (x) => x.stage === "awaiting_review", "review");
+      await submitReview(handle, { approved: true, reviewer: "ml.lead" });
+    });
+    expect(result.status).toBe("answered_with_recommendations");
+    const args = vi.mocked(acts.openChangeRequest).mock.calls[0]![0];
+    expect(args).toMatchObject({ approver: "ml.lead" });
+    expect(args.recommendations.map((r) => r.status)).toEqual(["approved", "approved"]);
+    expect(vi.mocked(acts.setRecommendationStatus).mock.invocationCallOrder.at(-1)!).toBeLessThan(vi.mocked(acts.openChangeRequest).mock.invocationCallOrder[0]!);
+    expect(state.changeRequests).toEqual([expect.objectContaining({ opened: true, number: 41, recommendationIds: [1, 2] })]);
+    expect(state.timeline.some((t) => t.name === "Change request opened")).toBe(true);
+  });
+
+  it("M6: a change request that can't be opened is recorded, and the approval stands", async () => {
+    const acts = mockActivities(
+      { scopes: [scopeOut({ kind: "waste", comparisonStart: "", comparisonEnd: "", wasteChecks: ["idle"] })], candidates: [candidate()] },
+      { openChangeRequest: vi.fn(async () => { throw ApplicationFailure.nonRetryable("github: connection refused", "Unavailable"); }) as unknown as Activities["openChangeRequest"] },
+    );
+    const { result, state } = await run(acts, async (handle) => {
+      await waitFor(handle, (x) => x.stage === "awaiting_review", "review");
+      await submitReview(handle, { approved: true, reviewer: "ml.lead" });
+    });
+    expect(result.status).toBe("answered_with_recommendations");
+    expect(state.recommendations[0]!.status).toBe("approved");
+    expect(state.changeRequests).toEqual([expect.objectContaining({ opened: false, reason: expect.stringMatching(/connection refused/) })]);
+  });
+
   it("records a rejection with its reason", async () => {
     const acts = mockActivities({ scopes: [scopeOut({ kind: "waste", comparisonStart: "", comparisonEnd: "", wasteChecks: ["idle"] })], candidates: [candidate()] });
     const { result, state } = await run(acts, async (handle) => {
@@ -277,6 +315,7 @@ describe("answerCostQuestion", () => {
     });
     expect(result.status).toBe("recommendations_rejected");
     expect(state.reviewNote).toBe("The pool is reserved for next week's run.");
+    expect(acts.openChangeRequest).not.toHaveBeenCalled();
     expect(state.answer!.cause).toBe("idle");
     expect(state.answer!.headline.flat).toBe(false);
   });

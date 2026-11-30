@@ -84,11 +84,14 @@ export interface Recommendation {
   basis: string;
   rationale: string;
   evidenceRefs: string[];
+  /** For rightsizing: the machine type now and the one proposed. */
+  change?: { from: string; to: string };
   status: "proposed" | "approved" | "rejected" | "expired";
   decidedBy?: string;
 }
 
 export type Stage =
+  | "opening_change_request"
   | "scoping"
   | "measuring"
   | "checking_data"
@@ -135,6 +138,8 @@ export interface CaseState {
   /** When the case stops taking follow-ups. */
   openUntil?: string;
   draftVersion: number;
+  /** The pull request carrying approved changes (M6), or why none was opened. */
+  changeRequests: Array<{ opened: boolean; number?: number; url?: string; branch: string; path: string; recommendationIds: number[]; reason?: string }>;
   reviewer?: string;
   reviewNote?: string;
   timeline: TimelineStep[];

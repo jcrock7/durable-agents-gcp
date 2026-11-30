@@ -175,6 +175,7 @@ export const approvedOpen = {
   answers: [answer, followUpAnswer],
   evidence: [...evidence, { ref: "E10", source: "finops-read:compare_periods", args: { dimension: "environment", sub_account: "tw-ml-research" }, excerpt: csv(ENVS), breakdown: breakdown("environment", ENVS) }],
   recommendations: [rec(1), rec(2)].map((r) => ({ ...r, status: "approved", decidedBy: "maria.lead@tidewater.example" })),
+  changeRequests: [{ opened: true, number: 41, url: "https://github.com/example/fleet/pull/41", branch: "finops/cost-3", path: "finops/changes/cost-3.yaml", recommendationIds: [1, 2] }],
   followUps: [{ question: "Break that down by environment", asker: "maria.lead@tidewater.example", at: C(30) }],
   openUntil: "2026-12-06T08:40:00.000Z",
   timeline: [

@@ -225,7 +225,7 @@ export function createGithubTools(deps: { repo: Repo; token: string; fetch: Fetc
     },
 
     async createBranch({ branch, sha, resetIfNoOpenPr = false }) {
-      // Only cve/ branches, with or without a reset.
+      // Only cve/ and finops/ branches, with or without a reset.
       assertBranch(branch);
       const existing = await getRefSha(branch);
       if (existing !== undefined) {

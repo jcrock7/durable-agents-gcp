@@ -4,7 +4,7 @@ import { DOCS, repoLink } from "./docs.js";
 import { actionRate, gapSentence, latestRun, pct, ranNote, series, setLabel, type Series } from "./evals.js";
 import { Term } from "./Glossary.js";
 import { hashQuery, setHashQuery } from "./routes.js";
-import { Mark, SheetHead } from "./sheet.js";
+import { SheetHead } from "./sheet.js";
 import { useTabs } from "./tabs.js";
 
 const EVALS_PATH = (agentId: string) => `agents/general/${agentId}/evals`;
@@ -49,7 +49,7 @@ export function EvalsView({ agents }: { agents: Agent[] }) {
             ) : undefined
           }
         />
-        {evals.error && !evals.data && <div className="error">Could not load the evals: {evals.error}</div>}
+        {evals.error && !evals.data && <div className="error" role="alert">Could not load the evals ({evals.error}). The API may be older than this portal: redeploy it, then reload.</div>}
         {!evals.data && !evals.error && <p className="empty">Loading the evals…</p>}
         {evals.data && agent && <EvalsBody agent={agent} e={evals.data} />}
       </div>
@@ -95,7 +95,6 @@ function MeasureCell({ m, run }: { m: Measure | undefined; run: RunRecord | unde
     return (
       <td className="num muted">
         {m?.note ?? "Not recorded"}
-        <Mark k="absent" />
       </td>
     );
   }

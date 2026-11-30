@@ -1,6 +1,6 @@
 /* Agent portal theme tokens (ADR-0021). Mirrors the token blocks at the top of apps/web/src/styles.css, which is the
-   source of truth; DESIGN.md names each token's job. The main panel is the working-paper sheet
-   (agent-screen-guidelines.md): beige desk, off-white sheet, warm hairline rules, pencil marks, the rail's ink only in
+   source of truth; DESIGN.md names each token's job. The main panel is one ruled page per screen
+   (agent-screen-guidelines.md): beige desk, off-white sheet, warm hairline rules, plain numbers, the rail's ink only in
    primary buttons and the decision bar. Light is the default; set data-theme="dark" on the app root for dark.
    Updated 22 Nov 2026 to the working-paper values; the earlier grey-desk values and the unused --agent-<id> identity
    colours were removed (an agent may not add colours). */
@@ -9,7 +9,7 @@
   --bg: #EFE9DD; --surface: #FCFAF5; --surface-2: #F5F1E8; --hover: #F1ECE1;
   --border: #E3DACB; --border-strong: #D3C8B4; --rule: #D3C8B4;
   --text: #24211C; --text-2: #575046; --text-3: #635B50;
-  /* Ink (primary buttons, decision bar) and pencil (marks only). */
+  /* Ink (primary buttons, decision bar) and pencil (reserved, unused since the per-figure marks were removed). */
   --ink: #161B22; --on-ink: #FFFFFF; --pencil: #B23A2B;
   --accent: #161B22; --on-accent: #FFFFFF; --accent-weak: #EDE6D8; --link: #0B5CAD; --link-hover: #08467F;
   --bar: #8FA3BF; --track: #E3DACB;

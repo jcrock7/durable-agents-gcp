@@ -56,14 +56,14 @@ export function StepStrip({ steps, action, initial, chapters }: { steps: Step[];
       <div className="panel sdw" aria-live="polite">
         <div className="row hd">
           <h2 className="sdw-h">
-            {chapterOf ? `Chapter ${grouped!.indexOf(chapterOf) + 1} · ${chapterOf.title}: ` : ""}
+            {chapterOf ? `${chapterOf.title} · ` : ""}
             Step {sel + 1} of {steps.length}
             {chapterOf && chapterOf.title === selected.title ? "" : ` · ${selected.title}`}
           </h2>
-          <span>{grouped ? "Select a chapter above, or a step below" : "Select any step above to see what the agent did"}</span>
+          <span>{grouped ? "Select a stage above, or a step below" : "Select any step above to see what the agent did"}</span>
           {chapters && chapters.length > 1 && (
             <button type="button" className="link-btn" aria-pressed={all} onClick={() => setAll(!all)}>
-              {all ? "Show Chapters" : `Show All ${steps.length} Steps`}
+              {all ? "Show Stages" : `Show All ${steps.length} Steps`}
             </button>
           )}
           {action && (

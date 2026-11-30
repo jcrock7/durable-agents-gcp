@@ -38,6 +38,13 @@ export function ReviewBar(props: {
   approveNote?: boolean;
   /** Ready-made feedback for Send Back, so a phone user can pick one instead of typing. */
   sendBackPresets?: string[];
+  /**
+   * For an agent whose "no" ends the proposal rather than revising it: the button and dialog name for it
+   * (default "Send Back to Agent"), its short name in the key hint, and the label of its required text.
+   */
+  sendBackLabel?: string;
+  sendBackShort?: string;
+  sendBackField?: string;
   onChanged: () => void;
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
@@ -49,6 +56,7 @@ export function ReviewBar(props: {
   const dialog = useRef<HTMLDialogElement>(null);
   const conflict = Boolean(props.conflictHint);
   const specialist = props.specialist ?? "Specialist";
+  const backLabel = props.sendBackLabel ?? "Send Back to Agent";
   // The native dialog gives the focus trap, Escape to close and the backdrop.
   useEffect(() => {
     const d = dialog.current;
@@ -99,7 +107,7 @@ export function ReviewBar(props: {
     mode === "approve"
       ? { title: props.approveLabel, effect: props.ifApprove, label: conflict ? "Reason for Approving Against the Policy" : "Note for the Record (Optional)", text: reason, set: setReason, required: conflict, confirm: props.approveLabel, placeholder: conflict ? "Why this should be approved although the policy points elsewhere" : "Anything the record should say about this approval" }
       : mode === "back"
-        ? { title: "Send Back to Agent", effect: props.ifSendBack, label: "Feedback for the Agent", text: feedback, set: setFeedback, required: true, confirm: "Send Back to Agent", placeholder: props.sendBackHint ?? "Tell the agent what to do instead" }
+        ? { title: backLabel, effect: props.ifSendBack, label: props.sendBackField ?? "Feedback for the Agent", text: feedback, set: setFeedback, required: true, confirm: backLabel, placeholder: props.sendBackHint ?? "Tell the agent what to do instead" }
         : mode === "escalate"
           ? { title: `Escalate to ${specialist}`, effect: props.ifEscalate ?? "", label: `Note for the ${specialist}`, text: note, set: setNote, required: true, confirm: "Confirm Escalation", placeholder: props.escalateHint ?? "What the specialist should check" }
           : null;
@@ -118,7 +126,7 @@ export function ReviewBar(props: {
   );
   const actions = (first?: boolean) => {
     const approve = action("approve", props.approveLabel, !conflict, first && !conflict);
-    const back = action("back", "Send Back to Agent", conflict, first && conflict);
+    const back = action("back", backLabel, conflict, first && conflict);
     return (
       <>
         {conflict ? back : approve}
@@ -151,7 +159,7 @@ export function ReviewBar(props: {
         Recorded as {props.me}
         <span className="keys" aria-hidden="true">
           {" "}
-          · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back{props.ifEscalate ? <>, <kbd>E</kbd> Escalate</> : null}
+          · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> {props.sendBackShort ?? "Send Back"}{props.ifEscalate ? <>, <kbd>E</kbd> Escalate</> : null}
         </span>
       </span>
       {error && !mode && (

@@ -16,7 +16,14 @@ export function setLabel(name: string): string {
     .join(" ");
 }
 
-export const actionRate = (r: RunRecord | undefined): number | null => r?.measures.find((m) => m.key === "action")?.rate ?? null;
+/** The measure each agent's headline rate comes from, as the API's evals.ts picks it; unlisted agents use their first measure. */
+const HEADLINE_MEASURE: Record<string, string> = { "invoice-exception-resolver": "action", "finops-cost-sentinel": "driver" };
+
+/** A run's headline rate: the invoice agent's action accuracy, another agent's own headline measure. */
+export const actionRate = (r: RunRecord | undefined): number | null => {
+  const key = r ? (HEADLINE_MEASURE[r.agentId] ?? r.measures[0]?.key) : undefined;
+  return r?.measures.find((m) => m.key === key)?.rate ?? null;
+};
 
 /** The latest run of a set, by the API's `latest` map. */
 export const latestRun = (e: EvalsResponse, set: string): RunRecord | undefined => {

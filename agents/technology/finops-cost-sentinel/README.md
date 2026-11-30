@@ -116,6 +116,12 @@ Workflow ids: `cost-<n>`, numbered by the portal when a question is asked.
 
 The agent's screen in the portal ([portal design](../../../docs/design/agent-portal/README.md)) reads in this domain's words: a case is a **question**. The case page shows the question, the key facts (*Change* from `compare_periods`, *Period*, *Reconciled*), the answer with its citations, the driver table with "everything else", data findings, caveats, the recommendations with their savings and decision, and earlier answers when there were follow-ups. A person approves or rejects the recommendations there, and asks follow-ups while the case is open. New questions start from the agent screen.
 
+API ([`apps/api/src/finops.ts`](../../../apps/api/src/finops.ts)):
+- `POST /api/agents/finops-cost-sentinel/questions` with `{ question }` starts `cost-<n>`.
+- `POST /api/cases/:workflowId/ask` with `{ question }` sends a follow-up. It returns 409 with the workflow's reason once the case stops taking them.
+- The shared `POST /api/cases/:workflowId/review` approves or rejects the recommendations.
+- With demo controls on, `POST /api/demo/finops-sample` asks the demo question.
+
 ## Run it
 
 On k3d after `scripts/local/apply-k8s.sh` (which loads the bill), with the Temporal CLI inside the Temporal pod:

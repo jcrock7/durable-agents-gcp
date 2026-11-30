@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EvalsResponse, RunRecord } from "../src/api.js";
-import { gapSentence, pct, ranNote, series, setLabel } from "../src/evals.js";
+import { actionRate, gapSentence, pct, ranNote, series, setLabel } from "../src/evals.js";
 
 function run(over: Partial<RunRecord> & { action?: number | null }): RunRecord {
   const { action = 92 / 94, ...rest } = over;
@@ -106,5 +106,18 @@ describe("series", () => {
   it("keeps identical cases unflagged", () => {
     const pts = series([run({ startedAt: "2026-11-30T00:00:00Z" }), run({})])[0]!.points;
     expect(pts.map((p) => p.casesChanged)).toEqual([false, false]);
+  });
+});
+
+describe("another agent's runs", () => {
+  it("take their headline rate from the agent's own measure", () => {
+    const measures = [
+      { key: "cause", label: "Cause", target: "85% or more", passed: 11, total: 12, rate: 11 / 12, met: true },
+      { key: "driver", label: "Top driver", target: "90% or more", passed: 10, total: 12, rate: 10 / 12, met: false },
+    ];
+    expect(actionRate(run({ agentId: "finops-cost-sentinel", measures }))).toBeCloseTo(10 / 12);
+    expect(actionRate(run({ agentId: "audit-evidence-collector", measures }))).toBeCloseTo(11 / 12);
+    expect(actionRate(run({}))).toBeCloseTo(92 / 94);
+    expect(actionRate(undefined)).toBeNull();
   });
 });

@@ -344,6 +344,9 @@ importers:
       '@agents/cve-remediator':
         specifier: workspace:*
         version: link:../../agents/technology/cve-remediator
+      '@agents/finops-cost-sentinel':
+        specifier: workspace:*
+        version: link:../../agents/technology/finops-cost-sentinel
       '@agents/invoice-exception-resolver':
         specifier: workspace:*
         version: link:../../agents/general/invoice-exception-resolver

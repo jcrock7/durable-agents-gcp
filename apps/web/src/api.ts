@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 /** One eval run's record (schema 1), as apps/api/src/evals.ts serves it. Rates are 0..1. */
 export interface Measure {
-  key: "type" | "action" | "citations" | "person" | "cost" | "durability";
+  /** The agent's own measure name ("action", "type" for the invoice agent; "driver", "cause" for the cost agent). */
+  key: string;
   label: string;
   target: string;
   passed: number | null;
@@ -33,8 +34,10 @@ export interface RunRecord {
   errors: string[];
   totalCostUsd: number | null;
   measures: Measure[];
-  byScenario: Array<{ scenario: string; cases: number; typeRate: number | null; actionRate: number | null; blockedRate: number | null; expected: string }>;
-  misses: Array<{ invoiceId: string; scenario: string; failed: string; rationale: string }>;
+  /** Per-scenario rates: the invoice agent records type, action and blocked rates; other agents a pass rate. */
+  byScenario: Array<{ scenario: string; cases: number; typeRate?: number | null; actionRate?: number | null; blockedRate?: number | null; passedRate?: number | null; expected: string }>;
+  /** `id` names the case; older invoice records name it `invoiceId` (the API fills `id` from it). */
+  misses: Array<{ id: string; invoiceId?: string; scenario: string; failed: string; rationale: string }>;
   backfilled: boolean;
   source: string | null;
   notes: string[];
@@ -110,6 +113,8 @@ export interface CaseSummary {
   reason?: string;
   amountCents?: number;
   vendorName?: string;
+  /** The headline change an analysis case measured, in cents. */
+  changeCents?: number;
 }
 
 /** Invoice facts from the API. "derived" marks runs from before the workflow recorded them. */
@@ -227,6 +232,23 @@ export interface CaseDetail {
   research?: { question?: string; points: number; sources: number; cited: number[]; uncited: number[]; unrelated: number[]; pointSources: number[][] } | null;
   /** A pull request case: the branch and files approving pushes, the findings the draft cites, the highest severity. */
   remediation?: { branch?: string; baseSha?: string; files: string[]; cited: string[]; highestSeverity?: string } | null;
+  /** A cost question: the latest answer and earlier ones, recommendations and savings, evidence in plain words, follow-ups. */
+  finops?: {
+    question: string;
+    asker?: string;
+    answer?: AnyState;
+    earlier: AnyState[];
+    recommendations: AnyState[];
+    droppedRecommendations: Array<{ resourceId: string; reason: string }>;
+    proposedSavingCents: number;
+    totalSavingCents: number;
+    evidence: Array<{ ref: string; source: string; title: string; body: string; cited: boolean }>;
+    followUps: Array<{ question: string; asker?: string; at: string }>;
+    openUntil?: string;
+    canAsk: boolean;
+    followUpsLeft: number;
+    followUpLimit: number;
+  } | null;
 }
 
 export interface PersonReason {
@@ -433,7 +455,7 @@ export function plain(text: string | null | undefined): string {
     .replace(/^([a-z])(\S*)/, (m, first: string, rest: string) => (/[-.@_\d]/.test(rest) ? m : first.toUpperCase() + rest));
 }
 
-const SERVER: Record<string, string> = { "erp-read": "ERP", "erp-write": "ERP", docs: "Documents", "match-engine": "Match Engine", github: "GitHub", osv: "OSV", "sandbox-runner": "Sandbox" };
+const SERVER: Record<string, string> = { "erp-read": "ERP", "erp-write": "ERP", docs: "Documents", "match-engine": "Match Engine", github: "GitHub", osv: "OSV", "sandbox-runner": "Sandbox", "finops-read": "Billing", "finops-write": "Billing" };
 
 /** "erp-read:get_contract_prices" -> "ERP · Contract Prices". */
 export function sourceLabel(ref: string | null | undefined): string {
@@ -469,10 +491,13 @@ export function caseGroup(c: Pick<CaseSummary, "stage" | "status" | "needsPerson
     case "done":
     case "approved":
     case "auto_approved":
+    case "answered":
+    case "answered_with_recommendations":
       return "resolved";
     case "on_hold":
       return "hold";
     case "waiting":
+    case "open_for_follow_up":
       return "waiting";
     case "escalated":
     case "blocked":
@@ -485,6 +510,10 @@ export function caseGroup(c: Pick<CaseSummary, "stage" | "status" | "needsPerson
     case "expired":
     case "rejected_by_reviewer":
     case "rejected":
+    case "declined":
+    case "unreconciled":
+    case "recommendations_rejected":
+    case "recommendations_expired":
       return "closed";
     default:
       return "running";

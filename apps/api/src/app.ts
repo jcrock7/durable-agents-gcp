@@ -8,6 +8,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { z } from "zod";
 import { registerDemo, type ErpDemoSource } from "./demo.js";
 import { remediationOf } from "./remediation.js";
+import { finopsOf, finopsWritesOf, startCostQuestion } from "./finops.js";
 import { IAP_JWT_HEADER, isCrossSite, type IapVerifier } from "./iap.js";
 import { classifyFailover, condenseHistory, lastWorker } from "./live.js";
 import { AGENTS, MCP_SERVERS, agentById, agentForWorkflow, type AgentEntry } from "./registry.js";
@@ -64,6 +65,8 @@ export interface CaseSummary {
   /** The money the proposed action moves, in cents. */
   amountCents?: number;
   vendorName?: string;
+  /** The headline change the latest answer measured, in cents (an analysis case). */
+  changeCents?: number;
 }
 
 /** Invoice facts for the case page. "erp" when the workflow recorded them; "derived" for runs from before it did. */
@@ -160,6 +163,23 @@ export function summarize(agent: AgentEntry, run: RunInfo, state: AnyState | und
       needsPerson: !stopped && state.stage === "awaiting_review",
       costUsd: cost,
       detail: state.draftVersion ? `draft ${state.draftVersion}` : String(state.stage),
+    };
+  }
+  if (agent.id === "finops-cost-sentinel") {
+    const last = Array.isArray(state.timeline) ? state.timeline.at(-1) : undefined;
+    const change = state.answer?.headline?.deltaCents;
+    return {
+      ...base,
+      reason: stoppedReason ?? (state.status && Array.isArray(state.reasons) && state.reasons.length ? state.reasons.join("; ") : undefined),
+      ref: run.workflowId,
+      // The question names the case.
+      title: titleFrom(agent.caseTitle, state) ?? run.workflowId,
+      stage: stopped ? temporalStatus.toLowerCase() : String(state.stage),
+      status: stopped ? temporalStatus.toLowerCase() : (state.status ?? null),
+      needsPerson: !stopped && state.stage === "awaiting_review",
+      costUsd: cost,
+      ...(typeof change === "number" ? { changeCents: change } : {}),
+      detail: last ? `${last.name}${last.detail ? `: ${last.detail}` : ""}` : String(state.stage),
     };
   }
   const type = state.proposal?.exceptionType ?? state.match?.exceptionTypes?.[0] ?? "exception";
@@ -399,12 +419,13 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       facts: facts ?? null,
       evidence: evidenceSummaries(state, facts?.dueDate),
       decision: decisionOf(state) ?? null,
-      writes: writesOf(state, agent.writes),
+      writes: agent.id === "finops-cost-sentinel" ? finopsWritesOf(state, agent.writes) : writesOf(state, agent.writes),
       threshold: thresholdOf(state) ?? null,
       personReasons: personReasonsOf(state, agent),
       deadline: deadlineOf(state, agent.schedule?.reviewDays ?? daysOf(state?.reviewTimeout), agent.schedule?.onExpiry) ?? null,
       research: agent.id === "research-summarize" ? (researchOf(state) ?? null) : undefined,
       remediation: agent.id === "cve-remediator" ? (remediationOf(state) ?? null) : undefined,
+      finops: agent.id === "finops-cost-sentinel" ? (finopsOf(state) ?? null) : undefined,
     };
   });
 
@@ -506,6 +527,34 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return { workflowId };
   });
 
+  // A question about cloud spend from the portal: one case, cost-<n>, numbered here.
+  const QuestionBody = z.object({ question: z.string().trim().min(3).max(600) });
+  app.post("/api/agents/finops-cost-sentinel/questions", async (req, reply) => {
+    const body = QuestionBody.safeParse(req.body ?? {});
+    if (!body.success) return reply.code(400).send({ error: "ask a question about cloud spend, 3 to 600 characters" });
+    const workflowId = await startCostQuestion(temporal, body.data.question, identity(req, deps.localUser));
+    return { workflowId };
+  });
+
+  // A follow-up question on an open case (Temporal update "ask"). The workflow says whether it takes it.
+  const AskBody = z.object({ question: z.string().trim().min(3).max(600) });
+  app.post<{ Params: { workflowId: string } }>("/api/cases/:workflowId/ask", async (req, reply) => {
+    const { workflowId } = req.params;
+    const body = AskBody.safeParse(req.body ?? {});
+    const agent = ID.test(workflowId) ? agentForWorkflow(workflowId) : undefined;
+    if (agent?.id !== "finops-cost-sentinel" || !body.success) return reply.code(400).send({ error: "ask a follow-up question, 3 to 600 characters" });
+    try {
+      const ack = await temporal.update(workflowId, "ask", { question: body.data.question, asker: identity(req, deps.localUser) });
+      cache.clear();
+      return ack;
+    } catch (error) {
+      // The workflow's validator refuses when the case no longer takes questions, or has had its limit.
+      const e = error as (Error & { cause?: unknown }) | undefined;
+      const why = e?.cause instanceof Error && e.cause.message ? e.cause.message : e instanceof Error ? e.message : String(error);
+      return reply.code(409).send({ error: why });
+    }
+  });
+
   /** Everything Mission Control shows. */
   app.get("/api/mission", async () => {
     const built = AGENTS.filter((a) => a.built);
@@ -522,6 +571,9 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
     const events: Array<{ kind: string; agentId: string; workflowId: string; text: string; at: string }> = [];
     for (const { agent, summary, state } of all) {
+      if (state && agent.id === "finops-cost-sentinel" && state.status === "blocked") {
+        events.push({ kind: "Guardrail", agentId: agent.id, workflowId: summary.workflowId, text: state.reasons?.[0] ?? "blocked", at: state.timeline?.at(-1)?.at ?? summary.startedAt });
+      }
       if (!state || agent.id !== "invoice-exception-resolver") continue;
       const at = state.timeline?.at(-1)?.at ?? summary.startedAt;
       if (state.status === "blocked") events.push({ kind: "Guardrail", agentId: agent.id, workflowId: summary.workflowId, text: state.reasons?.[0] ?? "blocked", at });

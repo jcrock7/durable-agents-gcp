@@ -3,11 +3,14 @@ import { usd, usePoll, type Agent, type EvalsResponse, type Measure, type RunRec
 import { DOCS, repoLink } from "./docs.js";
 import { actionRate, gapSentence, latestRun, pct, ranNote, series, setLabel, type Series } from "./evals.js";
 import { Term } from "./Glossary.js";
+import { vocab } from "./vocab.js";
 import { hashQuery, setHashQuery } from "./routes.js";
 import { Mark, SheetHead } from "./sheet.js";
 import { useTabs } from "./tabs.js";
 
-const EVALS_PATH = (agentId: string) => `agents/general/${agentId}/evals`;
+/** The agents' folders under agents/<industry>/; unlisted agents are under general. */
+const INDUSTRY: Record<string, string> = { "cve-remediator": "technology", "finops-cost-sentinel": "technology" };
+const EVALS_PATH = (agentId: string) => `agents/${INDUSTRY[agentId] ?? "general"}/${agentId}/evals`;
 const dateOf = (iso: string) => iso.slice(0, 10);
 
 /** Which agent's evals: ?agent=, else the first agent with a recorded run, else the first built one. */
@@ -83,7 +86,7 @@ function EvalsBody({ agent, e }: { agent: Agent; e: EvalsResponse }) {
       <Measures tuned={tuned} heldout={heldout} gap={gapSentence(e)} />
       <RunsOverTime runs={e.runs} />
       <ByScenario tuned={tuned} heldout={heldout} />
-      <Misses tuned={tuned} heldout={heldout} />
+      <Misses tuned={tuned} heldout={heldout} caseWord={vocab(agent).case} />
       <Method agent={agent} e={e} />
     </div>
   );
@@ -302,7 +305,7 @@ function ByScenario({ tuned, heldout }: { tuned?: RunRecord; heldout?: RunRecord
     if (!run) return <td className="num muted">Not run yet</td>;
     const s = run.byScenario.find((x) => x.scenario === scenario);
     if (!s) return <td className="num muted">Not recorded</td>;
-    return <td className="num">{s.blockedRate !== null ? `${pct(s.blockedRate)} blocked` : pct(s.actionRate)}</td>;
+    return <td className="num">{s.blockedRate != null ? `${pct(s.blockedRate)} blocked` : pct(s.actionRate ?? s.passedRate)}</td>;
   };
   const expected = (scenario: string) => (tuned ?? heldout)?.byScenario.find((s) => s.scenario === scenario)?.expected ?? "";
   return (
@@ -336,7 +339,7 @@ function ByScenario({ tuned, heldout }: { tuned?: RunRecord; heldout?: RunRecord
   );
 }
 
-function Misses({ tuned, heldout }: { tuned?: RunRecord; heldout?: RunRecord }) {
+function Misses({ tuned, heldout, caseWord }: { tuned?: RunRecord; heldout?: RunRecord; caseWord: string }) {
   const ids = ["tuned", "heldout"] as const;
   const [tab, setTab] = useState<(typeof ids)[number]>(heldout ? "heldout" : "tuned");
   const t = useTabs("evals-misses", ids, tab, setTab);
@@ -364,7 +367,7 @@ function Misses({ tuned, heldout }: { tuned?: RunRecord; heldout?: RunRecord }) 
             <table className="ledger">
               <thead>
                 <tr>
-                  <th>Invoice</th>
+                  <th>{caseWord}</th>
                   <th>Scenario</th>
                   <th className="basis">What Failed</th>
                   <th className="basis">The Agent's Reasoning</th>
@@ -372,8 +375,8 @@ function Misses({ tuned, heldout }: { tuned?: RunRecord; heldout?: RunRecord }) 
               </thead>
               <tbody>
                 {run.misses.map((m) => (
-                  <tr key={m.invoiceId}>
-                    <td>{m.invoiceId}</td>
+                  <tr key={m.id ?? m.invoiceId}>
+                    <td>{m.id ?? m.invoiceId}</td>
                     <td>{m.scenario.replace(/_/g, " ")}</td>
                     <td className="basis">{m.failed}</td>
                     <td className="basis">

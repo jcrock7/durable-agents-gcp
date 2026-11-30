@@ -9,9 +9,12 @@ type Sort = "age" | "amount" | "cost";
 const ORDER: CaseGroup[] = ["needs", "waiting", "hold", "escalated", "running", "resolved", "cancelled", "closed"];
 const PAGE = 50;
 
+/** Agents whose case title is the question asked: the row leads with it, and the type is the kind of case. */
+const ASKED: Record<string, string> = { "research-summarize": "Research Brief", "finops-cost-sentinel": "Cost Question" };
+
 /** "INV-20267 · price variance" -> ["INV-20267", "Price Variance"]. */
 function split(c: CaseSummary): [string, string] {
-  if (c.agentId === "research-summarize") return [c.ref || c.workflowId, "Research Brief"];
+  if (ASKED[c.agentId]) return [c.ref || c.workflowId, ASKED[c.agentId]!];
   const [ref, ...rest] = c.title.split(" · ");
   return rest.length ? [c.ref || ref!, titleCase(rest.join(" · "))] : [c.ref || c.workflowId, c.title];
 }
@@ -161,10 +164,10 @@ export function CaseTable(props: { agentId?: string; agents?: Agent[]; initial?:
                     <tr key={c.workflowId} className="clickable" onClick={(e) => openRow(e, caseHash(c.agentId, c.workflowId))}>
                       <td data-label="Case">
                         <a className="row-link" href={caseHash(c.agentId, c.workflowId)}>
-                          {c.agentId === "research-summarize" ? c.title : ref}
+                          {ASKED[c.agentId] ? c.title : ref}
                         </a>
                         {c.vendorName && <span className="sub">{c.vendorName}</span>}
-                        {c.agentId === "research-summarize" && <span className="sub">Case {ref}</span>}
+                        {ASKED[c.agentId] && <span className="sub">Case {ref}</span>}
                       </td>
                       <td data-label="Type">
                         {kind}

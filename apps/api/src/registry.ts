@@ -99,6 +99,8 @@ export interface AgentEntry {
    * recorded wins. Unset: the reference and the recorded case type.
    */
   caseTitle?: string[];
+  /** Every case ends with a person deciding by design, so a "closed without a person" rate does not apply. */
+  alwaysReviewed?: boolean;
   /** The case takes a `recheck` signal with a reason, while it waits on someone else. */
   recheck?: boolean;
   /** This agent's words for the shared components; the rest fall back to neutral words. */
@@ -251,6 +253,7 @@ export const AGENTS: AgentEntry[] = [
     casePrefix: "research-",
     stateQuery: "progress",
     keyAlias: "agent-research-summarize",
+    alwaysReviewed: true,
     guardrails: [
       "Fetches only from en.wikipedia.org",
       "Model calls go through the gateway, which enforces the agent's budget and checks for prompt injection",

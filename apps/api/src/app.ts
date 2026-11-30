@@ -8,6 +8,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { z } from "zod";
 import { registerDemo, type ErpDemoSource } from "./demo.js";
 import { remediationOf } from "./remediation.js";
+import { agentOverview } from "./overview.js";
 import { IAP_JWT_HEADER, isCrossSite, type IapVerifier } from "./iap.js";
 import { classifyFailover, condenseHistory, lastWorker } from "./live.js";
 import { AGENTS, MCP_SERVERS, agentById, agentForWorkflow, type AgentEntry } from "./registry.js";
@@ -509,13 +510,14 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   /** Everything Mission Control shows. */
   app.get("/api/mission", async () => {
     const built = AGENTS.filter((a) => a.built);
+    const LOAD = 50;
     const [temporalOk, litellmOk, postgresOk, servers, spend, perAgent] = await Promise.all([
       temporal.healthy(),
       litellm.healthy(),
       kubernetes.postgresReady().catch(() => null),
       kubernetes.deployments(MCP_SERVERS.map((s) => s.name)).catch(() => []),
       spendByAlias(),
-      Promise.all(built.map(async (a) => ({ agent: a, cases: await casesOf(a, 50).catch(() => []) }))),
+      Promise.all(built.map(async (a) => ({ agent: a, cases: await casesOf(a, LOAD).catch(() => []) }))),
     ]);
     const all = perAgent.flatMap(({ agent, cases }) => cases.map((c) => ({ agent, ...c })));
     const dayAgo = Date.now() - 24 * 3600 * 1000;
@@ -599,6 +601,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         .slice(0, 25),
       events: events.slice(0, 15),
       value,
+      // Per-agent figures for the Overview: outcomes by day over the last 7 days, and each agent's rates.
+      agents: perAgent.map(({ agent, cases }) => agentOverview(agent, cases, { limit: LOAD, rateFloor: RATE_FLOOR })),
       servers: MCP_SERVERS.map((s) => ({ ...s, ...(servers.find((d) => d.name === s.name) ?? { ready: 0, replicas: 0 }) })),
     };
   });

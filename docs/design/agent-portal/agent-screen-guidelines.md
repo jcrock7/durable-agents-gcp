@@ -39,13 +39,13 @@ What an agent recorded is shown as recorded. A case title, a routing reason or a
 
 | Token | Light | Dark | Job |
 |---|---|---|---|
-| `desk` | #E9EEE6 | #0F1412 | Ground behind the sheet |
-| `sheet` | #FBFCF8 | #161C19 | The page surface |
-| `rule` | #C9D4C3 | #2E3A34 | Section and row rules |
-| `rule-faint` | #DCE4D7 | #222B27 | Rows inside a table |
-| `text` | #1D2420 | #E3E9E4 | Body and figures |
-| `text-2` | #4A564E | #A9B5AD | Supporting text |
-| `ink` | #161B22 | #E3E9E4 (button text #161B22) | Primary buttons, decision bar, heavy rule under the sheet header |
+| `desk` | #EFE9DD | #14120F | Ground behind the sheet |
+| `sheet` | #FCFAF5 | #1C1916 | The page surface |
+| `rule` | #D3C8B4 | #3A332B | Section and row rules |
+| `rule-faint` | #E3DACB | #2C2620 | Rows inside a table |
+| `text` | #24211C | #ECE6DC | Body and figures |
+| `text-2` | #575046 | #B8AE9F | Supporting text |
+| `ink` | #161B22 | #ECE6DC (button text #161B22) | Primary buttons, decision bar, heavy rule under the sheet header |
 | `pencil` | #B23A2B | #E0786A | Marks only |
 | `decision-amber` | #E39A1B | #E39A1B | The marker for "waiting on a person", nothing else |
 | `held-slate` | #8FA3BF | #8FA3BF | Held and settled states |

@@ -8,7 +8,7 @@
         "role": "primary",
         "displayName": "Rail Ink",
         "canonical": "#161B22",
-        "tonalRamp": ["#090C10", "#161B22", "#2C333C", "#39414B", "#4B5563", "#9CA3AF", "#C9D0D8", "#E3E9E4"]
+        "tonalRamp": ["#090C10", "#161B22", "#2C333C", "#39414B", "#4B5563", "#9CA3AF", "#C9D0D8", "#ECE6DC"]
       },
       "on-ink": { "role": "primary", "displayName": "On Ink", "canonical": "#FFFFFF" },
       "pencil": {
@@ -53,24 +53,24 @@
       "desk": {
         "role": "neutral",
         "displayName": "Columnar Desk",
-        "canonical": "#E9EEE6",
-        "tonalRamp": ["#0F1412", "#1B221F", "#2E3A34", "#56625A", "#A9B5AD", "#C9D4C3", "#E9EEE6", "#FBFCF8"]
+        "canonical": "#EFE9DD",
+        "tonalRamp": ["#14120F", "#221E1A", "#3A332B", "#635B50", "#B8AE9F", "#D3C8B4", "#EFE9DD", "#FCFAF5"]
       },
-      "sheet": { "role": "neutral", "displayName": "Sheet", "canonical": "#FBFCF8" },
-      "sheet-shade": { "role": "neutral", "displayName": "Sheet Shade", "canonical": "#F2F5EF" },
-      "row-hover": { "role": "neutral", "displayName": "Row Hover", "canonical": "#EEF2EA" },
-      "rule": { "role": "neutral", "displayName": "Hairline Rule", "canonical": "#C9D4C3" },
-      "rule-faint": { "role": "neutral", "displayName": "Row Rule", "canonical": "#DCE4D7" },
+      "sheet": { "role": "neutral", "displayName": "Sheet", "canonical": "#FCFAF5" },
+      "sheet-shade": { "role": "neutral", "displayName": "Sheet Shade", "canonical": "#F5F1E8" },
+      "row-hover": { "role": "neutral", "displayName": "Row Hover", "canonical": "#F1ECE1" },
+      "rule": { "role": "neutral", "displayName": "Hairline Rule", "canonical": "#D3C8B4" },
+      "rule-faint": { "role": "neutral", "displayName": "Row Rule", "canonical": "#E3DACB" },
       "text": {
         "role": "neutral",
-        "displayName": "Green-Black Text",
-        "canonical": "#1D2420",
-        "tonalRamp": ["#1D2420", "#2E3A34", "#4A564E", "#56625A", "#7E8A82", "#A9B5AD", "#C9D4C3", "#E3E9E4"]
+        "displayName": "Warm-Black Text",
+        "canonical": "#24211C",
+        "tonalRamp": ["#24211C", "#3A332B", "#575046", "#635B50", "#7E8A82", "#B8AE9F", "#D3C8B4", "#ECE6DC"]
       },
-      "text-2": { "role": "neutral", "displayName": "Supporting Text", "canonical": "#4A564E" },
-      "text-3": { "role": "neutral", "displayName": "Quiet Text", "canonical": "#56625A" },
-      "selection-wash": { "role": "neutral", "displayName": "Selection Wash", "canonical": "#E4EBE0" },
-      "track": { "role": "neutral", "displayName": "Track", "canonical": "#DCE4D7" },
+      "text-2": { "role": "neutral", "displayName": "Supporting Text", "canonical": "#575046" },
+      "text-3": { "role": "neutral", "displayName": "Quiet Text", "canonical": "#635B50" },
+      "selection-wash": { "role": "neutral", "displayName": "Selection Wash", "canonical": "#EDE6D8" },
+      "track": { "role": "neutral", "displayName": "Track", "canonical": "#E3DACB" },
       "rail": { "role": "neutral", "displayName": "Rail", "canonical": "#161B22" },
       "rail-line": { "role": "neutral", "displayName": "Rail Line", "canonical": "#2C333C" },
       "rail-text": { "role": "neutral", "displayName": "Rail Text", "canonical": "#C9D0D8" },
@@ -135,7 +135,7 @@
       "refersTo": "button-primary",
       "description": "The one primary action of a decision, in the rail's ink.",
       "html": "<button class=\"ds-btn ds-btn-primary\">Review</button> <button class=\"ds-btn\">Open Run View</button>",
-      "css": ".ds-btn { min-height: 44px; padding: 0 18px; border-radius: 6px; font: 600 15px 'IBM Plex Sans', system-ui, sans-serif; border: 1px solid #C9D4C3; background: transparent; color: #1D2420; white-space: nowrap; cursor: pointer; } .ds-btn:focus-visible { outline: 2px solid #161B22; outline-offset: 2px; } .ds-btn:disabled { opacity: 0.55; cursor: not-allowed; } .ds-btn-primary { border-color: #161B22; background: #161B22; color: #FFFFFF; min-width: 96px; } .ds-btn-primary:hover { filter: brightness(1.25); }"
+      "css": ".ds-btn { min-height: 44px; padding: 0 18px; border-radius: 6px; font: 600 15px 'IBM Plex Sans', system-ui, sans-serif; border: 1px solid #D3C8B4; background: transparent; color: #24211C; white-space: nowrap; cursor: pointer; } .ds-btn:focus-visible { outline: 2px solid #161B22; outline-offset: 2px; } .ds-btn:disabled { opacity: 0.55; cursor: not-allowed; } .ds-btn-primary { border-color: #161B22; background: #161B22; color: #FFFFFF; min-width: 96px; } .ds-btn-primary:hover { filter: brightness(1.25); }"
     },
     {
       "name": "Default Button",
@@ -143,7 +143,7 @@
       "refersTo": "button",
       "description": "Secondary actions, outlined in the hairline rule; an ellipsis means it opens a dialog first.",
       "html": "<button class=\"ds-btn2\">Send Back to Agent…</button>",
-      "css": ".ds-btn2 { min-height: 44px; padding: 0 18px; border-radius: 6px; font: 600 15px 'IBM Plex Sans', system-ui, sans-serif; border: 1px solid #C9D4C3; background: #FBFCF8; color: #1D2420; white-space: nowrap; cursor: pointer; } .ds-btn2:hover { background: #EEF2EA; } .ds-btn2:focus-visible { outline: 2px solid #161B22; outline-offset: 2px; }"
+      "css": ".ds-btn2 { min-height: 44px; padding: 0 18px; border-radius: 6px; font: 600 15px 'IBM Plex Sans', system-ui, sans-serif; border: 1px solid #D3C8B4; background: #FCFAF5; color: #24211C; white-space: nowrap; cursor: pointer; } .ds-btn2:hover { background: #F1ECE1; } .ds-btn2:focus-visible { outline: 2px solid #161B22; outline-offset: 2px; }"
     },
     {
       "name": "Status Tag",
@@ -151,7 +151,7 @@
       "refersTo": "status-tag",
       "description": "Status as a word with a squared marker; no box, never a pill.",
       "html": "<span class=\"ds-tag ds-tag-warn\">Needs Decision</span> <span class=\"ds-tag ds-tag-ok\">Resolved</span> <span class=\"ds-tag ds-tag-crit\">Escalated</span> <span class=\"ds-tag ds-tag-idle\">On Hold</span>",
-      "css": ".ds-tag { display: inline-flex; align-items: center; gap: 8px; margin-right: 14px; font: 600 13.5px 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; color: #1D2420; } .ds-tag::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: #4A564E; flex: none; } .ds-tag-warn::before { background: #E39A1B; } .ds-tag-ok::before { background: #1E7A34; } .ds-tag-crit::before { background: #A8281F; } .ds-tag-idle { color: #4A564E; }"
+      "css": ".ds-tag { display: inline-flex; align-items: center; gap: 8px; margin-right: 14px; font: 600 13.5px 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; color: #24211C; } .ds-tag::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: #575046; flex: none; } .ds-tag-warn::before { background: #E39A1B; } .ds-tag-ok::before { background: #1E7A34; } .ds-tag-crit::before { background: #A8281F; } .ds-tag-idle { color: #575046; }"
     },
     {
       "name": "Text Input",
@@ -159,7 +159,7 @@
       "refersTo": "input",
       "description": "Fields and search on the sheet.",
       "html": "<input class=\"ds-input\" placeholder=\"Search by case or vendor\" />",
-      "css": ".ds-input { min-height: 44px; padding: 0 12px; border: 1px solid #C9D4C3; border-radius: 6px; font: 400 15px 'IBM Plex Sans', system-ui, sans-serif; background: #FBFCF8; color: #1D2420; width: 260px; } .ds-input:focus-visible { outline: 2px solid #161B22; outline-offset: 2px; }"
+      "css": ".ds-input { min-height: 44px; padding: 0 12px; border: 1px solid #D3C8B4; border-radius: 6px; font: 400 15px 'IBM Plex Sans', system-ui, sans-serif; background: #FCFAF5; color: #24211C; width: 260px; } .ds-input:focus-visible { outline: 2px solid #161B22; outline-offset: 2px; }"
     },
     {
       "name": "Sidebar Item",
@@ -173,9 +173,9 @@
       "name": "Sheet Head",
       "kind": "custom",
       "refersTo": "sheet",
-      "description": "The page itself: one off-white sheet on the green desk, its head over a heavy rule.",
+      "description": "The page itself: one off-white sheet on the beige desk, its head over a heavy rule.",
       "html": "<div class=\"ds-desk\"><div class=\"ds-sheet\"><header class=\"ds-head\"><div class=\"ds-title\"><h1>Agent Operations, 22 Nov 2026</h1><p>Prepared by the runs · decided by you</p></div><div class=\"ds-ref\"><b>7 recent cases</b><span>2 agents live · 4 on the roadmap</span></div></header></div></div>",
-      "css": ".ds-desk { background: #E9EEE6; padding: 12px 28px 28px; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #1D2420; font-variant-numeric: tabular-nums; } .ds-sheet { background: #FBFCF8; border: 1px solid #C9D4C3; padding: 28px 32px 32px; } .ds-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px; padding-bottom: 14px; border-bottom: 2px solid #1D2420; } .ds-title { flex: 1 1 320px; } .ds-title h1 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; } .ds-title p { margin: 6px 0 0; font-size: 14px; color: #4A564E; } .ds-ref { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #4A564E; } .ds-ref b { font-size: 14px; color: #1D2420; }"
+      "css": ".ds-desk { background: #EFE9DD; padding: 12px 28px 28px; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #24211C; font-variant-numeric: tabular-nums; } .ds-sheet { background: #FCFAF5; border: 1px solid #D3C8B4; padding: 28px 32px 32px; } .ds-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px; padding-bottom: 14px; border-bottom: 2px solid #24211C; } .ds-title { flex: 1 1 320px; } .ds-title h1 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; } .ds-title p { margin: 6px 0 0; font-size: 14px; color: #575046; } .ds-ref { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #575046; } .ds-ref b { font-size: 14px; color: #24211C; }"
     },
     {
       "name": "Mark Legend",
@@ -183,21 +183,21 @@
       "refersTo": "mark-legend",
       "description": "The pinned legend at the top of the margin column, explaining the pencil marks on the sheet.",
       "html": "<aside class=\"ds-legend\"><h2>Mark Legend</h2><dl><div><dt>✓</dt><dd>Recorded by a run, shown as recorded</dd></div><div><dt>⊕</dt><dd>Totalled from the records it covers</dd></div><div><dt>◇</dt><dd>Checked against the approval line</dd></div><div><dt>—</dt><dd>Not recorded; shown as absent</dd></div></dl></aside>",
-      "css": ".ds-legend { width: 320px; border: 1px solid #1D2420; padding: 14px 16px; background: #FBFCF8; font-family: 'IBM Plex Sans', system-ui, sans-serif; } .ds-legend h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #1D2420; } .ds-legend dl { margin: 0; } .ds-legend dl > div { display: grid; grid-template-columns: 22px minmax(0, 1fr); padding: 3px 0; font-size: 13.5px; color: #4A564E; } .ds-legend dt { font-style: italic; font-weight: 500; font-size: 13px; color: #B23A2B; } .ds-legend dd { margin: 0; }"
+      "css": ".ds-legend { width: 320px; border: 1px solid #24211C; padding: 14px 16px; background: #FCFAF5; font-family: 'IBM Plex Sans', system-ui, sans-serif; } .ds-legend h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #24211C; } .ds-legend dl { margin: 0; } .ds-legend dl > div { display: grid; grid-template-columns: 22px minmax(0, 1fr); padding: 3px 0; font-size: 13.5px; color: #575046; } .ds-legend dt { font-style: italic; font-weight: 500; font-size: 13px; color: #B23A2B; } .ds-legend dd { margin: 0; }"
     },
     {
       "name": "Ledger Figures",
       "kind": "custom",
       "description": "Figures as a ruled table with a Basis column, a pencil mark on each value and a double-ruled total.",
       "html": "<table class=\"ds-ledger\"><thead><tr><th>Figure</th><th>Basis</th><th class=\"n\">Value</th></tr></thead><tbody><tr><td>Awaiting decision</td><td class=\"b\">Value waiting on a person</td><td class=\"n\">$4,404.00<i>⊕</i></td></tr><tr><td>Median time to proposal</td><td class=\"b\">From the first step to a proposal, over 7 cases</td><td class=\"n\">3 min<i>✓</i></td></tr><tr><td>Model spend</td><td class=\"b\">of $15.00 this budget period</td><td class=\"n\">$3.27<i>◇</i></td></tr><tr class=\"sum\"><td>All recent cases</td><td></td><td class=\"n\">7<i>⊕</i></td></tr></tbody></table>",
-      "css": ".ds-ledger { width: 100%; max-width: 680px; border-collapse: collapse; font: 400 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: #1D2420; font-variant-numeric: tabular-nums; background: #FBFCF8; } .ds-ledger th { font-size: 13px; font-weight: 500; color: #4A564E; text-align: left; padding: 6px 18px 6px 0; border-bottom: 1px solid #1D2420; } .ds-ledger td { padding: 9px 18px 9px 0; border-bottom: 1px solid #DCE4D7; } .ds-ledger .n { text-align: right; white-space: nowrap; padding-right: 0; } .ds-ledger td.n { font-weight: 600; } .ds-ledger .b { font-size: 14px; color: #4A564E; } .ds-ledger i { margin-left: 5px; font-style: italic; font-weight: 500; font-size: 13px; color: #B23A2B; } .ds-ledger tr.sum > td { border-top: 1px solid #1D2420; border-bottom: 3px double #1D2420; font-weight: 600; }"
+      "css": ".ds-ledger { width: 100%; max-width: 680px; border-collapse: collapse; font: 400 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: #24211C; font-variant-numeric: tabular-nums; background: #FCFAF5; } .ds-ledger th { font-size: 13px; font-weight: 500; color: #575046; text-align: left; padding: 6px 18px 6px 0; border-bottom: 1px solid #24211C; } .ds-ledger td { padding: 9px 18px 9px 0; border-bottom: 1px solid #E3DACB; } .ds-ledger .n { text-align: right; white-space: nowrap; padding-right: 0; } .ds-ledger td.n { font-weight: 600; } .ds-ledger .b { font-size: 14px; color: #575046; } .ds-ledger i { margin-left: 5px; font-style: italic; font-weight: 500; font-size: 13px; color: #B23A2B; } .ds-ledger tr.sum > td { border-top: 1px solid #24211C; border-bottom: 3px double #24211C; font-weight: 600; }"
     },
     {
       "name": "Decision Queue",
       "kind": "custom",
       "description": "What waits on the reader: amber square, what waits and why, the marked amount, Review in ink. Oldest first.",
       "html": "<ul class=\"ds-dq\"><li><span class=\"ds-dq-m\"></span><span class=\"ds-dq-w\"><b>Price Variance · Case INV-20944</b><span>Invoice Resolver · Northwind Fasteners · waiting 40 min · over the $1,000.00 approval line</span></span><span class=\"ds-dq-a\">$3,120.00<i>✓</i></span><a class=\"ds-dq-btn\" href=\"#\">Review</a></li></ul>",
-      "css": ".ds-dq { list-style: none; margin: 0; padding: 0; border-top: 1px solid #C9D4C3; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #1D2420; font-variant-numeric: tabular-nums; background: #FBFCF8; max-width: 720px; } .ds-dq li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 6px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid #C9D4C3; } .ds-dq-m { width: 9px; height: 9px; border-radius: 2px; background: #E39A1B; } .ds-dq-w { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ds-dq-w b { font-size: 16px; font-weight: 600; } .ds-dq-w span { font-size: 14px; color: #4A564E; } .ds-dq-a { font-size: 16px; font-weight: 600; white-space: nowrap; } .ds-dq-a i { margin-left: 5px; font-style: italic; font-weight: 500; font-size: 13px; color: #B23A2B; } .ds-dq-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 96px; padding: 0 18px; border-radius: 6px; background: #161B22; color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none; } .ds-dq-btn:hover { filter: brightness(1.25); } .ds-dq-btn:focus-visible { outline: 2px solid #161B22; outline-offset: 2px; }"
+      "css": ".ds-dq { list-style: none; margin: 0; padding: 0; border-top: 1px solid #D3C8B4; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #24211C; font-variant-numeric: tabular-nums; background: #FCFAF5; max-width: 720px; } .ds-dq li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 6px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid #D3C8B4; } .ds-dq-m { width: 9px; height: 9px; border-radius: 2px; background: #E39A1B; } .ds-dq-w { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ds-dq-w b { font-size: 16px; font-weight: 600; } .ds-dq-w span { font-size: 14px; color: #575046; } .ds-dq-a { font-size: 16px; font-weight: 600; white-space: nowrap; } .ds-dq-a i { margin-left: 5px; font-style: italic; font-weight: 500; font-size: 13px; color: #B23A2B; } .ds-dq-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 96px; padding: 0 18px; border-radius: 6px; background: #161B22; color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none; } .ds-dq-btn:hover { filter: brightness(1.25); } .ds-dq-btn:focus-visible { outline: 2px solid #161B22; outline-offset: 2px; }"
     },
     {
       "name": "Decision Bar",
@@ -205,12 +205,12 @@
       "refersTo": "decision-bar",
       "description": "The rail's ink pinned to the foot of a case: consequence first, then the actions, then who records it.",
       "html": "<div class=\"ds-dbar\"><p><b>If you approve:</b> “Accept Variance” for $1,284.00 is written to the ERP and the exception on case INV-20931 is cleared.</p><div class=\"ds-dbar-act\"><button class=\"ds-dbar-btn primary\">Approve and Post to ERP…</button><button class=\"ds-dbar-btn\">Send Back to Agent…</button><button class=\"ds-dbar-btn\">Escalate to AP Specialist…</button></div><span class=\"ds-dbar-who\">Recorded as ap.controller@example.com</span></div>",
-      "css": ".ds-dbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 28px; background: #161B22; border-top: 1px solid #2C333C; color: #C9D0D8; font-family: 'IBM Plex Sans', system-ui, sans-serif; } .ds-dbar p { flex: 1 1 100%; max-width: 72ch; margin: 0; font-size: 14.5px; line-height: 1.45; } .ds-dbar p b { color: #FFFFFF; font-weight: 600; } .ds-dbar-act { display: flex; flex-wrap: wrap; gap: 12px; } .ds-dbar-btn { min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1px solid #39414B; background: transparent; color: #FFFFFF; font: 600 15px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; white-space: nowrap; } .ds-dbar-btn.primary { background: #FBFCF8; border-color: #FBFCF8; color: #161B22; } .ds-dbar-btn.primary:hover { filter: brightness(.94); } .ds-dbar-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; } .ds-dbar-who { font-size: 13.5px; color: #9CA3AF; }"
+      "css": ".ds-dbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 28px; background: #161B22; border-top: 1px solid #2C333C; color: #C9D0D8; font-family: 'IBM Plex Sans', system-ui, sans-serif; } .ds-dbar p { flex: 1 1 100%; max-width: 72ch; margin: 0; font-size: 14.5px; line-height: 1.45; } .ds-dbar p b { color: #FFFFFF; font-weight: 600; } .ds-dbar-act { display: flex; flex-wrap: wrap; gap: 12px; } .ds-dbar-btn { min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1px solid #39414B; background: transparent; color: #FFFFFF; font: 600 15px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; white-space: nowrap; } .ds-dbar-btn.primary { background: #FCFAF5; border-color: #FCFAF5; color: #161B22; } .ds-dbar-btn.primary:hover { filter: brightness(.94); } .ds-dbar-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; } .ds-dbar-who { font-size: 13.5px; color: #9CA3AF; }"
     }
   ],
   "narrative": {
     "northStar": "The Working Paper",
-    "overview": "Every page in the main panel is one auditor's working paper: a single ruled sheet laid on a green columnar-pad desk, headed with its title, a prepared line (\"Prepared by the runs · decided by you\") and a record reference, over a heavy rule. What waits on the reader comes first, then what the agents recorded, then the proof. Every figure on the sheet carries a small pencil mark saying how it is known: recorded by a run, totalled from the records it covers, checked against a rule, or absent. The reader acts from an ink decision bar that states the consequence before it offers the buttons.\n\nThe voice is quietly confident. Authority comes from ruled columns, exact numbers and marks that show the working, not from boxes, tints or weight. The sheet is off-white paper divided only by hairline rules and title-case section heads; nothing inside it is a card. Colour is scarce and each colour has one job: the rail's ink for primary buttons and the decision bar, pencil red for marks, amber for \"a person is needed\", blue for links and citations, and green, slate and stop red for the states they report. The dark rail is the same rail as before and stays dark in both themes.\n\nThe system rejects three looks by name. It is not the grey desk of white bordered cards, uppercase micro-labels and stacked tinted alert boxes it replaced. It is not the pill-bubble AI look: no rounded pill chips, gradients, glows or sparkle icons. And it is not a chatbot: agents are presented through cases, steps and decisions, never as chat personas or conversations.\n\nHow the look divides between what every agent shares and what each agent's domain sets (words, record fields, block order, figures) is laid out in Agent screen guidelines (docs/design/agent-portal/agent-screen-guidelines.md); this file and that one describe the same system and are kept in step.",
+    "overview": "Every page in the main panel is one auditor's working paper: a single ruled sheet laid on a beige ledger desk, headed with its title, a prepared line (\"Prepared by the runs · decided by you\") and a record reference, over a heavy rule. What waits on the reader comes first, then what the agents recorded, then the proof. Every figure on the sheet carries a small pencil mark saying how it is known: recorded by a run, totalled from the records it covers, checked against a rule, or absent. The reader acts from an ink decision bar that states the consequence before it offers the buttons.\n\nThe voice is quietly confident. Authority comes from ruled columns, exact numbers and marks that show the working, not from boxes, tints or weight. The sheet is off-white paper divided only by hairline rules and title-case section heads; nothing inside it is a card. Colour is scarce and each colour has one job: the rail's ink for primary buttons and the decision bar, pencil red for marks, amber for \"a person is needed\", blue for links and citations, and green, slate and stop red for the states they report. The dark rail is the same rail as before and stays dark in both themes.\n\nThe system rejects three looks by name. It is not the grey desk of white bordered cards, uppercase micro-labels and stacked tinted alert boxes it replaced. It is not the pill-bubble AI look: no rounded pill chips, gradients, glows or sparkle icons. And it is not a chatbot: agents are presented through cases, steps and decisions, never as chat personas or conversations.\n\nHow the look divides between what every agent shares and what each agent's domain sets (words, record fields, block order, figures) is laid out in Agent screen guidelines (docs/design/agent-portal/agent-screen-guidelines.md); this file and that one describe the same system and are kept in step.",
     "keyCharacteristics": [
       "One ruled sheet per page; no cards, boxes or tinted callouts inside it.",
       "Every figure carries a pencil mark, and every sheet pins a legend for its marks.",

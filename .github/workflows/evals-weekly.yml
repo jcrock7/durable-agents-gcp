@@ -1,24 +1,34 @@
 name: evals-weekly
 
 # The agents' promptfoo suites (ADR-0009), once a week and on demand: the Invoice Exception
-# Resolver, then the research agent (tuned and held-out sets).
+# Resolver, the research agent (tuned and held-out sets), then the CVE Remediator.
 # It calls real models, so it doesn't run on pull requests (ci.yml runs the deterministic checks).
 #
 # How it runs: the whole platform on k3d inside the runner (scripts/local/k3d-up.sh and
-# apply-k8s.sh, as on a workstation), then scripts/local/invoice-evals.sh and research-evals.sh. LiteLLM reaches
+# apply-k8s.sh, as on a workstation), then scripts/local/invoice-evals.sh, research-evals.sh and
+# cve-evals.sh. LiteLLM reaches
 # Vertex AI as the same wl-litellm service account it uses on GKE, through Workload Identity
 # Federation: no stored key, and LiteLLM stays the only identity that can call a model. Only
 # this workflow file, running on main, may impersonate that account
 # (platform/foundation/terraform/ci.tf).
 #
 # Cost on Flash-Lite: invoice, 96 cases at about $0.005 each (about $0.50); research, 25 cases,
-# expected to be cents. Each agent's own LiteLLM key and budget caps its share.
+# expected to be cents; CVE, one case at a time with the sandbox run at least twice each, an hour
+# or more. Each agent's own LiteLLM key and budget caps its share.
 #
 # Set these repository variables (Settings > Secrets and variables > Actions > Variables) from
 # the foundation layer's outputs. They are identifiers, not secrets:
 #   GCP_PROJECT_ID            the project ID
 #   GCP_WIF_PROVIDER          terraform output github_workload_identity_provider
 #   GCP_LITELLM_SA            terraform output -json workload_service_accounts | jq -r .litellm.email
+#
+# The CVE suite also needs the fleet repository (agents/technology/cve-remediator/README.md, Setup):
+#   FLEET_GITHUB_REPO         variable: owner/name of the fleet repository
+#   FLEET_GITHUB_TOKEN        secret: the agent's fine-grained token (Contents, Pull requests and
+#                             Issues read/write on the fleet repository only)
+#   FLEET_ADMIN_TOKEN         secret: a token with admin rights on the fleet repository only, for
+#                             fleet/reset.sh (force-pushes main back to baseline). Never this repo.
+# Without them the scheduled run skips the CVE suite with a warning; choosing "cve" fails instead.
 
 on:
   schedule:
@@ -26,11 +36,11 @@ on:
   workflow_dispatch:
     inputs:
       suites:
-        description: "Which suites: invoice, research or both."
+        description: "Which suites: all, or one of invoice, research, cve."
         required: false
-        default: both
+        default: all
         type: choice
-        options: [both, invoice, research]
+        options: [all, invoice, research, cve]
       scenarios:
         description: "Invoice only: these scenarios (comma-separated, e.g. price_overcharge,wrong_po). Empty runs all."
         required: false
@@ -52,7 +62,7 @@ jobs:
   agent-evals:
     name: Agent evals
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 300
     # Federation only trusts main; fail early and clearly anywhere else.
     if: github.ref == 'refs/heads/main'
     env:
@@ -60,7 +70,8 @@ jobs:
       K3D_SHA256: 1ac1da365236736a8df8c32107b54aca208384ab1d9a06771443c85ad698a5eb
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       LOCAL_MODELS: flash-lite
-      SUITES: ${{ inputs.suites || 'both' }}
+      SUITES: ${{ inputs.suites || 'all' }}
+      FLEET_GITHUB_REPO: ${{ vars.FLEET_GITHUB_REPO }}
       EVAL_SCENARIOS: ${{ inputs.scenarios }}
       EVAL_LIMIT: ${{ inputs.limit }}
     steps:
@@ -80,6 +91,26 @@ jobs:
           if (( ${#missing[@]} )); then
             echo "::error::Set these repository variables first: ${missing[*]} (see the comment at the top of this workflow)"
             exit 1
+          fi
+
+      # The CVE suite needs the fleet repository. Decide once whether it runs (RUN_CVE).
+      - name: Check the fleet repository settings
+        if: env.SUITES == 'all' || env.SUITES == 'cve'
+        env:
+          HAS_FLEET_TOKEN: ${{ secrets.FLEET_GITHUB_TOKEN != '' }}
+          HAS_ADMIN_TOKEN: ${{ secrets.FLEET_ADMIN_TOKEN != '' }}
+        run: |
+          missing=()
+          [[ "$FLEET_GITHUB_REPO" == */* ]] || missing+=("FLEET_GITHUB_REPO (variable)")
+          [[ "$HAS_FLEET_TOKEN" == true ]] || missing+=("FLEET_GITHUB_TOKEN (secret)")
+          [[ "$HAS_ADMIN_TOKEN" == true ]] || missing+=("FLEET_ADMIN_TOKEN (secret)")
+          if (( ${#missing[@]} == 0 )); then
+            echo "RUN_CVE=1" >> "$GITHUB_ENV"
+          elif [[ "$SUITES" == cve ]]; then
+            echo "::error::The CVE suite needs: ${missing[*]} (see the comment at the top of this workflow)"
+            exit 1
+          else
+            echo "::warning::CVE suite skipped: set ${missing[*]} (see the comment at the top of this workflow)"
           fi
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -112,27 +143,42 @@ jobs:
           export_environment_variables: true
 
       - name: Deploy the platform to k3d
+        env:
+          FLEET_GITHUB_TOKEN: ${{ env.RUN_CVE == '1' && secrets.FLEET_GITHUB_TOKEN || '' }}
         run: scripts/local/apply-k8s.sh
 
       # Remove the committed results first, so a run that fails early can't be judged on them.
       - name: Run the invoice evals
-        if: env.SUITES != 'research'
+        if: env.SUITES == 'all' || env.SUITES == 'invoice'
         run: |
           rm -f agents/general/invoice-exception-resolver/evals/RESULTS.md
           scripts/local/invoice-evals.sh
 
       - name: Run the research evals
-        if: env.SUITES != 'invoice' && !cancelled()
+        if: (env.SUITES == 'all' || env.SUITES == 'research') && !cancelled()
         env:
           EVAL_SCENARIOS: ""
         run: |
           rm -f agents/general/research-summarize/evals/RESULTS.md
           scripts/local/research-evals.sh
 
+      # fleet/reset.sh (called before each case and at the end) force-pushes the fleet repository's
+      # main back to baseline, which the agent's own token cannot do; the admin token exists only in
+      # this step, and `gh auth setup-git` lets git push with it.
+      - name: Run the CVE evals
+        if: env.RUN_CVE == '1' && !cancelled()
+        env:
+          EVAL_SCENARIOS: ""
+          GH_TOKEN: ${{ secrets.FLEET_ADMIN_TOKEN }}
+        run: |
+          gh auth setup-git
+          rm -f agents/technology/cve-remediator/evals/RESULTS.md
+          scripts/local/cve-evals.sh
+
       - name: Publish results
         if: always()
         run: |
-          for results in agents/general/invoice-exception-resolver/evals/RESULTS.md agents/general/research-summarize/evals/RESULTS.md; do
+          for results in agents/general/invoice-exception-resolver/evals/RESULTS.md agents/general/research-summarize/evals/RESULTS.md agents/technology/cve-remediator/evals/RESULTS.md; do
             if [[ -f "$results" ]]; then { cat "$results"; echo; } >> "$GITHUB_STEP_SUMMARY"; fi
           done
 
@@ -143,6 +189,7 @@ jobs:
           path: |
             agents/general/invoice-exception-resolver/evals/RESULTS.md
             agents/general/research-summarize/evals/RESULTS.md
+            agents/technology/cve-remediator/evals/RESULTS.md
           if-no-files-found: warn
 
       # A missed target (a ❌ in a results file's measures) fails the run, so it shows on the
@@ -161,7 +208,8 @@ jobs:
               failed=1
             fi
           }
-          [[ "$SUITES" == research ]] || check agents/general/invoice-exception-resolver/evals/RESULTS.md "Success measures" "By scenario"
-          [[ "$SUITES" == invoice ]] || check agents/general/research-summarize/evals/RESULTS.md "Measures" "Misses"
+          [[ "$SUITES" == all || "$SUITES" == invoice ]] && check agents/general/invoice-exception-resolver/evals/RESULTS.md "Success measures" "By scenario"
+          [[ "$SUITES" == all || "$SUITES" == research ]] && check agents/general/research-summarize/evals/RESULTS.md "Measures" "Misses"
+          [[ "$RUN_CVE" == 1 ]] && check agents/technology/cve-remediator/evals/RESULTS.md "Targets" "By scenario"
           (( failed == 0 )) && echo "All targets met."
           exit "$failed"

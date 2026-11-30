@@ -212,9 +212,12 @@ None of this used a cluster or a model.
 - **Data, analysis and eval scoring** ([`test/data.test.ts`](test/data.test.ts), [`test/analysis.test.ts`](test/analysis.test.ts), [`test/evals.test.ts`](test/evals.test.ts)). The held-out seed plants the same drivers.
 - **Manifests and scripts:** both overlays render with the two servers, roles and database, and pass kubeconform's strict schema check; the scripts pass ShellCheck.
 
+- **The real MCP Toolbox 1.15.0** (built from its module source, the version the Deployments pin), serving `finops-read/tools.yaml` and `finops-write/tools.yaml` with the Deployments' flags, against the seeded bill in Postgres as `finops_reader` and `finops_writer`:
+  - **`verify-mcp`** (what `scripts/local/mcp-verify.sh finops` runs) passed 8 of 8 checks: tools per server, write tools hidden from the model, Q01's breakdown, the staging gap, the idle GPU pool, an unknown dimension refused, the writer's grants, and a write tool refused to the model.
+  - **The agent's own activities** through the same servers passed 9 of 9 checks on the demo question and others. The headline change and the SKU breakdown add up to the cent. The staging gap is estimated. The waste scan finds the two idle GPU nodes ($10,717.82 a month each) and the three oversized `orders-api` VMs (CE-N2-STD-16 → CE-N2-STD-8). Owners come from the owners table. The answer and recommendation writes are idempotent.
 - **Change requests and the BigQuery source:** see [M6](#change-requests-m6).
 
-**Not yet checked:** running on k3d or GKE (`scripts/local/mcp-verify.sh finops` is the first thing to run there), the evals on real models, a pull request opened against the real fleet repository, and the BigQuery source against our export.
+**Not yet checked:** running on k3d or GKE (the MCP servers in the cluster; their configs passed `verify-mcp` on real Toolbox, above), the evals on real models, a pull request opened against the real fleet repository, and the BigQuery source against our export.
 
 ## Evals
 

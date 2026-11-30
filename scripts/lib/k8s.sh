@@ -248,7 +248,8 @@ load_erp() {
 # 1. The namespace, then Secret sandbox-egress-auth (key password): the egress proxy's basic-auth
 #    password for user "sandbox", random hex, generated once and kept across runs. Only the proxy
 #    and the prepare container of a sandbox Job read it. Never printed; passed to kubectl on stdin.
-# 2. platform/sandbox: quota, RBAC for mcp-sandbox-runner, the egress proxy, network policies.
+# 2. platform/sandbox: the default ServiceAccount (patched once Kubernetes has created it), quota,
+#    RBAC for mcp-sandbox-runner, the egress proxy, network policies.
 # 3. The proxy Service's ClusterIP into <overlay>/sandbox.env (SANDBOX_EGRESS_IP), which the overlay
 #    sets on mcp-sandbox-runner. Read rather than fixed in the Service: see platform/sandbox/egress-proxy.yaml.
 SANDBOX_NS=sandbox
@@ -259,8 +260,16 @@ sandbox_password() {
 }
 
 ensure_sandbox() {
-  local overlay="$1" pw out
+  local overlay="$1" pw out i
   kubectl apply -f "${REPO_ROOT}/platform/sandbox/namespace.yaml" >/dev/null
+  # Kubernetes creates ServiceAccount "default" itself in a new namespace. Wait for it, so the
+  # kustomization below patches it (platform/sandbox/serviceaccount.yaml) rather than racing the
+  # controller to create it and failing with AlreadyExists on a fresh cluster.
+  for i in $(seq 1 30); do
+    kubectl -n "$SANDBOX_NS" get serviceaccount default >/dev/null 2>&1 && break
+    (( i == 30 )) && die "ServiceAccount default never appeared in namespace ${SANDBOX_NS}"
+    sleep 1
+  done
   # Generate a password only when the Secret is really absent: any other error (API down, no
   # permission) stops here rather than replacing a password the proxy and Jobs already use.
   if out="$(kubectl -n "$SANDBOX_NS" get secret sandbox-egress-auth -o name 2>&1)"; then

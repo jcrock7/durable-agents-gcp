@@ -339,6 +339,28 @@ ensure_github_token() {
 # running when the next is due makes that one skip. Created, or updated if it exists, with the Temporal CLI
 # in the Temporal pod. Skipped with a warning without FLEET_GITHUB_REPO or Secret mcp-github-token, so
 # the sweep never fires against nothing. Run after Temporal is ready.
+# ensure_temporal_retention: keep closed workflow runs for TEMPORAL_RETENTION (default 720h, 30 days)
+# in the `default` namespace. The dev server's own default is short (as little as a day), and the
+# CVE Remediator's sweep reads a case's last closed run to skip one that ended blocked or rejected at
+# the same commit: with a short retention, the run is purged and the case is tried again. Runs on
+# every apply, since a dev server restart may register the namespace again with its default. Reads
+# the value back so the log shows what Temporal actually holds. Temporal's history lives on the
+# temporal-0 volume, so it lasts as long as the cluster, not across k3d-down or gke down.
+ensure_temporal_retention() {
+  local want="${TEMPORAL_RETENTION:-720h}" t=(kubectl -n "$NS" exec temporal-0 -- temporal) got
+  if ! "${t[@]}" operator namespace update --namespace default --retention "$want" >/dev/null 2>&1; then
+    warn "could not set Temporal retention to $want: kubectl -n $NS exec temporal-0 -- temporal operator namespace update --namespace default --retention $want"
+    return 0
+  fi
+  got="$("${t[@]}" operator namespace describe --namespace default -o json 2>/dev/null \
+    | jq -r '.config.workflowExecutionRetentionTtl // empty' 2>/dev/null || true)"
+  if [[ -n "$got" ]]; then
+    log "Temporal keeps closed runs in namespace default for ${got} (wanted ${want})"
+  else
+    warn "set Temporal retention to $want but could not read it back: kubectl -n $NS exec temporal-0 -- temporal operator namespace describe --namespace default"
+  fi
+}
+
 ensure_cve_sweep_schedule() {
   if [[ -z "${FLEET_GITHUB_REPO:-}" ]] || ! kubectl -n "$NS" get secret mcp-github-token >/dev/null 2>&1; then
     warn "cve-fleet-sweep schedule skipped: needs FLEET_GITHUB_REPO in .env and Secret mcp-github-token (apply again once set)"

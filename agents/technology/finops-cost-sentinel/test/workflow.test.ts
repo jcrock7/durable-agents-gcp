@@ -288,6 +288,14 @@ describe("answerCostQuestion", () => {
     expect(acts.setRecommendationStatus).toHaveBeenCalledWith({ recommendationId: 1, status: "expired", decidedBy: "" });
   });
 
+  it("a waste question that finds nothing says so: cause none, no review", async () => {
+    const acts = mockActivities({ scopes: [scopeOut({ kind: "waste", comparisonStart: "", comparisonEnd: "", wasteChecks: ["idle"] })], candidates: [] });
+    const { result, state } = await run(acts, undefined, "What are we paying for GPUs we don't use?");
+    expect(result.status).toBe("answered");
+    expect(state.answer!.cause).toBe("none");
+    expect(acts.recordRecommendation).not.toHaveBeenCalled();
+  });
+
   it("never proposes stopping a production machine", async () => {
     const prod = candidate({ subAccountId: "tw-prod", resourceId: "prod-vm", resourceName: "orders-api-1" });
     const acts = mockActivities({ scopes: [scopeOut({ kind: "waste", comparisonStart: "", comparisonEnd: "", wasteChecks: ["idle"] })], candidates: [prod] });

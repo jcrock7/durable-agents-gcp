@@ -195,8 +195,11 @@ export function createActivities({ models, connect = (server) => connectHttp(ser
             const inPeriod = all.filter((d) => d >= period.start && d <= period.end);
             if (inPeriod.length === 0) continue;
             missing.push({ subAccountId: String(row.sub_account_id), days: inPeriod, period: name });
-            // The project's average day in that period, at the question's filters, times the missing days.
-            const filters = scope.filters.some((f) => f.dimension === "sub_account") ? scope.filters : [...scope.filters, { dimension: "sub_account" as const, value: String(row.sub_account_id) }].slice(0, 2);
+            // The project's average day in that period, at the question's filters, times the missing
+            // days. The tools take two filters: the project always, and the question's other filter
+            // if there is room (with two others, the estimate keeps the first, so it can only overstate).
+            const project = { dimension: "sub_account" as const, value: String(row.sub_account_id) };
+            const filters = [project, ...scope.filters.filter((f) => f.dimension !== "sub_account")].slice(0, 2);
             const daily = rows(await call(t, "finops-read:daily_cost", { cost_metric: scope.metric, start: period.start, end: period.end, ...filterArgs(filters) }));
             const present = daily.filter((d) => !inPeriod.includes(String(d.day)));
             const avg = present.length ? present.reduce((s, d) => s + toCents(d.cost), 0) / present.length : 0;

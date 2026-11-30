@@ -257,7 +257,8 @@ export async function answerCostQuestion(rawInput: QuestionInput): Promise<CaseR
       const policy = policyFilter(scan.candidates, agentConfig.waste.productionProjects);
       state.droppedRecommendations.push(...policy.dropped);
       kept = policy.kept.filter((c) => !already.has(`${c.type}|${c.resourceId}`));
-      if (scope.kind === "waste") answer.cause = kept.some((c) => c.type !== "rightsize") ? "idle" : kept.length ? "overprovisioned" : answer.cause;
+      // A waste question's cause is what the scan found, or nothing.
+      if (scope.kind === "waste") answer.cause = kept.some((c) => c.type !== "rightsize") ? "idle" : kept.length ? "overprovisioned" : "none";
       const saving = kept.reduce((s, c) => s + c.monthlySavingCents, 0);
       step("Waste scan", `${[...checks].join(", ")} over ${scan.window.start} to ${scan.window.end}: ${kept.length} candidates, ${formatUsd(saving)} a month${policy.dropped.length ? ` · ${policy.dropped.length} left out by policy` : ""}`, "done", kept.length ? `Found ${kept.length} ${kept.length === 1 ? "thing" : "things"} worth changing, saving about ${formatUsd(saving)} a month.` : "Found nothing worth changing.");
     }

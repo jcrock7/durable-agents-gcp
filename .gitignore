@@ -80,5 +80,6 @@ platform/k8s/overlays/*/sandbox.env
 
 # ---------- Generated synthetic data ----------
 agents/general/invoice-exception-resolver/data/out/
+agents/technology/finops-cost-sentinel/data/out/
 
 .superpowers/

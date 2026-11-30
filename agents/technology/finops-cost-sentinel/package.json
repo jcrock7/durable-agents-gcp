@@ -1,0 +1,19 @@
+{
+  "name": "@agents/finops-cost-sentinel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Answers questions about cloud spend: governed FOCUS queries through MCP tools, drivers that reconcile to the change, cited answers, and waste recommendations a person approves",
+  "type": "module",
+  "exports": {
+    "./data": {
+      "types": "./dist/data/index.d.ts",
+      "default": "./dist/data/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "generate": "node dist/data/cli.js"
+  }
+}

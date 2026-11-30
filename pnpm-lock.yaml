@@ -293,6 +293,52 @@ importers:
         specifier: 7.8.6
         version: 7.8.6
 
+  agents/technology/finops-cost-sentinel:
+    dependencies:
+      '@agents/agent-kit':
+        specifier: workspace:*
+        version: link:../../../packages/agent-kit
+      '@agents/skills':
+        specifier: workspace:*
+        version: link:../../../packages/skills
+      '@temporalio/activity':
+        specifier: 1.25.0
+        version: 1.25.0(long@5.3.2)(protobufjs@8.8.1)
+      '@temporalio/client':
+        specifier: 1.25.0
+        version: 1.25.0(long@5.3.2)(protobufjs@8.8.1)
+      '@temporalio/common':
+        specifier: 1.25.0
+        version: 1.25.0(long@5.3.2)(protobufjs@8.8.1)
+      '@temporalio/workflow':
+        specifier: 1.25.0
+        version: 1.25.0(long@5.3.2)(protobufjs@8.8.1)
+      ai:
+        specifier: 7.0.162
+        version: 7.0.162(zod@4.6.7)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)
+      '@temporalio/testing':
+        specifier: 1.25.0
+        version: 1.25.0(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.1)
+      '@temporalio/worker':
+        specifier: 1.25.0
+        version: 1.25.0(lightningcss@1.33.0)(long@5.3.2)(postcss@8.5.33)(protobufjs@8.8.1)
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+
   apps/api:
     dependencies:
       '@agents/cve-remediator':
@@ -465,6 +511,9 @@ importers:
       '@agents/cve-remediator':
         specifier: workspace:*
         version: link:../../agents/technology/cve-remediator
+      '@agents/finops-cost-sentinel':
+        specifier: workspace:*
+        version: link:../../agents/technology/finops-cost-sentinel
       '@agents/invoice-exception-resolver':
         specifier: workspace:*
         version: link:../../agents/general/invoice-exception-resolver

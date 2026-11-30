@@ -93,7 +93,7 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: [api, worker, litellm, mcp-erp-read, mcp-erp-write]
+                values: [api, worker, litellm, mcp-erp-read, mcp-erp-write, mcp-finops-read, mcp-finops-write]
       ports:
         - port: 5432
           protocol: TCP

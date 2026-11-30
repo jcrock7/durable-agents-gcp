@@ -1,0 +1,12 @@
+# The synthetic FOCUS bill behind the FinOps Cost Sentinel's MCP servers (platform/mcp/finops-*).
+# Schema, grants and data come from the agent's seeded generator, loaded by the apply scripts
+# (scripts/local/finops-load.sh reloads it).
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: finops
+spec:
+  name: finops
+  owner: finops_owner
+  cluster:
+    name: agents-pg

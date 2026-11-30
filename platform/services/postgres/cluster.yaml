@@ -3,6 +3,8 @@
 #   database "litellm" owner litellm  (gateway keys, budgets, spend logs)
 #   database "erp"     owner erp_owner (synthetic ERP for the Invoice Exception Resolver; read by
 #                      MCP server erp-read as erp_reader, written by erp-write as erp_writer)
+#   database "finops"  owner finops_owner (synthetic FOCUS bill for the FinOps Cost Sentinel; read by
+#                      MCP server finops-read as finops_reader, written by finops-write as finops_writer)
 # Services created by the operator: agents-pg-rw (read/write), agents-pg-r, agents-pg-ro.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -56,6 +58,20 @@ spec:
         login: true
         passwordSecret:
           name: pg-erp-writer # kubernetes.io/basic-auth, username "erp_writer"
+      # Synthetic FOCUS bill (agents/technology/finops-cost-sentinel/src/data). Grants are in its seed SQL.
+      - name: finops_owner
+        ensure: present
+        login: false
+      - name: finops_reader
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pg-finops-reader # kubernetes.io/basic-auth, username "finops_reader"
+      - name: finops_writer
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pg-finops-writer # kubernetes.io/basic-auth, username "finops_writer"
       # Demo controls only (platform/k8s/components/demo-controls): the portal API resets the sample
       # invoice as this role. Nothing connects as it unless DEMO_CONTROLS is on.
       - name: erp_demo

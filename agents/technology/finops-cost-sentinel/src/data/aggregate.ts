@@ -82,7 +82,8 @@ export function comparePeriods(data: BillData, input: CompareInput): CompareResu
     entry.deltaCents = entry.currentCents - entry.comparisonCents;
     byKey.set(key, entry);
   }
-  const ranked = [...byKey.values()].sort((a, b) => Math.abs(b.deltaCents) - Math.abs(a.deltaCents) || a.key.localeCompare(b.key));
+  // Ties break on the key in code-point order: the same as the SQL tool's ORDER BY key COLLATE "C".
+  const ranked = [...byKey.values()].sort((a, b) => Math.abs(b.deltaCents) - Math.abs(a.deltaCents) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   const topN = input.topN ?? 8;
   const rows = ranked.slice(0, topN);
   const rest = ranked.slice(topN);

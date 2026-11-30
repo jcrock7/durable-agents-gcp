@@ -85,12 +85,14 @@ kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f - >/d
 apply_secret iap-oauth-client Opaque "key=${IAP_OAUTH_CLIENT_SECRET}"
 ensure_platform_secrets gsm
 ensure_erp_secrets
+ensure_finops_secrets
 ensure_github_token gsm
 ensure_sandbox "$OVERLAY"
 kubectl apply -k "$OVERLAY"
 wait_for_services
 wait_for_mcp
 load_erp
+load_finops
 ensure_litellm_ui_admin
 ensure_litellm_agent_keys
 ensure_litellm_portal_key

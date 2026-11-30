@@ -7,7 +7,9 @@
 # With "cve": the CVE Remediator's servers (osv, github, sandbox-runner) and its verify script instead, plus a
 # warning when the osv server is still in fixture mode (OSV_FIXTURES_DIR) after an eval run.
 #
-# Usage: scripts/local/mcp-verify.sh [cve]
+# With "finops": the FinOps Cost Sentinel's servers (finops-read, finops-write) and its verify script.
+#
+# Usage: scripts/local/mcp-verify.sh [cve|finops]
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/k8s.sh"
 
@@ -18,7 +20,8 @@ WHICH="${1:-invoice}"
 case "$WHICH" in
   invoice) AGENT="${REPO_ROOT}/agents/general/invoice-exception-resolver" ;;
   cve)     AGENT="${REPO_ROOT}/agents/technology/cve-remediator" ;;
-  *) die "usage: scripts/local/mcp-verify.sh [cve]" ;;
+  finops)  AGENT="${REPO_ROOT}/agents/technology/finops-cost-sentinel" ;;
+  *) die "usage: scripts/local/mcp-verify.sh [cve|finops]" ;;
 esac
 log "building the agent package"
 (cd "$REPO_ROOT" && pnpm install --frozen-lockfile >/dev/null && pnpm exec tsc -b "$AGENT")
@@ -36,6 +39,10 @@ if [[ "$WHICH" == cve ]]; then
   forward mcp-github 18086
   forward mcp-sandbox-runner 18087
   ports=(18085 18086 18087)
+elif [[ "$WHICH" == finops ]]; then
+  forward mcp-finops-read 18088
+  forward mcp-finops-write 18089
+  ports=(18088 18089)
 else
   forward mcp-erp-read 18081
   forward mcp-erp-write 18082
@@ -60,6 +67,10 @@ if [[ "$WHICH" == cve ]]; then
   MCP_OSV_URL=http://localhost:18085/mcp \
   MCP_GITHUB_URL=http://localhost:18086/mcp \
   MCP_SANDBOX_RUNNER_URL=http://localhost:18087/mcp \
+    node "${AGENT}/dist/verify-mcp.js"
+elif [[ "$WHICH" == finops ]]; then
+  MCP_FINOPS_READ_URL=http://localhost:18088/mcp \
+  MCP_FINOPS_WRITE_URL=http://localhost:18089/mcp \
     node "${AGENT}/dist/verify-mcp.js"
 else
   MCP_ERP_READ_URL=http://localhost:18081/mcp \

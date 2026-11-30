@@ -107,17 +107,76 @@ CREATE TABLE finops.coverage (
   PRIMARY KEY (sub_account_id, day)
 );
 
--- What the agent writes, through finops-write only.
+-- The governed definitions the finops-read tools share. The check functions are IMMUTABLE so that
+-- Postgres evaluates them once, on the tool's arguments, before reading any row: a bad argument is
+-- refused whether or not any row would match.
+CREATE FUNCTION finops.check_dimension(dimension text) RETURNS boolean
+LANGUAGE plpgsql IMMUTABLE AS $fn$
+BEGIN
+  IF dimension = '' OR dimension IN ('service', 'service_category', 'sub_account', 'region', 'sku', 'resource',
+                                     'charge_category', 'pricing_category', 'application', 'environment', 'team') THEN
+    RETURN true;
+  END IF;
+  RAISE EXCEPTION 'unknown dimension %: use service, service_category, sub_account, region, sku, resource, charge_category, pricing_category, application, environment or team', quote_literal(dimension);
+END $fn$;
+
+CREATE FUNCTION finops.check_metric(metric text) RETURNS boolean
+LANGUAGE plpgsql IMMUTABLE AS $fn$
+BEGIN
+  IF metric IN ('EffectiveCost', 'BilledCost') THEN RETURN true; END IF;
+  RAISE EXCEPTION 'unknown cost metric %: use EffectiveCost or BilledCost', quote_literal(metric);
+END $fn$;
+
+CREATE FUNCTION finops.check_period(start_date date, end_date date) RETURNS boolean
+LANGUAGE plpgsql IMMUTABLE AS $fn$
+BEGIN
+  IF end_date < start_date THEN RAISE EXCEPTION 'period ends (%) before it starts (%)', end_date, start_date; END IF;
+  IF end_date - start_date + 1 > 92 THEN RAISE EXCEPTION 'a period may be at most 92 days; this one is % days', end_date - start_date + 1; END IF;
+  RETURN true;
+END $fn$;
+
+CREATE FUNCTION finops.check_action(action text) RETURNS boolean
+LANGUAGE plpgsql IMMUTABLE AS $fn$
+BEGIN
+  IF action IN ('stop_idle', 'rightsize', 'schedule_hours') THEN RETURN true; END IF;
+  RAISE EXCEPTION 'unknown action %: use stop_idle, rightsize or schedule_hours', quote_literal(action);
+END $fn$;
+
+-- A cost row's key in a dimension. Untagged and empty values get their own key, never dropped.
+CREATE FUNCTION finops.dimension_key(c finops.costs, dimension text) RETURNS text
+LANGUAGE sql STABLE AS $fn$
+  SELECT CASE dimension
+    WHEN 'service' THEN c.service_name
+    WHEN 'service_category' THEN c.service_category
+    WHEN 'sub_account' THEN c.sub_account_id
+    WHEN 'region' THEN COALESCE(c.region_id, '(none)')
+    WHEN 'sku' THEN c.sku_id
+    WHEN 'resource' THEN COALESCE(c.resource_id, '(none)')
+    WHEN 'charge_category' THEN c.charge_category
+    WHEN 'pricing_category' THEN COALESCE(c.pricing_category, '(none)')
+    WHEN 'application' THEN COALESCE(c.tags ->> 'application', '(untagged)')
+    WHEN 'environment' THEN COALESCE(c.tags ->> 'environment', '(untagged)')
+    WHEN 'team' THEN COALESCE(c.tags ->> 'team', '(untagged)')
+  END
+$fn$;
+
+CREATE FUNCTION finops.cost(c finops.costs, metric text) RETURNS numeric
+LANGUAGE sql STABLE AS $fn$
+  SELECT CASE metric WHEN 'BilledCost' THEN c.billed_cost ELSE c.effective_cost END
+$fn$;
+
+-- What the agent writes, through finops-write only. Unique keys make a retried write a no-op.
 CREATE TABLE finops.answers (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   case_id text NOT NULL,
+  seq int NOT NULL,
   question text NOT NULL,
   status text NOT NULL,
   answer jsonb NOT NULL,
   run_id text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (case_id, seq)
 );
-CREATE INDEX ON finops.answers (case_id);
 
 CREATE TABLE finops.recommendations (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -131,9 +190,9 @@ CREATE TABLE finops.recommendations (
   decided_by text,
   decided_at timestamptz,
   run_id text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (case_id, type, resource_id)
 );
-CREATE INDEX ON finops.recommendations (case_id);
 
 RESET ROLE;
 GRANT USAGE ON SCHEMA finops TO finops_reader, finops_writer;

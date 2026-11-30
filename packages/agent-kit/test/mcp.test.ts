@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ApplicationFailure } from "@temporalio/common";
@@ -125,6 +126,52 @@ describe("McpToolbox", () => {
   });
 });
 
+describe("recorded arguments", () => {
+  const big = "x".repeat(5_000);
+  const digest = createHash("sha256").update(big).digest("hex");
+
+  it("records a string argument over 4,096 characters as its length and sha256, in arrays and objects too", async () => {
+    let received: unknown;
+    const echo = async () => {
+      const server = new McpServer({ name: "erp", version: "1.0.0" });
+      server.registerTool("get_invoice", { description: "Read", inputSchema: { id: z.string(), files: z.array(z.object({ path: z.string(), content: z.string() })).optional() } }, async (a) => {
+        received = a;
+        return { content: [{ type: "text", text: "ok" }] };
+      });
+      return connectInMemory(server);
+    };
+    const seen: Array<{ record: ToolCallRecord; args: Record<string, unknown> }> = [];
+    toolbox = new McpToolbox({ policy, connect: echo, onCall: (record, args) => seen.push({ record, args: args! }) });
+    const args = { id: big, files: [{ path: "a.txt", content: big }, { path: "b.txt", content: "small" }] };
+    await toolbox.call("erp:get_invoice", args, "workflow");
+    // The server gets the full arguments.
+    expect(received).toEqual(args);
+    // The record keeps a stand-in for each long string; short ones are kept as they are.
+    const stand = { chars: 5_000, sha256: digest };
+    expect(toolbox.calls[0]!.args).toEqual({ id: stand, files: [{ path: "a.txt", content: stand }, { path: "b.txt", content: "small" }] });
+    expect(JSON.stringify(toolbox.calls[0]).length).toBeLessThan(1_000);
+    // onCall still sees the full arguments, for a replay key.
+    expect(seen[0]!.args).toEqual(args);
+    expect(seen[0]!.record).toBe(toolbox.calls[0]);
+  });
+
+  it("keeps arguments of 4,096 characters or fewer unchanged", async () => {
+    const box = newToolbox();
+    const id = "y".repeat(4_096);
+    await box.call("erp:get_invoice", { id }, "activity");
+    expect(box.calls[0]!.args).toEqual({ id });
+  });
+
+  it("a refused call and a replayed call record long strings the same way", async () => {
+    const replay = new Map([[replayKey("erp:get_invoice", { id: big }), "cached row"]]);
+    toolbox = new McpToolbox({ policy, connect: () => connectInMemory(erpServer()), replay });
+    const tools = await toolbox.modelTools();
+    expect(await tools["erp__get_invoice"]!.execute!({ id: big }, { toolCallId: "c1", messages: [] })).toBe("cached row");
+    await refusal(toolbox.call("erp:drop_tables", { id: big }, "workflow"));
+    expect(toolbox.calls.map((c) => c.args)).toEqual([{ id: { chars: 5_000, sha256: digest } }, { id: { chars: 5_000, sha256: digest } }]);
+  });
+});
+
 describe("runToolLoop", () => {
   const usage = {
     inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
@@ -167,6 +214,8 @@ describe("runToolLoop", () => {
     expect(outcomes).toEqual(expect.arrayContaining(["erp:get_invoice ok", "erp:post_resolution refused"]));
     expect(result.calls.every((c) => c.caller === "model")).toBe(true);
     expect(result.usage.inputTokens).toBe(20);
+    // The order the model asked for the calls, whatever order they finished in.
+    expect(result.toolCallOrder).toEqual(["call-erp__get_invoice-0", "call-erp__post_resolution-1"]);
   });
 
   it("stops at the step limit", async () => {
@@ -220,5 +269,65 @@ describe("replay cache", () => {
     expect(box.calls[0]!.id).toBe("call-42");
     await box.call("erp:get_invoice", { id: "INV-1" }, "activity");
     expect(box.calls[1]!.id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe("per-call timeout", () => {
+  /** A tool that answers after `ms`, sending a progress notification every `everyMs` when the client asks for progress. */
+  function slowServer(ms: number, everyMs?: number): McpServer {
+    const server = new McpServer({ name: "slow", version: "1.0.0" });
+    server.registerTool("wait", { description: "Answers late", inputSchema: {} }, async (_args, extra) => {
+      const token = extra._meta?.progressToken;
+      let n = 0;
+      const timer =
+        everyMs && token !== undefined
+          ? setInterval(() => void extra.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: ++n } }), everyMs)
+          : undefined;
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      if (timer) clearInterval(timer);
+      return { content: [{ type: "text", text: "done" }] };
+    });
+    return server;
+  }
+  const slowBox = (server: McpServer) => {
+    toolbox = new McpToolbox({
+      policy: { allow: ["slow:wait"] },
+      connect: async () => {
+        const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+        await server.connect(serverSide);
+        return connectTransport("slow", clientSide);
+      },
+    });
+    return toolbox;
+  };
+
+  it("fails a call that runs past timeoutMs, and waits for one within it", async () => {
+    await expect(slowBox(slowServer(300)).call("slow:wait", {}, "activity", { timeoutMs: 50 })).rejects.toThrow(/timed out/i);
+    await toolbox!.close();
+    const ok = await slowBox(slowServer(100)).call("slow:wait", {}, "activity", { timeoutMs: 2_000 });
+    expect(ok.content[0]?.text).toBe("done");
+  });
+
+  it("restarts the timeout when the server reports progress", async () => {
+    const ok = await slowBox(slowServer(300, 30)).call("slow:wait", {}, "activity", { timeoutMs: 120 });
+    expect(ok.content[0]?.text).toBe("done");
+  });
+
+  it("passes the timeout to the connection; a bare signal still works", async () => {
+    const seen: unknown[] = [];
+    toolbox = new McpToolbox({
+      policy,
+      connect: async (server) => {
+        const c = await connectInMemory(erpServer());
+        return { ...c, callTool: (n, a, s, o) => (seen.push({ signal: s !== undefined, o }), c.callTool(n, a, s, o)) };
+      },
+    });
+    const controller = new AbortController();
+    await toolbox.call("erp:get_invoice", { id: "INV-1" }, "activity", controller.signal);
+    await toolbox.call("erp:get_invoice", { id: "INV-1" }, "activity", { signal: controller.signal, timeoutMs: 5_000 });
+    expect(seen).toEqual([
+      { signal: true, o: undefined },
+      { signal: true, o: { timeoutMs: 5_000 } },
+    ]);
   });
 });

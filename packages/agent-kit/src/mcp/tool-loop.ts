@@ -20,8 +20,10 @@ export interface ToolLoopResult {
   steps: number;
   /** True if the loop hit `maxSteps` while the model still wanted to call tools. */
   stoppedAtLimit: boolean;
-  /** Tool calls made during this loop, refused ones included. */
+  /** Tool calls made during this loop, refused ones included, in the order they finished. */
   calls: ToolCallRecord[];
+  /** The model's tool-call ids in the order it asked for them (calls in one step run in parallel and may finish in any order). */
+  toolCallOrder: string[];
   /** Tokens over all steps, and the gateway's reported cost (USD). */
   usage: { inputTokens: number; outputTokens: number; costUsd: number };
 }
@@ -50,6 +52,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopRes
     steps: result.steps.length,
     stoppedAtLimit: result.steps.length >= options.maxSteps && (last?.toolCalls.length ?? 0) > 0,
     calls: toolbox.calls.slice(before),
+    toolCallOrder: result.steps.flatMap((s) => s.toolCalls.map((c) => c.toolCallId)),
     usage: {
       inputTokens: result.totalUsage.inputTokens ?? 0,
       outputTokens: result.totalUsage.outputTokens ?? 0,

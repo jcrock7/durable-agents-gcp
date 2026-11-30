@@ -1,11 +1,10 @@
 import { liveHash } from "../routes.js";
 import { useState, type ReactNode } from "react";
-import { ago, cents, caseTag, duration, dateTime, plain, postJson, shortDate, sourceLabel, titleCase, until, usd, usePoll, type AnyState, type PersonReason, type Skill } from "../api.js";
+import { ago, cents, caseTag, costText, duration, plain, postJson, shortDate, sourceLabel, titleCase, usd, usePoll, type AnyState, type PersonReason, type Skill } from "../api.js";
 import { approveEffect, decisionOutcome, escalateEffect, sendBackEffect } from "../effects.js";
-import { Inspector } from "../Inspector.js";
 import { Term } from "../Glossary.js";
 import { clock, StepStrip, stepTime, type Chapter, type Step } from "../StepStrip.js";
-import { cited, type ActionProps, Fact, NextDecision, ReviewBar, WriteLine, type CaseProps } from "../CaseParts.js";
+import { AuditTrail, callsBetween, cited, type ActionProps, Fact, KvRow, OutcomeBand, preparedLine, RecheckForm, ReviewBar, RuleLine, SkillsUsed, StepCalls, WriteLine, type CaseProps } from "../CaseParts.js";
 import { Mark, MarkLegend, SheetColumns, SheetHead } from "../sheet.js";
 import { vocab } from "../vocab.js";
 
@@ -25,9 +24,6 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
   const timeline: AnyState[] = s.timeline ?? [];
   const calls: AnyState[] = s.toolCalls ?? [];
   const usage: AnyState[] = s.usage ?? [];
-  const cost = usage.reduce((sum, u) => sum + (u.costUsd ?? 0), 0);
-  const [reason, setReason] = useState("");
-  const [recheck, setRecheck] = useState<{ busy?: boolean; error?: string; sent?: boolean }>({});
   const writes = detail.writes ?? [];
   const decision = detail.decision;
 
@@ -97,8 +93,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
     const isRoute = /^route$/i.test(t.name);
     const now = t.state === "now";
     const mine = now && summary.needsPerson;
-    const from = i > 0 ? Date.parse(timeline[i - 1]!.at) : -Infinity;
-    const stepCalls = calls.filter((c) => Date.parse(c.at) > from && Date.parse(c.at) <= Date.parse(t.at));
+    const stepCalls = callsBetween(timeline, calls, i);
     const stepCost = usage.filter((u) => String(t.name).toLowerCase().includes(String(u.step).toLowerCase().split(" ")[0]!)).reduce((a, u) => a + (u.costUsd ?? 0), 0);
     return {
       title: i === 0 && /^match$/i.test(t.name) && s.match?.exceptionTypes?.length ? `${titleCase(s.match.exceptionTypes[0])} Found` : isRoute ? "Checked Rules" : mine ? "Your Decision" : titleCase(t.name),
@@ -124,18 +119,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
         ...(!stepCalls.length && !isRoute && !now ? [] : [{
           label: "What Ran",
           body: stepCalls.length ? (
-            stepCalls.map((c, k) => {
-              const w = writes.find((x) => x.ref === c.ref && x.at === c.at);
-              return (
-                <span key={k}>
-                  {sourceLabel(c.ref)}{" "}
-                  <span className="muted">
-                    · {c.outcome}, {c.durationMs} ms
-                  </span>
-                  {w && <span className={`allowed ${w.by}`}> · {w.by === "person" ? `Approved by ${w.who ?? "a person"}` : "Allowed by a rule (see Routing)"}</span>}
-                </span>
-              );
-            })
+            <StepCalls calls={stepCalls} writes={writes} />
           ) : (
             <span>{isRoute ? "The workflow checked the proposal against fixed rules. The model cannot override them." : "The run is paused. It resumes from here when a person decides."}</span>
           ),
@@ -403,25 +387,21 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
         </p>
         <ul className="rules">
           {routing && (
-            <li className="note">
-              <span className="sr">Note:</span>
-              <div>{routing}</div>
-            </li>
+            <RuleLine tone="note" label="Note:">
+              {routing}
+            </RuleLine>
           )}
           {closing.map((r) => (
-            <li key={r} className="note">
-              <span className="sr">Note:</span>
-              <div>{plain(r)}.</div>
-            </li>
+            <RuleLine key={r} tone="note" label="Note:">
+              {plain(r)}.
+            </RuleLine>
           ))}
           {(personReasons.length ? personReasons : reasons.map((r): PersonReason => ({ kind: "", group: "policy", label: plain(r), rule: r }))).map((pr) => {
             const crit = pr.kind === "policy_conflict" || pr.group === "risk";
             const r = pr.rule ?? pr.label;
             return (
-              <li key={pr.label} className={crit ? "crit" : undefined}>
-                <span className="sr">{crit ? "Conflict or risk:" : "Rule requiring a person:"}</span>
-                <div>
-                  <span className="why-group">{GROUP[pr.group]}</span> {pr.label}.
+              <RuleLine key={pr.label} tone={crit ? "crit" : undefined} label={crit ? "Conflict or risk:" : "Rule requiring a person:"}>
+                <span className="why-group">{GROUP[pr.group]}</span> {pr.label}.
                   {pr.rule && personReasons.length > 0 && (pr.kind === "policy_conflict" || pr.group !== "policy") && <span className="rule-text">Rule: {plain(r)}</span>}
                   {over && pr.kind === "approval_line" && (
                     <div className="meter" role="img" aria-label={`${cents(over.amount * 100)} against a ${cents(over.limit * 100)} approval line`}>
@@ -437,33 +417,28 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
                       </span>
                     </div>
                   )}
-                </div>
-              </li>
+              </RuleLine>
             );
           })}
           {conflict && !reasons.some((x) => /does not fit the policy/.test(x)) && (
-            <li className="crit">
-              <span className="sr">Conflict or risk:</span>
-              <div>{plain(`${proposal?.action} does not fit the policy: ${conflict.why}`)}.</div>
-            </li>
+            <RuleLine tone="crit" label="Conflict or risk:">
+              {plain(`${proposal?.action} does not fit the policy: ${conflict.why}`)}.
+            </RuleLine>
           )}
           {s.invoice && !s.invoice.containsInstructions && (
-            <li className="pass">
-              <span className="sr">Passed:</span>
-              <div>Invoice text was screened for hidden instructions. Passed.</div>
-            </li>
+            <RuleLine tone="pass" label="Passed:">
+              Invoice text was screened for hidden instructions. Passed.
+            </RuleLine>
           )}
           {s.invoice?.containsInstructions && (
-            <li className="crit">
-              <span className="sr">Stopped:</span>
-              <div>Instructions were found in the invoice: {s.invoice.instructionsSummary || "unspecified"}.</div>
-            </li>
+            <RuleLine tone="crit" label="Stopped:">
+              Instructions were found in the invoice: {s.invoice.instructionsSummary || "unspecified"}.
+            </RuleLine>
           )}
           {proposal?.fraudFlag && (
-            <li className="crit">
-              <span className="sr">Stopped:</span>
-              <div>Possible fraud: {proposal.fraudReason || "flagged by the agent"}.</div>
-            </li>
+            <RuleLine tone="crit" label="Stopped:">
+              Possible fraud: {proposal.fraudReason || "flagged by the agent"}.
+            </RuleLine>
           )}
         </ul>
         {writes.length > 0 && (
@@ -482,103 +457,25 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
       <section className="sec" aria-labelledby="run-h">
         <h2 id="run-h">This Run</h2>
         <dl className="kv">
-          <dt>Time to proposal</dt>
-          <dd>
-            {seconds != null ? duration(seconds) : "Not recorded"}
-            <Mark k={seconds != null ? "recorded" : "absent"} />
-          </dd>
-          <dt>Tool calls</dt>
-          <dd>
-            {calls.length}
-            <Mark k="totalled" />
-          </dd>
-          <dt>Model cost</dt>
-          <dd>
-            {usd(cost, 4)}
-            <Mark k="totalled" />
-          </dd>
-          <dt>Proposal drafts</dt>
-          <dd>
-            {s.draftVersion ?? 0}
-            <Mark k="recorded" />
-          </dd>
-          {(decision?.sentBack ?? 0) > 0 && (
-            <>
-              <dt>Sent back</dt>
-              <dd>
-                {decision!.sentBack} {decision!.sentBack === 1 ? "time" : "times"}
-                <Mark k="recorded" />
-              </dd>
-            </>
-          )}
-          {Number(s.round ?? 1) > 1 && (
-            <>
-              <dt>Match rounds</dt>
-              <dd>
-                {s.round}
-                <Mark k="recorded" />
-              </dd>
-            </>
-          )}
-          {s.reviewer && (
-            <>
-              <dt>Reviewed by</dt>
-              <dd>{s.reviewer}</dd>
-            </>
-          )}
+          <KvRow k="Time to proposal" v={seconds != null ? duration(seconds) : "Not recorded"} mark={seconds != null ? "recorded" : "absent"} />
+          <KvRow k="Tool calls" v={calls.length} mark="totalled" />
+          <KvRow k="Model cost" v={costText(summary)} mark="totalled" />
+          <KvRow k="Proposal drafts" v={s.draftVersion ?? 0} mark="recorded" />
+          {(decision?.sentBack ?? 0) > 0 && <KvRow k="Sent back" v={<>{decision!.sentBack} {decision!.sentBack === 1 ? "time" : "times"}</>} mark="recorded" />}
+          {Number(s.round ?? 1) > 1 && <KvRow k="Match rounds" v={s.round} mark="recorded" />}
+          {s.reviewer && <KvRow k="Reviewed by" v={s.reviewer} />}
         </dl>
-        {Object.keys(s.skillVersions ?? {}).length > 0 && (
-          <>
-            <h3>
-              <Term term="Skill">Skills</Term> Used
-            </h3>
-            <ul className="skill-list">
-              {Object.entries((s.skillVersions ?? {}) as Record<string, string>).map(([n, ver]) => (
-                <li key={n}>
-                  {titleCase(n)} <span className="muted">version {ver}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <SkillsUsed versions={s.skillVersions} />
       </section>
     ),
     recheck: summary.temporalStatus === "RUNNING" && s.stage === "waiting" && (
-      <form
-        className="sec"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (recheck.busy) return;
-          setRecheck({ busy: true });
-          postJson(`/api/cases/${summary.workflowId}/recheck`, { reason })
-            .then(() => {
-              setReason("");
-              setRecheck({ sent: true });
-              onChanged();
-            })
-            .catch((err: Error) => setRecheck({ error: err.message }));
-        }}
-      >
-        <h2>
-          <label htmlFor="steer">Ask the Case to Re-check Now</label>
-        </h2>
-        <div className="steer">
-          <input id="steer" type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. The receipt for this PO was posted this morning" />
-          <button type="submit" className="btn" disabled={!reason.trim() || recheck.busy}>
-            {recheck.busy ? "Sending…" : "Request Re-check"}
-          </button>
-        </div>
-        {recheck.error && (
-          <span className="form-error" role="alert">
-            The re-check was not requested: {recheck.error}. Your text is kept; try again.
-          </span>
-        )}
-        {recheck.sent && (
-          <span className="muted" role="status">
-            Re-check requested. The case matches the invoice again now instead of waiting for the daily check.
-          </span>
-        )}
-      </form>
+      <RecheckForm
+        workflowId={summary.workflowId}
+        heading="Ask the Case to Re-check Now"
+        placeholder="e.g. The receipt for this PO was posted this morning"
+        sentText="Re-check requested. The case matches the invoice again now instead of waiting for the daily check."
+        onChanged={onChanged}
+      />
     ),
   };
 
@@ -588,17 +485,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
         <div className="sheet">
           <SheetHead
             title={<span id="case-h">{headline}</span>}
-            prepared={
-              deadline ? (
-                <span className="deadline">
-                  <b>Decide within {until(deadline.expiresAt)}</b> (by {dateTime(deadline.expiresAt)}). {deadline.onExpiry}
-                </span>
-              ) : !summary.needsPerson && !outcome && summary.reason ? (
-                `${plain(summary.reason)}.`
-              ) : (
-                "Prepared by the run · decided by a person"
-              )
-            }
+            prepared={preparedLine({ deadline, summary, outcome })}
             refLine={`${v.case} ${summary.ref}`}
             refSub={
               <>
@@ -617,10 +504,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
           </dl>
 
           {outcome && (
-            <section className={`outcome ${outcome.tone}`} aria-label="Decision">
-              <span className={`tag ${outcome.tone}`}>{outcome.title}</span>
-              <p>{outcome.body}</p>
-              {(decision?.approvedAt || decision?.escalatedAt) && <NextDecision current={summary.workflowId} />}
+            <OutcomeBand outcome={outcome} decision={decision} current={summary.workflowId}>
               {writes.length > 0 && (
                 <button
                   type="button"
@@ -634,7 +518,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
                   See the {writes.length === 1 ? "ERP Write" : `${writes.length} ERP Writes`} in the Audit Trail
                 </button>
               )}
-            </section>
+            </OutcomeBand>
           )}
 
           <StepStrip
@@ -647,10 +531,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
 
           <SheetColumns layout={layout} blocks={blocks} />
 
-          <details className="audit" id="audit">
-            <summary>Audit Trail · {calls.length} Tool Calls, Skills, Cost and Guardrails</summary>
-            <Inspector state={s} sourcesLabel={v.sources} caseWord={v.case} />
-          </details>
+          <AuditTrail state={s} calls={calls.length} sourcesLabel={v.sources} caseWord={v.case} />
         </div>
       </main>
 

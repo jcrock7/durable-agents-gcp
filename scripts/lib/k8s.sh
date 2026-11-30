@@ -8,6 +8,7 @@ NS="${NS:-agents}"
 AGENT_BUDGETS_USD=(
   "research-summarize=2"
   "invoice-exception-resolver=3"
+  "cve-remediator=3"
 )
 
 # Install the CloudNativePG operator (pinned in platform/services/postgres/operator) and wait for it.
@@ -242,6 +243,144 @@ load_erp() {
     "select count(*) || ' invoices, ' || (select count(*) from erp.exceptions where status = 'open') || ' open exceptions' from erp.invoices")"
 }
 
+# The CVE Remediator's test sandbox (platform/sandbox, namespace sandbox), applied before the overlay:
+#   ensure_sandbox <overlay dir>
+# 1. The namespace, then Secret sandbox-egress-auth (key password): the egress proxy's basic-auth
+#    password for user "sandbox", random hex, generated once and kept across runs. Only the proxy
+#    and the prepare container of a sandbox Job read it. Never printed; passed to kubectl on stdin.
+# 2. platform/sandbox: quota, RBAC for mcp-sandbox-runner, the egress proxy, network policies.
+# 3. The proxy Service's ClusterIP into <overlay>/sandbox.env (SANDBOX_EGRESS_IP), which the overlay
+#    sets on mcp-sandbox-runner. Read rather than fixed in the Service: see platform/sandbox/egress-proxy.yaml.
+SANDBOX_NS=sandbox
+
+sandbox_password() {
+  # 32 random bytes as hex. od rather than openssl, which Git Bash on Windows may not have.
+  od -An -N32 -tx1 /dev/urandom | tr -d ' \n'
+}
+
+ensure_sandbox() {
+  local overlay="$1" pw out
+  kubectl apply -f "${REPO_ROOT}/platform/sandbox/namespace.yaml" >/dev/null
+  # Generate a password only when the Secret is really absent: any other error (API down, no
+  # permission) stops here rather than replacing a password the proxy and Jobs already use.
+  if out="$(kubectl -n "$SANDBOX_NS" get secret sandbox-egress-auth -o name 2>&1)"; then
+    log "sandbox egress proxy password already exists; keeping it"
+  elif [[ "$out" == *NotFound* ]]; then
+    pw="$(sandbox_password)"
+    [[ "$pw" =~ ^[0-9a-f]{64}$ ]] || die "could not generate the sandbox egress proxy password"
+    # A manifest on stdin (printf is a shell builtin, so the value is on no command line), created
+    # rather than applied so no last-applied annotation repeats it.
+    printf 'apiVersion: v1\nkind: Secret\nmetadata:\n  name: sandbox-egress-auth\n  namespace: %s\ntype: Opaque\nstringData:\n  password: "%s"\n' \
+      "$SANDBOX_NS" "$pw" | kubectl create -f - >/dev/null
+    unset pw
+    log "created Secret sandbox-egress-auth in namespace ${SANDBOX_NS}"
+  else
+    die "could not read Secret sandbox-egress-auth in namespace ${SANDBOX_NS}: ${out}"
+  fi
+  kubectl apply -k "${REPO_ROOT}/platform/sandbox"
+  write_sandbox_env "$overlay"
+  [[ -n "$(sandbox_egress_ip)" ]] || die "Service sandbox-egress has no ClusterIP: kubectl -n ${SANDBOX_NS} get svc sandbox-egress"
+  kubectl -n "$SANDBOX_NS" rollout status deployment/sandbox-egress --timeout=3m >/dev/null \
+    || warn "sandbox-egress not ready yet: kubectl -n ${SANDBOX_NS} logs deploy/sandbox-egress"
+}
+
+sandbox_egress_ip() {
+  kubectl -n "$SANDBOX_NS" get service sandbox-egress -o jsonpath='{.spec.clusterIP}' 2>/dev/null || true
+}
+
+# write_sandbox_env <overlay dir>: SANDBOX_EGRESS_IP from the live Service (empty before the first
+# apply, which only a diff sees).
+write_sandbox_env() {
+  local ip
+  ip="$(sandbox_egress_ip)"
+  [[ -z "$ip" || "$ip" =~ ^[0-9a-fA-F.:]+$ ]] || die "unexpected ClusterIP for sandbox-egress: ${ip}"
+  printf 'SANDBOX_EGRESS_IP=%s\n' "$ip" > "${1}/sandbox.env"
+  log "wrote ${1#"$REPO_ROOT"/}/sandbox.env (SANDBOX_EGRESS_IP=${ip:-unset until the first apply})"
+}
+
+# The fleet repo token for the github MCP server (Secret mcp-github-token, key token) and the repo it is
+# pinned to (ConfigMap mcp-github-settings, GITHUB_REPO). Only when both are set; otherwise a warning and
+# nothing is created, so the rest of the platform still applies (mcp-github then waits for them).
+#   ensure_github_token env  -> FLEET_GITHUB_TOKEN from .env (k3d)
+#   ensure_github_token gsm  -> Secret Manager fleet-github-token (GKE), else FLEET_GITHUB_TOKEN from .env
+# The token goes to kubectl on stdin (printf is a builtin), never on a command line, and is never printed.
+ensure_github_token() {
+  local from="$1" token="" repo="${FLEET_GITHUB_REPO:-}" where=".env FLEET_GITHUB_TOKEN"
+  if [[ "$from" == gsm ]]; then
+    where="Secret Manager fleet-github-token or .env FLEET_GITHUB_TOKEN"
+    token="$(gcloud secrets versions access latest --project "$PROJECT_ID" --secret fleet-github-token 2>/dev/null || true)"
+  fi
+  [[ -n "$token" ]] || token="${FLEET_GITHUB_TOKEN:-}"
+  if [[ -z "$token" ]]; then
+    warn "no fleet repo token (${where}): skipping Secret mcp-github-token; mcp-github will not start until it exists"
+    return 0
+  fi
+  if [[ ! "$repo" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$ ]]; then
+    warn "FLEET_GITHUB_REPO is not set to owner/name in .env: skipping mcp-github-token and mcp-github-settings"
+    unset token
+    return 0
+  fi
+  local previous
+  previous="$(kubectl -n "$NS" get configmap mcp-github-settings -o jsonpath='{.data.GITHUB_REPO}' 2>/dev/null || true)"
+  kubectl -n "$NS" create configmap mcp-github-settings --from-literal="GITHUB_REPO=${repo}" \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  # The worker reads the repo (FLEET_GITHUB_REPO) from this ConfigMap at start: restart it if it changed.
+  if [[ "$previous" != "$repo" ]] && kubectl -n "$NS" get deployment/worker >/dev/null 2>&1; then
+    kubectl -n "$NS" rollout restart deployment/worker >/dev/null 2>&1 || true
+  fi
+  printf '%s' "$token" | kubectl -n "$NS" create secret generic mcp-github-token --from-file=token=/dev/stdin \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  unset token
+  log "github MCP server pinned to ${repo}; Secret mcp-github-token in place"
+}
+
+# The CVE Remediator's daily fleet sweep: Temporal Schedule cve-fleet-sweep, 06:17 UTC, starting workflow
+# fleetSweep on task queue cve-remediator with input {} (workflow ids cve-fleet-sweep-<time>). A sweep still
+# running when the next is due makes that one skip. Created, or updated if it exists, with the Temporal CLI
+# in the Temporal pod. Skipped with a warning without FLEET_GITHUB_REPO or Secret mcp-github-token, so
+# the sweep never fires against nothing. Run after Temporal is ready.
+# ensure_temporal_retention: keep closed workflow runs for TEMPORAL_RETENTION (default 720h, 30 days)
+# in the `default` namespace. The dev server's own default is short (as little as a day), and the
+# CVE Remediator's sweep reads a case's last closed run to skip one that ended blocked or rejected at
+# the same commit: with a short retention, the run is purged and the case is tried again. Runs on
+# every apply, since a dev server restart may register the namespace again with its default. Reads
+# the value back so the log shows what Temporal actually holds. Temporal's history lives on the
+# temporal-0 volume, so it lasts as long as the cluster, not across k3d-down or gke down.
+ensure_temporal_retention() {
+  local want="${TEMPORAL_RETENTION:-720h}" t=(kubectl -n "$NS" exec temporal-0 -- temporal) got
+  if ! "${t[@]}" operator namespace update --namespace default --retention "$want" >/dev/null 2>&1; then
+    warn "could not set Temporal retention to $want: kubectl -n $NS exec temporal-0 -- temporal operator namespace update --namespace default --retention $want"
+    return 0
+  fi
+  got="$("${t[@]}" operator namespace describe --namespace default -o json 2>/dev/null \
+    | jq -r '.config.workflowExecutionRetentionTtl // empty' 2>/dev/null || true)"
+  if [[ -n "$got" ]]; then
+    log "Temporal keeps closed runs in namespace default for ${got} (wanted ${want})"
+  else
+    warn "set Temporal retention to $want but could not read it back: kubectl -n $NS exec temporal-0 -- temporal operator namespace describe --namespace default"
+  fi
+}
+
+ensure_cve_sweep_schedule() {
+  if [[ -z "${FLEET_GITHUB_REPO:-}" ]] || ! kubectl -n "$NS" get secret mcp-github-token >/dev/null 2>&1; then
+    warn "cve-fleet-sweep schedule skipped: needs FLEET_GITHUB_REPO in .env and Secret mcp-github-token (apply again once set)"
+    return 0
+  fi
+  local flags=(--schedule-id cve-fleet-sweep --cron "17 6 * * *" --overlap-policy Skip
+    --workflow-id cve-fleet-sweep --type fleetSweep --task-queue cve-remediator --input '{}')
+  local t=(kubectl -n "$NS" exec temporal-0 -- temporal)
+  # update replaces the whole definition (so it also resets any pause or edits made in the UI).
+  if "${t[@]}" schedule describe --schedule-id cve-fleet-sweep >/dev/null 2>&1; then
+    "${t[@]}" schedule update "${flags[@]}" >/dev/null \
+      && log "Temporal Schedule cve-fleet-sweep updated (daily 06:17 UTC)" \
+      || warn "could not update Schedule cve-fleet-sweep: kubectl -n $NS exec temporal-0 -- temporal schedule describe --schedule-id cve-fleet-sweep"
+  else
+    "${t[@]}" schedule create "${flags[@]}" >/dev/null \
+      && log "Temporal Schedule cve-fleet-sweep created (daily 06:17 UTC)" \
+      || warn "could not create Schedule cve-fleet-sweep: is Temporal ready? (kubectl -n $NS get pod temporal-0)"
+  fi
+}
+
 # set_docs_image <image>: point deploy/mcp-docs at another image and wait until every mcp-docs pod,
 # terminating ones included, runs it. `rollout status` returns while the old pod is still shutting
 # down, and load_erp reads the seed with `kubectl exec deploy/mcp-docs`, which can pick the old pod:
@@ -261,11 +400,15 @@ set_docs_image() {
 # Wait for the MCP servers.
 wait_for_mcp() {
   local d
-  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine; do
+  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv mcp-github mcp-sandbox-runner; do
+    if [[ "$d" == mcp-github ]] && ! kubectl -n "$NS" get secret mcp-github-token >/dev/null 2>&1; then
+      warn "mcp-github skipped: Secret mcp-github-token does not exist (set FLEET_GITHUB_TOKEN and FLEET_GITHUB_REPO in .env and apply again)"
+      continue
+    fi
     kubectl -n "$NS" rollout status "deployment/$d" --timeout=3m >/dev/null \
       || warn "$d not ready yet: kubectl -n $NS logs deploy/$d"
   done
-  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine (check: scripts/local/mcp-verify.sh)"
+  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine, mcp-osv, mcp-github, mcp-sandbox-runner (check: scripts/local/mcp-verify.sh, scripts/local/sandbox-verify.sh)"
 }
 
 # The portal API's LiteLLM key (Secret litellm-portal-key, PORTAL_LITELLM_KEY): a user with the

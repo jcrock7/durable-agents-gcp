@@ -22,7 +22,7 @@ output "namespace" {
 
 output "secret_ids" {
   description = "Secret Manager secret IDs (values are never output)."
-  value       = [for s in google_secret_manager_secret.secret : s.secret_id]
+  value       = concat([for s in google_secret_manager_secret.secret : s.secret_id], [google_secret_manager_secret.fleet_github_token.secret_id])
 }
 
 output "pg_backup_bucket" {

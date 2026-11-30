@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { caseHash } from "./routes.js";
-import { postJson, usePoll, type Agent, type CaseDetail, type CasePage, type WriteRecord } from "./api.js";
+import { dateTime, plain, postJson, sourceLabel, titleCase, until, usePoll, type Agent, type AnyState, type CaseDetail, type CasePage, type CaseSummary, type DecisionRecord, type WriteRecord } from "./api.js";
+import { Term } from "./Glossary.js";
 import { Close } from "./icons.js";
+import { Inspector } from "./Inspector.js";
 import { Mark, type MarkKind } from "./sheet.js";
 
 /** Shared case-page parts. No domain words here: every label comes from the agent vocabulary or a prop (docs/design/agent-portal/agent-screen-guidelines.md). */
@@ -339,5 +341,156 @@ export function Fact({ k, v, mark }: { k: string; v: string; mark?: MarkKind }) 
         {mark && <Mark k={mark} />}
       </dd>
     </div>
+  );
+}
+
+/** One row of a `.kv` grid: the dt and dd sit directly in the grid, so there is no wrapper (unlike Fact). */
+export function KvRow({ k, v, mark, className }: { k: ReactNode; v: ReactNode; mark?: MarkKind; className?: string }) {
+  return (
+    <>
+      <dt>{k}</dt>
+      <dd className={className}>
+        {v}
+        {mark && <Mark k={mark} />}
+      </dd>
+    </>
+  );
+}
+
+/** The skills a run loaded, with their versions. Nothing when it recorded none. */
+export function SkillsUsed({ versions }: { versions?: Record<string, string> | null }) {
+  const list = Object.entries(versions ?? {});
+  if (!list.length) return null;
+  return (
+    <>
+      <h3>
+        <Term term="Skill">Skills</Term> Used
+      </h3>
+      <ul className="skill-list">
+        {list.map(([n, ver]) => (
+          <li key={n}>
+            {titleCase(n)} <span className="muted">version {ver}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** One line in a list of rules: a screen-reader label for its tone, then what it says. */
+export function RuleLine({ tone, label, children }: { tone?: string; label: string; children: ReactNode }) {
+  return (
+    <li className={tone}>
+      <span className="sr">{label}</span>
+      <div>{children}</div>
+    </li>
+  );
+}
+
+/** The tool calls recorded after the step before `i` and up to step `i`. */
+export function callsBetween(timeline: AnyState[], calls: AnyState[], i: number): AnyState[] {
+  const from = i > 0 ? Date.parse(timeline[i - 1]!.at) : -Infinity;
+  const to = Date.parse(timeline[i]!.at);
+  return calls.filter((c) => Date.parse(c.at) > from && Date.parse(c.at) <= to);
+}
+
+/** A step's "What Ran" cell: each call, its outcome and time, and what allowed it when it wrote to a system of record. */
+export function StepCalls({ calls, writes }: { calls: AnyState[]; writes: WriteRecord[] }) {
+  return (
+    <>
+      {calls.map((c, k) => {
+        const w = writes.find((x) => x.ref === c.ref && x.at === c.at);
+        return (
+          <span key={k}>
+            {sourceLabel(c.ref)}{" "}
+            <span className="muted">
+              · {c.outcome}, {c.durationMs} ms
+            </span>
+            {w && <span className={`allowed ${w.by}`}> · {w.by === "person" ? `Approved by ${w.who ?? "a person"}` : "Allowed by a rule (see Routing)"}</span>}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * The sheet header's "prepared" line: the deadline while a person must decide; else, with no outcome band, why the
+ * case ended. `note` (when set) replaces both of the latter, for a case that cannot say more.
+ */
+export function preparedLine({ deadline, summary, outcome, note }: { deadline?: CaseDetail["deadline"]; summary: CaseSummary; outcome?: unknown; note?: string }): ReactNode {
+  if (deadline) {
+    return (
+      <span className="deadline">
+        <b>Decide within {until(deadline.expiresAt)}</b> (by {dateTime(deadline.expiresAt)}). {deadline.onExpiry}
+      </span>
+    );
+  }
+  if (note) return note;
+  return !summary.needsPerson && !outcome && summary.reason ? `${plain(summary.reason)}.` : "Prepared by the run · decided by a person";
+}
+
+/** What a decided case ended as, with the next decision one click away. `children` adds the agent's own links. */
+export function OutcomeBand({ outcome, decision, current, children }: { outcome: { tone: string; title: string; body: ReactNode }; decision?: DecisionRecord | null; current: string; children?: ReactNode }) {
+  return (
+    <section className={`outcome ${outcome.tone}`} aria-label="Decision">
+      <span className={`tag ${outcome.tone}`}>{outcome.title}</span>
+      <p>{outcome.body}</p>
+      {(decision?.approvedAt || decision?.escalatedAt) && <NextDecision current={current} />}
+      {children}
+    </section>
+  );
+}
+
+/** The run's full record, folded at the foot of the sheet. */
+export function AuditTrail({ state, calls, sourcesLabel, caseWord }: { state: AnyState; calls: number; sourcesLabel: string; caseWord: string }) {
+  return (
+    <details className="audit" id="audit">
+      <summary>Audit Trail · {calls} Tool Calls, Skills, Cost and Guardrails</summary>
+      <Inspector state={state} sourcesLabel={sourcesLabel} caseWord={caseWord} />
+    </details>
+  );
+}
+
+/** Ask a case waiting on someone else to check again now. The agent names what it re-checks. */
+export function RecheckForm({ workflowId, heading, placeholder, sentText, onChanged }: { workflowId: string; heading: string; placeholder: string; sentText: string; onChanged: () => void }) {
+  const [reason, setReason] = useState("");
+  const [recheck, setRecheck] = useState<{ busy?: boolean; error?: string; sent?: boolean }>({});
+  return (
+    <form
+      className="sec"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (recheck.busy) return;
+        setRecheck({ busy: true });
+        postJson(`/api/cases/${workflowId}/recheck`, { reason })
+          .then(() => {
+            setReason("");
+            setRecheck({ sent: true });
+            onChanged();
+          })
+          .catch((err: Error) => setRecheck({ error: err.message }));
+      }}
+    >
+      <h2>
+        <label htmlFor="steer">{heading}</label>
+      </h2>
+      <div className="steer">
+        <input id="steer" type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={placeholder} />
+        <button type="submit" className="btn" disabled={!reason.trim() || recheck.busy}>
+          {recheck.busy ? "Sending…" : "Request Re-check"}
+        </button>
+      </div>
+      {recheck.error && (
+        <span className="form-error" role="alert">
+          The re-check was not requested: {recheck.error}. Your text is kept; try again.
+        </span>
+      )}
+      {recheck.sent && (
+        <span className="muted" role="status">
+          {sentText}
+        </span>
+      )}
+    </form>
   );
 }

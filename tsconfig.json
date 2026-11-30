@@ -3,10 +3,15 @@
   "references": [
     { "path": "packages/telemetry" },
     { "path": "packages/agent-kit" },
+    { "path": "packages/mcp-server-kit" },
     { "path": "agents/general/research-summarize" },
     { "path": "agents/general/invoice-exception-resolver" },
+    { "path": "agents/technology/cve-remediator" },
     { "path": "apps/mcp-docs" },
     { "path": "apps/mcp-match-engine" },
+    { "path": "apps/mcp-osv" },
+    { "path": "apps/mcp-github" },
+    { "path": "apps/mcp-sandbox-runner" },
     { "path": "apps/api" },
     { "path": "apps/worker" }
   ]

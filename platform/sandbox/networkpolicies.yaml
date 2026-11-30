@@ -1,0 +1,92 @@
+# Network policies for namespace sandbox. Everything is denied, then three paths are opened:
+#   run pods (sandbox.agents/phase: run) -> sandbox-egress:3128     TCP, and nothing else: no DNS
+#   sandbox-egress <- run pods on 3128                              its only ingress
+#   sandbox-egress -> TCP 443 on public addresses, and DNS          to reach the two allowed hosts
+#
+# A policy covers the whole pod, so the test container may also connect to the proxy. It cannot use
+# it: the proxy wants a password that only the prepare container's env holds (egress-proxy.yaml).
+# Run pods resolve sandbox-egress through hostAliases and have dnsPolicy None, so test code cannot
+# send data out in DNS queries either. Kubelet log reads and kubectl port-forward do not go through
+# pod networking and are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: sandbox
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: run-to-egress-proxy
+  namespace: sandbox
+spec:
+  podSelector:
+    matchLabels:
+      sandbox.agents/phase: run
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sandbox-egress
+      ports:
+        - port: 3128
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-proxy-from-run
+  namespace: sandbox
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sandbox-egress
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              sandbox.agents/phase: run
+      ports:
+        - port: 3128
+          protocol: TCP
+---
+# The proxy reaches registry.npmjs.org and codeload.github.com (both public) on 443. Private,
+# shared and link-local ranges are excluded, so it cannot reach anything inside the cluster or the
+# VPC (pods, Services, nodes, the metadata server) even if a name resolved there. DNS goes to the
+# cluster resolver; it is allowed by port, not by pod, because GKE can answer from a node-local
+# cache rather than the kube-dns pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-proxy-out
+  namespace: sandbox
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sandbox-egress
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

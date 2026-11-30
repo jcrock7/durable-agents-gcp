@@ -1,0 +1,20 @@
+# Untrusted code (a service's dependencies and tests) runs here. Every pod must meet the restricted
+# Pod Security profile: non-root, no privilege escalation, all capabilities dropped, RuntimeDefault
+# seccomp. The sandbox Jobs and the egress proxy both do.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sandbox
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+# Sandbox Jobs run as this account and set automountServiceAccountToken: false themselves; the
+# account refuses a token as well, so no pod here gets one by default.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: default
+  namespace: sandbox
+automountServiceAccountToken: false

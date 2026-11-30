@@ -47,9 +47,15 @@ esac
 "${REPO_ROOT}/scripts/local/build-push.sh" worker
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-docs
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-match-engine
+"${REPO_ROOT}/scripts/local/build-push.sh" mcp-osv
+"${REPO_ROOT}/scripts/local/build-push.sh" mcp-github
+"${REPO_ROOT}/scripts/local/build-push.sh" mcp-sandbox-runner
+"${REPO_ROOT}/scripts/local/build-push.sh" sandbox-image
 "${REPO_ROOT}/scripts/local/build-push.sh" api
 
 if [[ "${1:-}" == "diff" ]]; then
+  write_sandbox_env "$OVERLAY"
+  kubectl diff -k "${REPO_ROOT}/platform/sandbox" || true
   kubectl diff -k "$OVERLAY" || true
   exit 0
 fi
@@ -58,6 +64,7 @@ install_cnpg_operator
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 ensure_platform_secrets local
 ensure_erp_secrets
+ensure_github_token env
 
 if [[ -f "$ADC_FILE" ]]; then
   kubectl -n "$NS" create secret generic gcp-adc --from-file=adc.json="$ADC_FILE" \
@@ -66,6 +73,7 @@ else
   warn "no Application Default Credentials at $ADC_FILE: run 'gcloud auth application-default login' for LiteLLM to reach Vertex AI"
 fi
 
+ensure_sandbox "$OVERLAY"
 kubectl apply -k "$OVERLAY"
 
 # Tracing (ADR-0008). The API and worker read the ConfigMap "telemetry" if it exists; it comes
@@ -87,6 +95,8 @@ ensure_litellm_ui_admin
 ensure_litellm_agent_keys
 ensure_litellm_portal_key
 wait_for_worker
+ensure_temporal_retention
+ensure_cve_sweep_schedule
 
 log "ready:"
 log "  app:          curl http://localhost/"

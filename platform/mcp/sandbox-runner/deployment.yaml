@@ -1,0 +1,128 @@
+# sandbox-runner: the diff policy check and the install-and-test Jobs (apps/mcp-sandbox-runner) for the
+# CVE Remediator. It runs no untrusted code itself: it creates one locked-down Job per run in namespace
+# sandbox (platform/sandbox), waits for it and reads its logs. One replica; a run_tests call holds its
+# request open until the Job finishes (up to about 17 minutes), and a retry finds the same Job by name.
+#
+# Unlike the other MCP servers it gets a ServiceAccount token (the only one that does): it calls the
+# Kubernetes API. The token is bound to a Role in namespace sandbox only (platform/sandbox/rbac.yaml):
+# create, get and delete Jobs, list pods, read pod logs. It has no rights in namespace agents.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mcp-sandbox-runner
+automountServiceAccountToken: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-sandbox-runner
+  labels:
+    app.kubernetes.io/name: mcp-sandbox-runner
+    app.kubernetes.io/component: mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-sandbox-runner
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mcp-sandbox-runner
+        app.kubernetes.io/component: mcp-server # network policies: reachable from the worker only
+    spec:
+      serviceAccountName: mcp-sandbox-runner
+      automountServiceAccountToken: true # the Kubernetes client authenticates with it (src/k8s.ts)
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # "node" in the base image
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sandbox-runner
+          image: MCP_SANDBOX_RUNNER_IMAGE # replaced per environment from images.env (see the overlays)
+          env:
+            - name: ALLOWED_HOSTS
+              value: mcp-sandbox-runner,mcp-sandbox-runner.agents,mcp-sandbox-runner.agents.svc,mcp-sandbox-runner.agents.svc.cluster.local,localhost
+            - name: SANDBOX_NAMESPACE
+              value: sandbox
+            # The image both Job containers run (apps/sandbox-image); replaced from images.env.
+            - name: SANDBOX_IMAGE
+              value: SANDBOX_IMAGE_IMAGE
+            # The sandbox-egress Service's ClusterIP, written by the apply scripts into sandbox.env.
+            # With it, sandbox pods get no cluster DNS (hostAliases for sandbox-egress, dnsPolicy None).
+            - name: SANDBOX_EGRESS_IP
+              value: SANDBOX_EGRESS_IP
+            - name: SANDBOX_PROXY_SECRET
+              value: sandbox-egress-auth
+            # SANDBOX_RUNTIME_CLASS is unset on k3d; the GKE overlay sets it to gvisor.
+            # Per sandbox container; the namespace quota (platform/sandbox/quota.yaml) is sized for these.
+            - name: SANDBOX_CPU
+              value: "1"
+            - name: SANDBOX_MEMORY
+              value: 2Gi
+            - name: SANDBOX_INSTALL_TIMEOUT_SEC
+              value: "300"
+            - name: SANDBOX_TEST_TIMEOUT_SEC
+              value: "600"
+          ports:
+            - name: mcp
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          # A run's logs are read whole (up to 10,000 lines per container) and cut down in memory.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-sandbox-runner
+  labels:
+    app.kubernetes.io/name: mcp-sandbox-runner
+    app.kubernetes.io/component: mcp-server
+spec:
+  selector:
+    app.kubernetes.io/name: mcp-sandbox-runner
+  ports:
+    - name: mcp
+      port: 8080
+      targetPort: mcp
+---
+# Egress only to the Kubernetes API: TCP 443 (the kubernetes Service, and GKE's control plane) and
+# 6443 (k3s's API server port, which the kubernetes Service forwards to). No DNS: the in-cluster
+# client connects to KUBERNETES_SERVICE_HOST by address.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-sandbox-runner-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-sandbox-runner
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - port: 443
+          protocol: TCP
+        - port: 6443
+          protocol: TCP

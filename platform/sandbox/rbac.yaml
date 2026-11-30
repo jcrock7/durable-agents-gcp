@@ -1,0 +1,36 @@
+# What mcp-sandbox-runner (ServiceAccount in namespace agents, platform/mcp/sandbox-runner) may do in
+# `sandbox`, and nothing more. These are exactly the calls in apps/mcp-sandbox-runner/src/k8s.ts:
+#   createNamespacedJob, readNamespacedJob, deleteNamespacedJob   jobs: create, get, delete
+#   listNamespacedPod (by batch.kubernetes.io/controller-uid)     pods: list
+#   readNamespacedPodLog                                          pods/log: get
+# Deleting with propagationPolicy Background leaves the pods to the garbage collector, so the runner
+# needs no pod delete. No Secrets: a Job names Secret sandbox-egress-auth, and the kubelet reads it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mcp-sandbox-runner
+  namespace: sandbox
+rules:
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, get, delete]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mcp-sandbox-runner
+  namespace: sandbox
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mcp-sandbox-runner
+subjects:
+  - kind: ServiceAccount
+    name: mcp-sandbox-runner
+    namespace: agents

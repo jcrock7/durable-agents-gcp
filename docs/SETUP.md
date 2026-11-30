@@ -31,8 +31,8 @@
 
 | # | Agent | Description | Stack | Status |
 |---|-------|-------------|-------|--------|
-| 1 | `invoice-exception-resolver` | Works three-way-match exceptions: evidence, cited proposal, vendor follow-up, approval before anything changes what is paid | Shared platform + MCP Toolbox (synthetic ERP), filesystem MCP, custom `match-engine` | Built (k3d) |
-| 2 | `cve-remediator` | Upgrades a vulnerable dependency, tests it in a sandbox, opens a pull request with the evidence | Shared platform + GitHub MCP, OSV.dev, Trivy, custom `sandbox-runner` (GKE Sandbox) | In progress |
+| 1 | `invoice-exception-resolver` | Works three-way-match exceptions: evidence, cited proposal, vendor follow-up, approval before anything changes what is paid | Shared platform + MCP Toolbox (synthetic ERP), filesystem MCP, custom `match-engine` | Built (prototype), runs on k3d; GKE untested |
+| 2 | `cve-remediator` | Upgrades a vulnerable npm dependency, tests it in a sandbox, opens a pull request with the evidence | Shared platform + custom `osv`, `github` and `sandbox-runner` MCP servers, sandbox namespace (gVisor on GKE), a public fleet repository ([setup](../agents/technology/cve-remediator/README.md#setup-the-fleet-repository): `FLEET_GITHUB_REPO`, `FLEET_GITHUB_TOKEN`) | Built (prototype), not yet run on k3d or GKE |
 | 3 | `audit-evidence-collector` | Collects IT general controls evidence, tests it against control rules, assembles an audit packet | Shared platform + GitHub MCP, Cloud Asset Inventory, audit logs | Planned |
 | 4 | `finops-cost-sentinel` | Explains cost changes, flags idle compute and GPU spend, proposes rightsizing behind approval | Shared platform + MCP Toolbox (BigQuery billing export, FOCUS sample data), GitHub MCP | In progress |
 | 5 | `incident-commander` | Correlates alerts with recent changes, proposes a rollback a person approves, drafts the postmortem | Shared platform + Kubernetes, Prometheus and Grafana MCP, demo app with injected faults | Planned |

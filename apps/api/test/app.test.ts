@@ -78,7 +78,7 @@ describe("portal API", () => {
     expect(agents).toHaveLength(6);
     const inv = agents.find((a: { id: string }) => a.id === "invoice-exception-resolver");
     expect(inv).toMatchObject({ status: "needs_review", needsPerson: 1, runs24h: 3, spend: { spentUsd: 2.85, budgetUsd: 3 } });
-    expect(agents.filter((a: { status: string }) => a.status === "coming_soon")).toHaveLength(4);
+    expect(agents.filter((a: { status: string }) => a.status === "coming_soon")).toHaveLength(3);
   });
 
   it("lists a case once, from its newest run", async () => {
@@ -213,7 +213,7 @@ describe("portal API", () => {
   it("builds Mission Control: health, figures, boundary events and servers", async () => {
     const m = (await app.inject("/api/mission")).json();
     expect(m.platform.every((p: { ok: boolean }) => p.ok)).toBe(true);
-    expect(m.kpis).toMatchObject({ agentsLive: 2, agentsTotal: 6, needPerson: 1, stoppedByRule24h: 1, spendUsd: 2.85 });
+    expect(m.kpis).toMatchObject({ agentsLive: 3, agentsTotal: 6, needPerson: 1, stoppedByRule24h: 1, spendUsd: 2.85 });
     const kinds = m.events.map((e: { kind: string }) => e.kind);
     expect(kinds).toEqual(expect.arrayContaining(["Guardrail", "Allow-list", "Threshold", "Budget"]));
     expect(m.servers.map((s: { name: string }) => s.name)).toContain("mcp-match-engine");

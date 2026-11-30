@@ -73,6 +73,19 @@ function messages(rows: AnyState[]): EvidenceSummary {
   };
 }
 
+/** A security advisory record (id, severity, the versions that fix it). */
+function advisories(rows: AnyState[]): EvidenceSummary {
+  const a = rows[0]!;
+  const cvss = typeof a.cvss === "number" ? ` (CVSS ${a.cvss})` : "";
+  const fixed: string[] = Array.isArray(a.fixedIn) ? a.fixedIn.map(String) : [];
+  const aliases: string[] = Array.isArray(a.aliases) ? a.aliases.map(String) : [];
+  const more = rows.length > 1 ? ` ${rows.length - 1} more in the raw output.` : "";
+  return {
+    title: String(a.id),
+    body: `${a.summary ? `${cut(String(a.summary).trim().replace(/\.$/, ""), 200)}. ` : ""}Severity ${a.severity}${cvss}; fixed in ${fixed.length ? fixed.join(", ") : "no release yet"}.${aliases.length ? ` Also known as ${aliases.join(", ")}.` : ""}${more}`,
+  };
+}
+
 /** One evidence item in plain language. `state` is the case state the item belongs to. */
 export function summarizeEvidence(e: AnyState, state: AnyState, dueDate?: string): EvidenceSummary {
   const raw = String(e.excerpt ?? "").trim();
@@ -103,18 +116,27 @@ export function summarizeEvidence(e: AnyState, state: AnyState, dueDate?: string
     const s = messages(rows);
     return { ...s, body: s.body + note };
   }
+  if (rows.every((r) => typeof r.id === "string" && typeof r.severity === "string" && Array.isArray(r.fixedIn))) {
+    const s = advisories(rows);
+    return { ...s, body: s.body + note };
+  }
   // A record type with no specific wording: its leading fields, as recorded.
   const first = Object.entries(rows[0]!)
-    .filter(([, v]) => v != null && typeof v !== "object")
+    .filter(([, v]) => v != null && (typeof v !== "object" || Array.isArray(v)))
     .slice(0, 5)
-    .map(([k, v]) => `${k.replace(/_/g, " ")}: ${v}`)
+    .map(([k, v]) => `${k.replace(/_/g, " ")}: ${Array.isArray(v) ? `${v.length} ${v.length === 1 ? "item" : "items"}` : v}`)
     .join(", ");
   return { body: `${rows.length} ${rows.length === 1 ? "record" : "records"} returned. ${rows.length === 1 ? "It reads" : "The first reads"}: ${cut(first, 220)}.${note}` };
 }
 
-/** Summaries for every evidence item of a case, by reference (E1, E2, ...). */
+/**
+ * Summaries for every evidence item of a case, by reference (E1, E2, ...). A case that numbers further
+ * items for its proposal to cite (`findings`, a superset of `evidence`) gets those too; where both
+ * hold a reference, the proposal's item wins.
+ */
 export function evidenceSummaries(state: AnyState | undefined, dueDate?: string): Record<string, EvidenceSummary> {
   const out: Record<string, EvidenceSummary> = {};
-  for (const e of state?.evidence ?? []) out[String(e.ref)] = summarizeEvidence(e, state!, dueDate);
+  const items: AnyState[] = [...(Array.isArray(state?.evidence) ? state!.evidence : []), ...(Array.isArray(state?.findings) ? state!.findings : [])];
+  for (const e of items) out[String(e.ref)] = summarizeEvidence(e, state!, dueDate);
   return out;
 }

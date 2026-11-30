@@ -1,0 +1,35 @@
+# Five sandbox pods at once (queue.maxParallel: 5) plus the egress proxy. A sandbox pod asks for
+# 1 CPU and 2Gi (requests = limits; the init container and the test container run one after the
+# other, so the pod counts once), the proxy for 250m and 256Mi. A sixth run's pod is refused by
+# the quota and its Job waits; run_tests gives up on it at its deadline ("did not start").
+# Finished pods (Succeeded or Failed) do not count, so Jobs kept for their TTL take no room.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: sandbox
+  namespace: sandbox
+spec:
+  hard:
+    pods: "6"
+    requests.cpu: 5500m
+    requests.memory: 11Gi
+    limits.cpu: 5500m
+    limits.memory: 11Gi
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+# A quota on limits makes every container state them; this fills in any that don't.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+  namespace: sandbox
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 250m
+        memory: 256Mi
+      default:
+        cpu: 250m
+        memory: 256Mi

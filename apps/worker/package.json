@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@agents/agent-kit": "workspace:*",
+    "@agents/cve-remediator": "workspace:*",
     "@agents/invoice-exception-resolver": "workspace:*",
     "@agents/research-summarize": "workspace:*",
     "@agents/telemetry": "workspace:*",

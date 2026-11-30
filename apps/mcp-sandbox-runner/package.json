@@ -1,0 +1,28 @@
+{
+  "name": "@agents/mcp-sandbox-runner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic diff policy and locked-down Kubernetes Jobs that install and test a service, as an MCP server",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@agents/mcp-server-kit": "workspace:*",
+    "@kubernetes/client-node": "2.0.2",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "semver": "7.8.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@agents/agent-kit": "workspace:*",
+    "@types/semver": "7.8.0",
+    "undici": "7.30.2"
+  }
+}

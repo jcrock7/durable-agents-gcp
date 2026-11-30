@@ -30,6 +30,7 @@ patches:
   - path: worker-spot.yaml
   - path: postgres-gke.yaml
   - path: api-iap.yaml
+  - path: sandbox-runner-gvisor.yaml
 
 configMapGenerator:
   # Holds the values below. local-config keeps it out of the rendered output.
@@ -44,6 +45,15 @@ configMapGenerator:
   - name: image-settings
     envs:
       - images.env
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        config.kubernetes.io/local-config: "true"
+  # The sandbox-egress Service's ClusterIP (SANDBOX_EGRESS_IP), written by scripts/gke/apply-k8s.sh
+  # after it applies platform/sandbox; see sandbox.env.example.
+  - name: sandbox-settings
+    envs:
+      - sandbox.env
     options:
       disableNameSuffixHash: true
       annotations:
@@ -72,6 +82,26 @@ replacements:
     targets:
       - select: { kind: Deployment, name: mcp-match-engine }
         fieldPaths: ["spec.template.spec.containers.[name=match-engine].image"]
+  - source: { kind: ConfigMap, name: image-settings, fieldPath: data.MCP_OSV_IMAGE }
+    targets:
+      - select: { kind: Deployment, name: mcp-osv }
+        fieldPaths: ["spec.template.spec.containers.[name=osv].image"]
+  - source: { kind: ConfigMap, name: image-settings, fieldPath: data.MCP_GITHUB_IMAGE }
+    targets:
+      - select: { kind: Deployment, name: mcp-github }
+        fieldPaths: ["spec.template.spec.containers.[name=github].image"]
+  - source: { kind: ConfigMap, name: image-settings, fieldPath: data.MCP_SANDBOX_RUNNER_IMAGE }
+    targets:
+      - select: { kind: Deployment, name: mcp-sandbox-runner }
+        fieldPaths: ["spec.template.spec.containers.[name=sandbox-runner].image"]
+  - source: { kind: ConfigMap, name: image-settings, fieldPath: data.SANDBOX_IMAGE_IMAGE }
+    targets:
+      - select: { kind: Deployment, name: mcp-sandbox-runner }
+        fieldPaths: ["spec.template.spec.containers.[name=sandbox-runner].env.[name=SANDBOX_IMAGE].value"]
+  - source: { kind: ConfigMap, name: sandbox-settings, fieldPath: data.SANDBOX_EGRESS_IP }
+    targets:
+      - select: { kind: Deployment, name: mcp-sandbox-runner }
+        fieldPaths: ["spec.template.spec.containers.[name=sandbox-runner].env.[name=SANDBOX_EGRESS_IP].value"]
   - source: { kind: ConfigMap, name: image-settings, fieldPath: data.WORKER_IMAGE }
     targets:
       - select: { kind: Deployment, name: worker }

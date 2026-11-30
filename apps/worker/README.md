@@ -17,6 +17,7 @@ The worker holds no state: workflow progress lives in Temporal, so the pod can b
 | `TEMPORAL_NAMESPACE` | `default` |
 | `LITELLM_BASE_URL` | `http://litellm:4000/v1` |
 | `LITELLM_KEY_<AGENT>` | from Secret `litellm-agent-keys`, created by the apply scripts |
+| `FLEET_GITHUB_REPO` | from ConfigMap `mcp-github-settings` (optional), written by the apply scripts from `.env`; the CVE Remediator needs it |
 | `WORKFLOW_BUNDLE_DIR` | `/app/dist/bundles` in the image; unset locally (bundles at start) |
 
 Build and deploy: `scripts/local/apply-k8s.sh` or `scripts/gke/apply-k8s.sh` (both run `build-push.sh worker` first).

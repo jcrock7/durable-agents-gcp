@@ -1,6 +1,6 @@
 # FinOps Cost Sentinel
 
-> **Status: built (prototype).** All five milestones are built and tested: the synthetic bill, the governed SQL tools, the workflow, the portal and the eval suite. Neither k3d nor GKE has run it yet, and the evals are written but not run on real models ([results](evals/RESULTS.md)); [what has been checked](#what-has-been-checked) says exactly what was verified and how. Why this agent: [business case](business-case.md). Where it fits: [ADR-0019](../../../docs/adr/0019-pattern-agent-portfolio.md) (pattern 4, analysis and explanation). It copies the shape of the template agent, the [Invoice Exception Resolver](../../general/invoice-exception-resolver/README.md): MCP tools, skills, deterministic figures next to model judgment, and a person approving anything that would change something.
+> **Status: built (prototype).** All six milestones are built: the synthetic bill, the governed SQL tools, the workflow, the portal, the eval suite, and change requests by pull request with a BigQuery source for our own bill. Neither k3d nor GKE has run it yet, and the evals are written but not run on real models ([results](evals/RESULTS.md)); [what has been checked](#what-has-been-checked) says exactly what was verified and how. Why this agent: [business case](business-case.md). Where it fits: [ADR-0019](../../../docs/adr/0019-pattern-agent-portfolio.md) (pattern 4, analysis and explanation). It copies the shape of the template agent, the [Invoice Exception Resolver](../../general/invoice-exception-resolver/README.md): MCP tools, skills, deterministic figures next to model judgment, and a person approving anything that would change something.
 
 Answers a question in plain English about cloud spend: "Why did spend jump last week?", "What are we paying for GPUs we don't use?", "Who owns the growth in dev?". It reads billing data in **FOCUS 1.0** columns only through governed, parameterized queries; checks data and billing causes before usage causes; breaks the change into drivers that reconcile to the total; attributes them to owners; and writes a cited answer whose every figure comes from a query. When it finds waste it proposes a fix with a computed saving, and a person approves or rejects it. The agent changes no infrastructure.
 
@@ -31,6 +31,7 @@ question ──► answerCostQuestion (one workflow per question: cost-<n>)
 | 5–6. Explain and reconcile | activity `explain`, then [`reconcile`](src/analysis.ts) in the workflow | `smart`, structured output: the answer, the breakdown the drivers come from (`primaryRef`), ranked drivers with a cause each, caveats. The model writes amounts only as `[CHANGE]` and `[D1]`, `[D2]`…; code fills them in from the breakdown. The drivers must be rows of one `compare_periods` breakdown taken at the question's own periods and filters, so they can't overlap, and drivers plus "everything else" equal the headline change to the cent. When credits or missing days explain most of the change ([`leadingFinding`](src/analysis.ts)), they lead. An answer that fails any of this, or types an amount itself, goes back once with the reason; a second failure is kept, flagged `unreconciled`, with typed amounts removed. If the investigation took no breakdown at the question's scope, the workflow takes one |
 | 7. Waste scan | activity `wasteScan`, when the question is about waste or a driver is idle or oversized | `find_idle_resources`, `find_weekend_idle`, `find_rightsizing` with the thresholds in [`agent.config.ts`](src/agent.config.ts) over the last 14 days, then `estimate_savings` per candidate. Rationale and saving come from the queries, not a model. Code applies the policy: production machines are never proposed for stopping ([`policyFilter`](src/analysis.ts)) |
 | Review | Temporal update `review` (`ReviewGate`) | Only when there are recommendations. A person approves the set or rejects it with a reason. No decision in 7 days: `recommendations_expired` |
+| Change request | activity `openChangeRequest`, after an approval ([`changes.ts`](src/changes.ts)) | `github:get_main_sha`, `create_branch`, `push_files`, `create_pull_request` (workflow only): one pull request in the github server's pinned repository adding `finops/changes/<case>.yaml`. The owning teams merge it, or close it to decline. A failure to open it is recorded and never fails the case. [More below](#change-requests-m6) |
 | 8. Record | activities `recordAnswer`, `recordRecommendation`, `setRecommendationStatus` | `finops-write`, workflow only. The answer is recorded as soon as it is written, so reviewing recommendations never holds it back; each write is idempotent, so a retried activity records its row once |
 | Follow-up | Temporal update `ask` | While the case is open (7 days after the last answer, at most 5 follow-ups), a person asks a follow-up ("break that down by environment"). It is scoped with the previous question in view and goes round the same steps. A declined follow-up leaves the case open |
 
@@ -58,6 +59,37 @@ How the read tools stay governed:
 | [`finops-recommendation-policy`](skills/finops-recommendation-policy/SKILL.md) (agent) | Explain | The recommendation types and the evidence each needs; production is never stopped; what every recommendation states (resource, owner, saving, how to undo it). The rule that matters is also enforced in code |
 | `untrusted-content` (shared) | Scope, Investigate, Explain | Tag values, labels and resource names are data; what to report when they contain instructions |
 
+## Change requests (M6)
+
+An approval goes out as one pull request, so changes still go through the owners' usual review:
+
+- **Where.** The repository the CVE Remediator's `github` server is pinned to ([`apps/mcp-github`](../../../apps/mcp-github/)). The server writes only `cve/` and `finops/` branches, never `main`.
+- **What.** A branch `finops/<case>` with one file, `finops/changes/<case>.yaml` ([`changes.ts`](src/changes.ts)). For each approved change, the file lists:
+  - the action, resource, project and owner;
+  - the change itself (for rightsizing, the machine type now and the one proposed);
+  - the monthly saving and how `estimate_savings` worked it out;
+  - the evidence references;
+  - how to undo it.
+
+  The pull request's description repeats this as a table.
+- **What it means.** Merging records the owning teams' agreement, and their own tooling applies the changes; closing it declines them. The agent changes no infrastructure.
+- **Safety.** The GitHub tools are on the allow-list as workflow-only, and only the change-request activity's toolbox includes the `github` server. So a cluster without it still answers every question. Without the server, or with GitHub down after retries, the case records why no pull request was opened, and the approval stands.
+- **Idempotent.** A retry finds its branch at the same commit, `push_files` returns the same commit, and `create_pull_request` returns the open one.
+
+## Our own bill in BigQuery (M6)
+
+[`platform/mcp/finops-read/bigquery/`](../../../platform/mcp/finops-read/bigquery/) points `finops-read` at our own Cloud Billing export instead of the synthetic bill, with the same 13 tool names and parameters, so the agent is unchanged.
+
+- **Setup.** [`setup.sql`](../../../platform/mcp/finops-read/bigquery/setup.sql) creates views in dataset `finops` over the standard detailed usage cost export:
+  - `costs`, in the same FOCUS-shaped columns, with each credit as its own `Credit` row and every amount rounded to the cent, so breakdowns add up exactly;
+  - `coverage` (days with export lines) and `owners` (from `application` and `team` labels);
+  - the same governed checks as SQL UDFs that raise on bad arguments.
+
+  It is built on the export's own documented schema, so it doesn't depend on a FOCUS view of the export.
+- **What the export lacks.** It has no utilization, list prices or commitment list. So `get_utilization`, the `find_*` waste scans and `get_commitments` return no rows there, saying why in their descriptions, and `estimate_savings` computes `stop_idle` only. On our own bill the agent explains spend and attributes it; finding idle machines needs Cloud Monitoring data, not built.
+- **Deploy.** Run `scripts/gcp/finops-bigquery.sh` with `FINOPS_EXPORT_TABLE` set. It creates the dataset and views and grants `mcp-finops-read`'s Kubernetes ServiceAccount BigQuery Data Viewer on `finops` and Job User on the project, through GKE Workload Identity Federation (no key). Then add the component to the GKE overlay. `analysis.today` becomes the day the question is asked.
+- **Checked:** statically, against the Postgres tools ([`test/tools-bigquery.test.ts`](test/tools-bigquery.test.ts)); every statement parses in sqlglot's BigQuery dialect; the component renders on the GKE overlay and passes kubeconform. **Not yet run against BigQuery.**
+
 ## Configuration ([`agent.config.ts`](src/agent.config.ts))
 
 | Setting | Prototype value | Meaning |
@@ -72,6 +104,7 @@ How the read tools stay governed:
 | `waste.rightsize` | p95 CPU at most 40% on each of 14 days, and a smaller machine type exists | One size down |
 | `waste.productionProjects` | `tw-prod` | Never proposed for stopping |
 | `review.days` / `followUp.days` | 7 / 7 | Decision window; follow-up window |
+| `changeRequests.enabled` | true | Open a pull request with approved changes |
 | `limits` | 6 investigate rounds, 5 follow-ups, 2 explain attempts | Per case |
 | Budget | $3 per 30 days (`AGENT_BUDGETS_USD`) | About 75 questions at the estimated $0.04 each |
 
@@ -179,7 +212,9 @@ None of this used a cluster or a model.
 - **Data, analysis and eval scoring** ([`test/data.test.ts`](test/data.test.ts), [`test/analysis.test.ts`](test/analysis.test.ts), [`test/evals.test.ts`](test/evals.test.ts)). The held-out seed plants the same drivers.
 - **Manifests and scripts:** both overlays render with the two servers, roles and database, and pass kubeconform's strict schema check; the scripts pass ShellCheck.
 
-**Not yet checked:** running on k3d or GKE (`scripts/local/mcp-verify.sh finops` is the first thing to run there), and the evals on real models.
+- **Change requests and the BigQuery source:** see [M6](#change-requests-m6).
+
+**Not yet checked:** running on k3d or GKE (`scripts/local/mcp-verify.sh finops` is the first thing to run there), the evals on real models, a pull request opened against the real fleet repository, and the BigQuery source against our export.
 
 ## Evals
 
@@ -216,10 +251,10 @@ None of this used a cluster or a model.
 | M3. Workflow ✅ | Steps 1–8, reconciliation, review gate, follow-ups, skills, `caseState`, worker registration | Time-skipping workflow tests and the end-to-end integration test (above) |
 | M4. Portal ✅ | Registered in the API and web app: ask a question, the case page, review and follow-ups | API and web tests, case page snapshot |
 | M5. Evals ✅ (built, not run) | promptfoo suite, two sets, scoring and run records, `scripts/local/finops-evals.sh`, demo script | Scoring tested. The success measures on Flash-Lite are still to be run |
-| M6. Later | Rightsizing by pull request through the CVE Remediator's GitHub tools; a BigQuery source on GKE over our own billing export | Not scheduled |
+| M6. Change requests and our own bill ✅ (BigQuery not run) | Approved recommendations as one pull request through the `github` server (`finops/` branches); a BigQuery `finops-read` over our own billing export, with its setup SQL, deploy script and Kustomize component | Change file and pull request tested, including the call sequence against a fake `github` server and a failure that leaves the approval standing. The BigQuery tools are checked statically and parsed in BigQuery's dialect; still to be run against our export |
 
 ## Open questions
 
-- **Our own bill on GKE.** Check that Cloud Billing's export to BigQuery offers FOCUS columns, and which FOCUS version it maps to. Then add a BigQuery source to `finops-read` with the same tool names (the `IMMUTABLE` check functions become BigQuery UDFs or move into the statements). Not checked yet, because the docs host was not reachable from the build environment. `analysis.today` then becomes the day the question is asked.
+- **Our own bill on GKE.** Built, but never run (see [above](#our-own-bill-in-bigquery-m6)). First run: `scripts/gcp/finops-bigquery.sh`, then ask a question with the component on. It is built on the standard detailed export, not Cloud Billing's FOCUS view (not checked: the docs host was not reachable from the build environment). Waste checks on our own bill would need utilization from Cloud Monitoring.
 - **LiteLLM MCP gateway** as a second allow-list layer, as for the invoice agent ([ADR-0020](../../../docs/adr/0020-mcp-tools-and-skills.md)).
 - **Weekly evals:** add the suite to `.github/workflows/evals-weekly.yml` after the first recorded run.

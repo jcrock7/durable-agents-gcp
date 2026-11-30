@@ -2,23 +2,23 @@
 name: Agent Operations
 description: A decision-first case portal for AI agents, drawn as an auditor's working paper with a pencil mark on every figure.
 colors:
-  desk: "#E9EEE6"
-  sheet: "#FBFCF8"
-  sheet-shade: "#F2F5EF"
-  row-hover: "#EEF2EA"
-  rule: "#C9D4C3"
-  rule-faint: "#DCE4D7"
-  text: "#1D2420"
-  text-2: "#4A564E"
-  text-3: "#56625A"
+  desk: "#EFE9DD"
+  sheet: "#FCFAF5"
+  sheet-shade: "#F5F1E8"
+  row-hover: "#F1ECE1"
+  rule: "#D3C8B4"
+  rule-faint: "#E3DACB"
+  text: "#24211C"
+  text-2: "#575046"
+  text-3: "#635B50"
   ink: "#161B22"
   on-ink: "#FFFFFF"
   pencil: "#B23A2B"
-  selection-wash: "#E4EBE0"
+  selection-wash: "#EDE6D8"
   link: "#0B5CAD"
   link-hover: "#08467F"
   held-slate: "#8FA3BF"
-  track: "#DCE4D7"
+  track: "#E3DACB"
   decision-amber: "#E39A1B"
   on-amber: "#1B1200"
   amber-text: "#8F4C00"
@@ -200,7 +200,7 @@ components:
 
 **Creative North Star: "The Working Paper"**
 
-Every page in the main panel is one auditor's working paper: a single ruled sheet laid on a green columnar-pad desk, headed with its title, a prepared line ("Prepared by the runs · decided by you") and a record reference, over a heavy rule. What waits on the reader comes first, then what the agents recorded, then the proof. Every figure on the sheet carries a small pencil mark saying how it is known: recorded by a run, totalled from the records it covers, checked against a rule, or absent. The reader acts from an ink decision bar that states the consequence before it offers the buttons.
+Every page in the main panel is one auditor's working paper: a single ruled sheet laid on a beige ledger desk, headed with its title, a prepared line ("Prepared by the runs · decided by you") and a record reference, over a heavy rule. What waits on the reader comes first, then what the agents recorded, then the proof. Every figure on the sheet carries a small pencil mark saying how it is known: recorded by a run, totalled from the records it covers, checked against a rule, or absent. The reader acts from an ink decision bar that states the consequence before it offers the buttons.
 
 The voice is quietly confident. Authority comes from ruled columns, exact numbers and marks that show the working, not from boxes, tints or weight. The sheet is off-white paper divided only by hairline rules and title-case section heads; nothing inside it is a card. Colour is scarce and each colour has one job: the rail's ink for primary buttons and the decision bar, pencil red for marks, amber for "a person is needed", blue for links and citations, and green, slate and stop red for the states they report. The dark rail is the same rail as before and stays dark in both themes.
 
@@ -221,7 +221,7 @@ How the look divides between what every agent shares and what each agent's domai
 
 ## Colors
 
-A green-tinted paper world: desk, sheet and hairline rules in close greens, near-black text, and a handful of single-job colours.
+A warm paper world: desk, sheet and hairline rules in close beiges, near-black text, and a handful of single-job colours.
 
 ### Primary
 - **Rail Ink** (`ink`): the rail's colour carried into the main panel in exactly two places, the primary button and the decision bar (which takes the rail's own background, `rail`). It also draws the selected step's underline, the selected tab's underline and the focus outline. In dark theme it inverts to the light text colour with dark button text.

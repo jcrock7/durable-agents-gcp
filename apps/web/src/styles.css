@@ -1,9 +1,9 @@
 /* Agent portal styles (ADR-0021; system in DESIGN.md; agent screens in docs/design/agent-portal/agent-screen-guidelines.md).
-   The main panel is a working paper: one ruled sheet per page, figures with pencil marks, the rail's ink only in primary
+   The main panel is one ruled page per screen on a beige desk, plain figures in ruled tables, the rail's ink only in primary
    buttons and the decision bar. Type ramp: 24 sheet title · 17 section title · 16 decision and figure emphasis · 15 body ·
-   13.5 supporting · 13 marks and table heads · 11.5/11 rail badges. Mono is reserved for raw output and audit identifiers. */
+   13.5 supporting · 13 table heads · 11.5/11 rail badges. Mono is reserved for raw output and audit identifiers. */
 .app {
-  /* Working-paper sheet (agent-screen-guidelines.md): beige desk, off-white sheet, warm hairline rules, pencil marks. */
+  /* Working-paper sheet (agent-screen-guidelines.md): beige desk, off-white sheet, warm hairline rules. */
   --bg: #EFE9DD; --surface: #FCFAF5; --surface-2: #F5F1E8; --hover: #F1ECE1;
   --border: #E3DACB; --border-strong: #D3C8B4; --rule: #D3C8B4;
   --text: #24211C; --text-2: #575046; --text-3: #635B50;
@@ -77,7 +77,8 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .monogram { flex: none; width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--rail-control); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--rail-ink); position: relative; }
 .monogram .dot { position: absolute; right: -3px; bottom: -3px; width: 8px; height: 8px; border-radius: 2px; border: 1px solid var(--side-bg); background: var(--rail-idle); }
 .dot.s-active { background: var(--rail-ok); } .dot.s-needs_review { background: var(--warn-fill); } .dot.s-idle { background: var(--rail-idle); } .dot.s-coming_soon { background: var(--rail-off); }
-.side-foot { margin-top: auto; min-height: 44px; padding: 14px 10px 0; border-top: 1px solid var(--side-line); display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--rail-text); border-left: 0; border-right: 0; border-bottom: 0; background: none; width: 100%; text-align: left; }
+.side-foot-wrap { margin-top: auto; position: relative; }
+.side-foot { min-height: 44px; padding: 14px 10px 0; border-top: 1px solid var(--side-line); display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--rail-text); border-left: 0; border-right: 0; border-bottom: 0; background: none; width: 100%; text-align: left; }
 .collapsed .side-foot { justify-content: center; padding-left: 0; padding-right: 0; }
 .health-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; display: inline-block; background: var(--rail-idle); }
 .health-dot.ok { background: var(--rail-ok); } .health-dot.down { background: var(--rail-down); }
@@ -297,7 +298,8 @@ button.user-chip { background: var(--surface); }
   .sidebar, .sidebar.collapsed { position: sticky; top: 0; z-index: 30; width: 100%; height: auto; flex-direction: row; align-items: center; gap: 2px; padding: 6px 10px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--side-line); }
   .sidebar .side-top { margin: 0; min-height: 0; } .sidebar .icon-btn, .sidebar .side-label { display: none; }
   .sidebar .nav-item { width: auto; min-width: 44px; padding: 6px 10px; }
-  .sidebar .side-foot { margin: 0 0 0 auto; width: auto; padding: 0 8px; border: 0; }
+  .sidebar .side-foot-wrap { margin: 0 0 0 auto; }
+  .sidebar .side-foot { width: auto; padding: 0 8px; border: 0; }
   .main { min-height: 0; }
   .page { padding: 16px; gap: 18px; } .topbar, .dbar, .site-foot { padding-left: 16px; padding-right: 16px; }
   .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -644,7 +646,7 @@ th:last-child, td:last-child { padding-right: 0; }
 }
 
 /* Eighth pass (22 Nov 2026): the working-paper sheet (docs/design/agent-portal/agent-screen-guidelines.md).
-   One sheet per page on the desk; no cards inside it; section titles 17px title case; marks in pencil;
+   One sheet per page on the desk; no cards inside it; section titles 17px title case; plain figures, no marks;
    amber only for waiting on a person; the rail's ink only in primary buttons and the decision bar. */
 ::selection { background: var(--accent-weak); color: var(--text); }
 .app { accent-color: var(--ink); scrollbar-color: var(--border-strong) transparent; }
@@ -670,14 +672,6 @@ th:last-child, td:last-child { padding-right: 0; }
 .sec h3 { margin: 6px 0 0; font-size: 15px; font-weight: 600; }
 .sec-sub { font-size: 13.5px; font-weight: 400; color: var(--text-2); }
 .sec-sub a { font-weight: 500; }
-/* Marks: small pencil glyphs beside a figure, never fills or badges. */
-.tk { margin-left: 5px; font-style: italic; font-weight: 500; font-size: 13px; color: var(--pencil); white-space: nowrap; vertical-align: 1px; }
-.legend-box { border: 1px solid var(--text); padding: 14px 16px; background: var(--surface); }
-.legend-box h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; padding: 0; border: 0; }
-.legend-box dl { margin: 0; display: flex; flex-direction: column; }
-.legend-box dl > div { display: grid; grid-template-columns: 22px minmax(0, 1fr); padding: 3px 0; font-size: 13.5px; color: var(--text-2); }
-.legend-box dt.tk { margin: 0; vertical-align: 0; }
-.legend-box dd { margin: 0; }
 /* Ledger tables: ruled rows, a dark rule under the head, the last row double-ruled when it totals. */
 th { font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text-2); border-bottom: 1px solid var(--text); padding-top: 6px; padding-bottom: 6px; }
 .ledger td { padding: 9px 18px 9px 0; }
@@ -861,3 +855,18 @@ th { font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0;
   .evals .ledger td.num .sub { display: none; }
   .evals .ledger td.num .tag { display: flex; margin: 4px 0 0; justify-content: flex-end; }
 }
+
+/* ---------- system health panel (rail) ----------
+   Opens beside the rail, fixed so the rail's own scrolling cannot clip it; the page under it never moves. */
+.health-pop { position: fixed; left: 244px; bottom: 12px; z-index: 30; width: 300px; max-height: calc(100vh - 24px); overflow: auto;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.collapsed .health-pop { left: 76px; }
+.health-pop-title { font-size: 15px; font-weight: 600; }
+.health-pop .kv { margin-top: 6px; }
+.health-pop dd.down { color: var(--crit); font-weight: 600; }
+@media (max-width: 720px) { .health-pop { left: 12px; right: 12px; width: auto; top: 60px; bottom: auto; max-height: calc(100vh - 72px); } }
+
+/* A scrollbar appearing on a long page must not narrow the page. */
+html { scrollbar-gutter: stable; }
+.sidebar { scrollbar-width: thin; scrollbar-gutter: stable; }

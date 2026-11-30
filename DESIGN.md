@@ -1,6 +1,6 @@
 ---
 name: Agent Operations
-description: A decision-first case portal for AI agents, drawn as an auditor's working paper with a pencil mark on every figure.
+description: A decision-first case portal for AI agents: one ruled page per screen on a warm beige desk, in plain business language.
 colors:
   desk: "#EFE9DD"
   sheet: "#FCFAF5"
@@ -159,14 +159,6 @@ components:
     textColor: "{colors.text}"
     typography: "{typography.supporting-sm}"
     padding: "0"
-  mark:
-    textColor: "{colors.pencil}"
-    typography: "{typography.mark}"
-  mark-legend:
-    backgroundColor: "{colors.sheet}"
-    textColor: "{colors.text-2}"
-    padding: "14px 16px"
-    width: "320px"
   citation:
     textColor: "{colors.link}"
     padding: "0 1px"
@@ -198,11 +190,13 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Working Paper"**
+**Creative North Star: "The Ruled Page"**
 
-Every page in the main panel is one auditor's working paper: a single ruled sheet laid on a beige ledger desk, headed with its title, a prepared line ("Prepared by the runs · decided by you") and a record reference, over a heavy rule. What waits on the reader comes first, then what the agents recorded, then the proof. Every figure on the sheet carries a small pencil mark saying how it is known: recorded by a run, totalled from the records it covers, checked against a rule, or absent. The reader acts from an ink decision bar that states the consequence before it offers the buttons.
+Every page in the main panel is one ruled page laid on a warm beige desk, headed with its title, a one-line subtitle in plain words ("Every number here comes from an agent run. You make the decisions.") and a record reference, over a heavy rule. What waits on the reader comes first, then what the agents did, then the proof. Numbers are plain: each sits in a ruled table beside a short line saying what it covers, and a value the run did not record says "Not recorded" in words. The reader acts from an ink decision bar that states the consequence before it offers the buttons.
 
-The voice is quietly confident. Authority comes from ruled columns, exact numbers and marks that show the working, not from boxes, tints or weight. The sheet is off-white paper divided only by hairline rules and title-case section heads; nothing inside it is a card. Colour is scarce and each colour has one job: the rail's ink for primary buttons and the decision bar, pencil red for marks, amber for "a person is needed", blue for links and citations, and green, slate and stop red for the states they report. The dark rail is the same rail as before and stays dark in both themes.
+The paper look is the styling, not the vocabulary. Words are the business's own and the agent's domain's: no bookkeeping terms (no "prepared by", "basis", "schedule", "exceptions noted", "totalled"), no glyph code to learn, nothing an executive has to translate.
+
+The voice is quietly confident. Authority comes from ruled columns, exact numbers and plain statements of where each number comes from, not from boxes, tints or weight. The sheet is off-white paper divided only by hairline rules and title-case section heads; nothing inside it is a card. Colour is scarce and each colour has one job: the rail's ink for primary buttons and the decision bar, amber for "a person is needed", blue for links and citations, and green, slate and stop red for the states they report. The dark rail is the same rail as before and stays dark in both themes.
 
 The system rejects three looks by name. It is not the grey desk of white bordered cards, uppercase micro-labels and stacked tinted alert boxes it replaced. It is not the pill-bubble AI look: no rounded pill chips, gradients, glows or sparkle icons. And it is not a chatbot: agents are presented through cases, steps and decisions, never as chat personas or conversations.
 
@@ -212,10 +206,10 @@ How the look divides between what every agent shares and what each agent's domai
 
 **Key Characteristics:**
 - One ruled sheet per page; no cards, boxes or tinted callouts inside it.
-- Every figure carries a pencil mark, and every sheet pins a legend for its marks.
+- Plain numbers: no symbols beside them and no legend to learn; a missing value says "Not recorded".
 - The rail's ink appears in the main panel only as primary buttons and the decision bar.
 - Status is a word with a small squared marker, never a chip or a filled band.
-- Figures sit in ruled ledger tables with a Basis column and a double-ruled total.
+- Key numbers sit in ruled tables (Measure, What It Covers, Value) with a double-ruled total.
 - Tabular numerals everywhere, so figures align down a column.
 - Light and dark themes from one token set.
 
@@ -227,14 +221,14 @@ A warm paper world: desk, sheet and hairline rules in close beiges, near-black t
 - **Rail Ink** (`ink`): the rail's colour carried into the main panel in exactly two places, the primary button and the decision bar (which takes the rail's own background, `rail`). It also draws the selected step's underline, the selected tab's underline and the focus outline. In dark theme it inverts to the light text colour with dark button text.
 
 ### Secondary
-- **Pencil** (`pencil`): the marks beside figures and nothing else. Always a small glyph, never a fill, border or background.
+- **Pencil** (`pencil`): reserved, currently unused. It was the colour of the per-figure marks, which were removed because red beside money reads as a warning.
 - **Decision Amber** (`decision-amber`): the marker for "waiting on a person": the decision queue's square, a Needs Decision tag's square, the current step's numbered dot, the rail's counts and the budget track that has run over. Text on amber uses `on-amber`; the current step's label uses `amber-text`.
 - **Link Blue** (`link`, hover `link-hover`): links and source citations only. An agent's name in the margin column is a link and reads blue for that reason.
 
 ### Tertiary
 - **Done Green** (`done-green`): done, resolved and fits-policy states, as a square marker or a numbered step dot.
 - **Held Slate** (`held-slate`): held, settled and running states, and the neutral fill of comparison bars, so amber stays reserved for the part that waits on a person.
-- **Stop Red** (`stop-red`): a rule stopped the agent, an escalation, or a conflict with policy. It appears as a filled square beside a word, or as the word itself in a verdict, so pencil and stop never look alike.
+- **Stop Red** (`stop-red`): a rule stopped the agent, an escalation, or a conflict with policy. It appears as a filled square beside a word, or as the word itself in a verdict, so it never reads as decoration.
 
 ### Neutral
 - **Desk** (`desk`): the ground behind the sheet; the top bar sits on it with no surface of its own.
@@ -252,7 +246,7 @@ Dark theme values for every token live in `docs/design/agent-portal/tokens.css` 
 
 **The One Tint Rule.** At most one tinted area per screen, and only for the thing waiting on a person. The built sheets use none: a verdict, a receipt, a notice or an error is a word with a marker between two rules.
 
-**The Signal Rule.** Status colours appear only where a status is being reported. Never tint a heading, icon or section in green, amber or red for emphasis, and never use pencil for status.
+**The Signal Rule.** Status colours appear only where a status is being reported. Never tint a heading, icon or section in green, amber or red for emphasis.
 
 **The Shape Rule.** A status marker never relies on colour alone. A filled square means a person is needed (amber) or a rule stopped the agent (stop red), a diamond a conflict, a tick a check that passed, and an outline square a note or a stop that did not need a person; each also carries a word or a visually hidden text label.
 
@@ -262,7 +256,7 @@ Dark theme values for every token live in `docs/design/agent-portal/tokens.css` 
 **Body Font:** IBM Plex Sans (with system-ui, sans-serif)
 **Label/Mono Font:** IBM Plex Mono (with ui-monospace, monospace), for raw output only
 
-**Character:** One humanist-engineered sans does all the work at three weights (400, 500, 600). Hierarchy comes from a short ramp and ruled placement rather than size jumps; tabular figures keep money and counts aligned down every ledger.
+**Character:** One humanist-engineered sans does all the work at three weights (400, 500, 600). Hierarchy comes from a short ramp and ruled placement rather than size jumps; tabular figures keep money and counts aligned down every table.
 
 ### Hierarchy
 - **Sheet Title** (600, 24px, 1.25, -0.01em, balanced wrap): the page's one heading, whether an overview date line, an agent's name or the question a case asks. 22px on a phone.
@@ -270,10 +264,9 @@ Dark theme values for every token live in `docs/design/agent-portal/tokens.css` 
 - **Section Title** (600, 17px, 1.3, title case): each section of the sheet, on a Rule line, with an optional 13.5px sub-line beside it in Text 2.
 - **Emphasis** (600, 16px): a decision queue row's title and amount, record-fact values, and drill-down headings.
 - **Body Reading** (400, 16px, 1.6, max 76ch): the agent's proposal and other prose read in full.
-- **Body** (400, 15px, 1.5): everything else, ledger rows included. Ledger values are 600.
-- **Supporting** (400, 14px and 13.5px): the prepared line, bases and queue sub-lines (14); section sub-lines, legend entries, tags and stop meta (13.5). The decision bar's sentence and dialog sentences are 14.5px. Do not add sizes between these.
+- **Body** (400, 15px, 1.5): everything else, table rows included. Table values are 600.
+- **Supporting** (400, 14px and 13.5px): the subtitle line, what-it-covers cells and queue sub-lines (14); section sub-lines, tags and stop meta (13.5). The decision bar's sentence and dialog sentences are 14.5px. Do not add sizes between these.
 - **Column Head** (500, 13px, sentence case, Text 2): table heads, record-fact terms and the sheet reference's sub-line.
-- **Mark** (500 italic, 13px, Pencil): the four mark glyphs.
 - **Rail Label** (600, 11.5px, 0.09em, uppercase) and **Rail Badge** (600, 11px): the rail's group labels, monograms and collapsed counts. Uppercase lives on the rail and nowhere else.
 - **Mono** (12–13px): raw tool output, engine history and audit identifiers in the run record.
 
@@ -290,7 +283,7 @@ Weights are 400, 500 and 600 only.
 
 A fixed dark rail (236px, collapsing to 68px) beside a fluid main column: a transparent top bar on the desk with the breadcrumb and user chip, the sheet, and a footer carrying the synthetic-data notice. The page pads the sheet 12px at the top and 28px at the sides and bottom.
 
-The sheet pads 28px by 32px (32px at the foot) with a 22px gap between its parts. Under the sheet head it splits into a main column and a 320px margin column with a 40px gutter; blocks stack 30px apart in each. The margin holds the pinned mark legend at its top, then routing, agents, run figures and settings. Which blocks sit in which column, and in what order, is each agent's page recipe (`apps/api/src/registry.ts`), rendered by the shared sheet columns; the grid itself never changes.
+The sheet pads 28px by 32px (32px at the foot) with a 22px gap between its parts. Under the sheet head it splits into a main column and a 320px margin column with a 40px gutter; blocks stack 30px apart in each. The margin holds routing, agents, run figures and settings. Which blocks sit in which column, and in what order, is each agent's page recipe (`apps/api/src/registry.ts`), rendered by the shared sheet columns; the grid itself never changes.
 
 The decision bar is pinned to the bottom of the case page so the choice is always in reach. At every desktop width the full sentence of what approving does has its own row (at most 72ch), consequence first, never cut; a conflict adds a short red verdict before it ("Policy check: Send Back"). The buttons and "Recorded as" share the row below.
 
@@ -300,7 +293,7 @@ Responsive behaviour:
 - **At 1100px and below** the margin column moves under the main column and lays its blocks side by side at a 280px minimum; tables drop their optional columns between 721px and 1100px.
 - **At 900px and below** the rail collapses to icons, the page pads 8px by 18px and the sheet 22px.
 - **When the case list's own panel is under 1000px** (a container query, so the sidebar is counted) the case list reads as cards, as on a phone (case, agent and type, status, what happens next, then figures), with a Sort menu in place of the column headers, so nothing scrolls sideways on a laptop or projector. Evidence drops to one column whenever its column is under about 640px.
-- **At 720px and below** the rail becomes a top strip with a short label under each icon, the sheet runs full width with no side borders (20px by 16px padding), the sheet reference drops under the title, the queue's Review moves under its row, ledgers drop the Basis column, the breadcrumb shows only the last two crumbs, tables stack into labelled rows, and the decision bar becomes one full-width Decide… button.
+- **At 720px and below** the rail becomes a top strip with a short label under each icon, the sheet runs full width with no side borders (20px by 16px padding), the sheet reference drops under the title, the queue's Review moves under its row, tables drop the What It Covers column, the breadcrumb shows only the last two crumbs, tables stack into labelled rows, and the decision bar becomes one full-width Decide… button.
 - **At 640px and below** the decision dialog becomes a bottom sheet.
 
 ## Elevation & Depth
@@ -317,7 +310,7 @@ Flat. The sheet lies on the desk with a 1px Rule border and no shadow; inside it
 
 ## Shapes
 
-Square paper, softly squared controls. The sheet, its sections, strips and rows have square corners and 1px rules. Radius appears only on things you handle or that float: 2px for status markers, tracks and comparison bars; 4px for keyboard keys, rail counts and monograms; 6px for buttons, inputs and nav items; 8px for the user menu; 10px for the dialog. The only circles are the numbered step dots. The only framed element inside a sheet is the mark legend, an unfilled box ruled in Text.
+Square paper, softly squared controls. The sheet, its sections, strips and rows have square corners and 1px rules. Radius appears only on things you handle or that float: 2px for status markers, tracks and comparison bars; 4px for keyboard keys, rail counts and monograms; 6px for buttons, inputs and nav items; 8px for the user menu; 10px for the dialog. The only circles are the numbered step dots. Nothing inside a sheet is framed.
 
 **The Square Marker Rule.** Status is a small squared marker (8–9px, 2px radius) beside a word. There is no tag box around it, and it is never a fully rounded pill.
 
@@ -339,20 +332,13 @@ A word with a squared marker, nothing more.
 - **Citations:** a linked reference in the body face, 600 weight at 0.85em in Link Blue, raised 1px, with no chip behind it ("E1", "S2").
 
 ### Sheet and Sheet Head
-The page itself. One sheet per page on the desk (Sheet fill, 1px Rule border, square corners). The head holds the sheet title, the prepared line in 14px Text 2 (a case's deadline line takes its place, with the time left in 600 Text), and at the right the record reference in 14px 600 with a 13px sub-line or the status tag, all over a 2px Text rule. Record facts follow as one ruled row of labelled values (13px column-head terms, 16px 600 values), closed by a Rule.
+The page itself. One sheet per page on the desk (Sheet fill, 1px Rule border, square corners). The head holds the sheet title, the subtitle line in 14px Text 2 (a case's deadline line takes its place, with the time left in 600 Text), and at the right the record reference in 14px 600 with a 13px sub-line or the status tag, all over a 2px Text rule. Record facts follow as one ruled row of labelled values (13px column-head terms, 16px 600 values), closed by a Rule.
 
-### Marks and Mark Legend
-The system's signature. Every figure on a sheet carries one mark, drawn beside it at 13px in Pencil, italic 500: ✓ recorded by a run, ⊕ totalled from the records it covers, ◇ checked against a rule, — not recorded and shown as absent. Each glyph is hidden from assistive technology and carries a visually hidden word in its place. The glyphs and their core meaning are shared by every agent; an agent supplies only the name of the rule a ◇ checks against (approval line, budget, citation rule).
-
-The Mark Legend is pinned at the top of the margin column: an unfilled box ruled 1px in Text, 14px by 16px padding, titled "Mark Legend" at 14px 600, one 13.5px Text 2 row per mark with the glyph in a 22px column. A sheet lists only the marks it uses.
-
-**The Mark Rule.** Marks are glyphs at 13px, never fills, never badges, and never the only carrier of meaning. Stop red appears only as a filled square beside a word, so pencil and stop never look alike.
-
-### Ledger Figures
-Figures are a ruled table, never tiles: Figure, Basis and Value columns under 13px sentence-case heads on a 1px Text rule; rows 9px tall-padded on Rule Faint lines; the value right-aligned at 600 with its mark; the basis in 14px Text 2 saying where the figure comes from. A total row is ruled 1px Text above and 3px double Text below. Outcome counts use the same rows with a squared marker per status. A block of one agent's figures on a shared screen is titled with that agent's name ("Invoice Resolver · Last 7 Cases").
+### Key Numbers
+Key numbers are a ruled table, never tiles: Measure, What It Covers and Value columns under 13px sentence-case heads on a 1px Text rule; rows 9px tall-padded on Rule Faint lines; the value right-aligned at 600; the what-it-covers cell in 14px Text 2 saying where the number comes from. A total row is ruled 1px Text above and 3px double Text below. Outcome counts use the same rows with a squared marker per status. A block of one agent's figures on a shared screen is titled with that agent's name ("Invoice Resolver · Last 7 Cases").
 
 ### Decision Queue
-What waits on the reader. Ruled rows on a Rule line: a 9px amber square, the title at 16px 600 with the case reference, a 14px Text 2 line of who, where, how long and why, the amount at 16px 600 with its mark, and Review in ink. Oldest first. When nothing waits, a single Text 2 line says so.
+What waits on the reader. Ruled rows on a Rule line: a 9px amber square, the title at 16px 600 with the case reference, a 14px Text 2 line of who, where, how long and why, the amount at 16px 600, and Review in ink. Oldest first. When nothing waits, a single Text 2 line says so.
 
 ### Rule Stops
 Where a rule stopped an agent or a person overrode one: one ruled line each, a stop-red filled square where a rule stopped the agent and an outline square otherwise, the rule's name in 600 then the run's own words, and a 13.5px Text 2 line with the agent, the linked cases and how long ago.
@@ -395,7 +381,7 @@ Terms in running text (confidence, three-way match, eval pass rate, budget, mode
 The first focusable element is "Skip to Main Content", shown on focus in ink. It moves focus to the content without changing the URL hash the router uses.
 
 ### Data Marks
-Budget and progress tracks (5–6px, Track with an Ink fill, amber when over), comparison bars (22px, Held Slate with the variance in amber) and a threshold meter. Marks are flat fills with a 2px radius and always sit beside the number they show, which carries its own pencil mark.
+Budget and progress tracks (5–6px, Track with an Ink fill, amber when over), comparison bars (22px, Held Slate with the variance in amber) and a threshold meter. Marks are flat fills with a 2px radius and always sit beside the number they show.
 
 ## Agent Screens
 
@@ -415,8 +401,8 @@ The working-paper look described in this file is built: shared parts live in `ap
 
 ### Do:
 - **Do** lay each page out as one ruled sheet: head over a 2px Text rule, a main column and a 320px margin column, sections under 17px title-case heads.
-- **Do** put a pencil mark beside every figure and pin the mark legend at the top of the margin column.
-- **Do** draw figures as a ruled ledger with a Basis column, and double-rule a total.
+- **Do** write in the business's own words; say "Not recorded" where a value is missing.
+- **Do** draw key numbers as a ruled table with a What It Covers column, and double-rule a total.
 - **Do** lead every case with the decision and state in one sentence what approving, sending back or escalating will do, consequence first.
 - **Do** report status with a squared 8px marker and a word; colour is never the only signal.
 - **Do** keep one primary button per decision, and move it to the safer action when a rule finds a conflict.
@@ -436,12 +422,13 @@ The working-paper look described in this file is built: shared parts live in `ap
 ### Don't:
 - **Don't** bring back the grey desk of white bordered cards, figure tiles, uppercase micro-labels or stacked tinted alert boxes.
 - **Don't** use the rail's ink as a fill anywhere but primary buttons and the decision bar.
-- **Don't** use pencil for anything but marks, or draw a mark as a fill or badge.
+- **Don't** bring back per-figure symbols, a symbol legend, or bookkeeping vocabulary ("prepared by", "basis", "schedule", "exceptions noted", "chapter").
+- **Don't** put red beside money unless a rule stopped something.
 - **Don't** drift into the pill-bubble AI look: no fully rounded pill chips, gradients, glows or sparkle icons.
 - **Don't** frame agents as chatbots: no chat bubbles, personas or conversation threads. Agents are shown through cases, steps and decisions.
 - **Don't** use green, amber or red for anything but status, or blue for anything but links and citations.
 - **Don't** put a shadow on the sheet, a section, a button or the decision bar.
 - **Don't** set amounts, citations or body copy in mono.
-- **Don't** show a figure the run did not record; show its absence with the — mark.
+- **Don't** show a figure the run did not record; say "Not recorded".
 
 The Live Run view follows the system: squared 4px tags and badges, title-case node labels, no glow, no mono figures, and third-person narration without a typing animation. Tool calls in its feed read as "ERP · Purchase Order, 142 ms", never the raw tool id. The workflow graph wraps rather than scrolling sideways, so the active step is always in view. Engine History has one entry point, the docked drawer, whose closed bar names no raw event type. A replay labels its two clocks apart: Real Run Time in the header, and "Replay 00:17 of 00:17 · a 1m 43s run, with waits over 10 seconds played as 2" on the scrubber.

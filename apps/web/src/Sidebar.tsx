@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { Agent, Mission } from "./api.js";
 import { Chevrons, Flag, Gauge, List, Logo, Radar } from "./icons.js";
 
@@ -20,15 +20,35 @@ export function Sidebar(props: {
   collapsed: boolean;
   needPerson: number;
   platform?: Mission["platform"];
+  servers?: Mission["servers"];
   onToggle: () => void;
-  onNav: (hash: string) => void;
 }) {
   const { agents, view, selected, collapsed } = props;
   const [roadmap, setRoadmap] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
+  const healthRef = useRef<HTMLDivElement>(null);
+  const healthBtn = useRef<HTMLButtonElement>(null);
   const live = agents.filter((a) => a.built);
   const planned = agents.filter((a) => !a.built);
   const down = (props.platform ?? []).filter((p) => p.ok === false);
-  const healthTitle = (props.platform ?? []).map((p) => `${p.name}: ${p.ok === null ? "unknown" : p.ok ? "healthy" : "down"}`).join("\n");
+
+  useEffect(() => {
+    if (!healthOpen) return;
+    // Escape or a click outside closes the panel; Escape returns focus to the button.
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== "Escape") return;
+        setHealthOpen(false);
+        healthBtn.current?.focus();
+      } else if (!healthRef.current?.contains(e.target as Node)) setHealthOpen(false);
+    };
+    addEventListener("mousedown", close);
+    addEventListener("keydown", close);
+    return () => {
+      removeEventListener("mousedown", close);
+      removeEventListener("keydown", close);
+    };
+  }, [healthOpen]);
   const text = collapsed ? "" : "hide-narrow";
   // The phone layout shows the rail as a strip; these short names sit under its icons there.
   const short = (label: string) => (
@@ -113,23 +133,49 @@ export function Sidebar(props: {
       )}
       {(roadmap || planned.some((a) => view === "agent" && a.id === selected)) && planned.map(agentRow)}
 
-      <a
-        href="#/overview/health"
-        className="side-foot"
-        title={healthTitle || "Agent Health"}
-        aria-label={`Agent Health${!props.platform ? "" : down.length ? `, ${down.length} down` : ", all healthy"}`}
-        onClick={(e) => {
-          // The same hash fires no hashchange: reopen the panel directly.
-          if (location.hash === "#/overview/health" && !e.metaKey && !e.ctrlKey) {
-            e.preventDefault();
-            props.onNav("#/overview/health");
-          }
-        }}
-      >
-        <span className={`health-dot ${!props.platform ? "unknown" : down.length ? "down" : "ok"}`} aria-hidden="true" />
-        {!collapsed && <span className={text}>Agent Health{down.length ? ` · ${down.length} down` : ""}</span>}
-        {short("Health")}
-      </a>
+      <div className="side-foot-wrap" ref={healthRef}>
+        <button
+          ref={healthBtn}
+          type="button"
+          className="side-foot"
+          title={collapsed ? "System Health" : undefined}
+          aria-expanded={healthOpen}
+          aria-controls="health-pop"
+          aria-label={`System Health${!props.platform ? "" : down.length ? `, ${down.length} down` : ", all healthy"}`}
+          onClick={() => setHealthOpen(!healthOpen)}
+        >
+          <span className={`health-dot ${!props.platform ? "unknown" : down.length ? "down" : "ok"}`} aria-hidden="true" />
+          {!collapsed && <span className={text}>System Health{down.length ? ` · ${down.length} down` : ""}</span>}
+          {short("Health")}
+        </button>
+        {healthOpen && (
+          // Opens beside the rail, over the page: the page itself never moves or scrolls.
+          <div className="health-pop" id="health-pop" role="group" aria-label="System health">
+            <b className="health-pop-title">System Health</b>
+            <span className="muted">The services the agents run on, checked every few seconds.</span>
+            {!props.platform ? (
+              <p className="muted">Not reported yet.</p>
+            ) : (
+              <dl className="kv">
+                {props.platform.map((p) => (
+                  <Fragment key={p.name}>
+                    <dt>{p.name}</dt>
+                    <dd className={p.ok === false ? "down" : undefined}>{p.ok === null ? "Unknown" : p.ok ? "Healthy" : "Down"}</dd>
+                  </Fragment>
+                ))}
+                {(props.servers ?? []).map((s) => (
+                  <Fragment key={s.name}>
+                    <dt>{s.name}</dt>
+                    <dd className={s.ready === 0 ? "down" : undefined}>
+                      {s.ready} of {s.replicas} ready
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+            )}
+          </div>
+        )}
+      </div>
     </nav>
   );
 }

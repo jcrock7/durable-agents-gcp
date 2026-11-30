@@ -6,7 +6,9 @@ import type { EvalsResponse, RunRecord } from "./api.js";
 export const pct = (rate: number | null | undefined): string => (rate == null ? "Not recorded" : `${(100 * rate).toFixed(1)}%`);
 
 /** A set's display name, in title case. */
-export function setLabel(name: string): string {
+export function setLabel(name: string | undefined): string {
+  // An older API sends no set name: say "latest run" rather than fail the page.
+  if (!name) return "Latest Run";
   if (name === "tuned") return "Tuned Set";
   if (name === "heldout") return "Held-Out Set";
   return name

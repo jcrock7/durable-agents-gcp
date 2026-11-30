@@ -6,7 +6,7 @@ import { DOMAIN } from "./domain/index.js";
 import { DOCS, docLink } from "./docs.js";
 import { ranNote, setLabel } from "./evals.js";
 import { Term } from "./Glossary.js";
-import { Mark, MarkLegend, SheetHead } from "./sheet.js";
+import { SheetHead } from "./sheet.js";
 import { caseHash, liveHash, setHashQuery } from "./routes.js";
 
 const STATUS: Record<Agent["status"], [string, string]> = {
@@ -84,12 +84,12 @@ export function AgentView({
       <div className="sheet-cols">
         <div className="sheet-main">
           <section className="sec" aria-labelledby="agent-figs">
-            <h2 id="agent-figs">Figures</h2>
+            <h2 id="agent-figs">Key Numbers</h2>
             <table className="ledger">
               <thead>
                 <tr>
-                  <th>Figure</th>
-                  <th className="basis">Basis</th>
+                  <th>Measure</th>
+                  <th className="basis">What It Covers</th>
                   <th className="num">Value</th>
                 </tr>
               </thead>
@@ -99,7 +99,6 @@ export function AgentView({
                   <td className="basis">Last 24 hours</td>
                   <td className="num">
                     {agent.runs24h ?? "Not recorded"}
-                    <Mark k={agent.runs24h == null ? "absent" : "totalled"} />
                   </td>
                 </tr>
                 <tr>
@@ -107,7 +106,6 @@ export function AgentView({
                   <td className="basis">Cases waiting on a person now</td>
                   <td className="num">
                     {agent.built ? agent.needsPerson : "Not built"}
-                    <Mark k={agent.built ? "totalled" : "absent"} />
                   </td>
                 </tr>
                 <tr>
@@ -126,7 +124,6 @@ export function AgentView({
                   </td>
                   <td className="num">
                     {agent.evals?.rate ?? "Not run"}
-                    <Mark k={agent.evals?.rate ? "recorded" : "absent"} />
                   </td>
                 </tr>
                 <tr>
@@ -139,7 +136,6 @@ export function AgentView({
                   </td>
                   <td className="num">
                     {spend ? usd(spend.spentUsd) : "Not recorded"}
-                    <Mark k={spend ? "rule" : "absent"} />
                   </td>
                 </tr>
               </tbody>
@@ -147,7 +143,6 @@ export function AgentView({
           </section>
         </div>
         <div className="sheet-margin">
-          <MarkLegend ruleName="the agent's budget" kinds={["recorded", "totalled", "rule", "absent"]} />
           <details className="settings">
             <summary>Agent Settings</summary>
             <dl>

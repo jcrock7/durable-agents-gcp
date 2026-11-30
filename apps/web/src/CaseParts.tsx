@@ -4,7 +4,6 @@ import { dateTime, plain, postJson, sourceLabel, titleCase, until, usePoll, type
 import { Term } from "./Glossary.js";
 import { Close } from "./icons.js";
 import { Inspector } from "./Inspector.js";
-import { Mark, type MarkKind } from "./sheet.js";
 
 /** Shared case-page parts. No domain words here: every label comes from the agent vocabulary or a prop (docs/design/agent-portal/agent-screen-guidelines.md). */
 export type CaseProps = { detail: CaseDetail; agent: Agent; me: string; onBack: () => void; onChanged: () => void; onNav: (hash: string) => void };
@@ -148,7 +147,7 @@ export function ReviewBar(props: {
         Decide…
       </button>
       <span className="who">
-        Recorded as {props.me}
+        Signed in as {props.me}
         <span className="keys" aria-hidden="true">
           {" "}
           · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back{props.ifEscalate ? <>, <kbd>E</kbd> Escalate</> : null}
@@ -180,7 +179,7 @@ export function ReviewBar(props: {
             <p className="modal-effect">{lead}</p>
             <div className="modal-choices">{actions(true)}</div>
             <footer>
-              <span className="who">Recorded as {props.me}</span>
+              <span className="who">Signed in as {props.me}</span>
             </footer>
           </div>
         )}
@@ -253,7 +252,7 @@ export function ReviewBar(props: {
             )}
             <footer>
               <span className="who">
-                Recorded as {props.me}
+                Signed in as {props.me}
                 {showText ? " · Ctrl+Enter to confirm" : ""}
               </span>
               <button type="button" className="btn" disabled={busy} data-first={showText ? undefined : ""} onClick={() => setMode(null)}>
@@ -332,26 +331,24 @@ export function WriteLine({ w }: { w: WriteRecord }) {
   );
 }
 
-export function Fact({ k, v, mark }: { k: string; v: string; mark?: MarkKind }) {
+export function Fact({ k, v }: { k: string; v: string }) {
   return (
     <div>
       <dt>{k}</dt>
       <dd>
         {v}
-        {mark && <Mark k={mark} />}
       </dd>
     </div>
   );
 }
 
 /** One row of a `.kv` grid: the dt and dd sit directly in the grid, so there is no wrapper (unlike Fact). */
-export function KvRow({ k, v, mark, className }: { k: ReactNode; v: ReactNode; mark?: MarkKind; className?: string }) {
+export function KvRow({ k, v, className }: { k: ReactNode; v: ReactNode; className?: string }) {
   return (
     <>
       <dt>{k}</dt>
       <dd className={className}>
         {v}
-        {mark && <Mark k={mark} />}
       </dd>
     </>
   );
@@ -427,7 +424,7 @@ export function preparedLine({ deadline, summary, outcome, note }: { deadline?: 
     );
   }
   if (note) return note;
-  return !summary.needsPerson && !outcome && summary.reason ? `${plain(summary.reason)}.` : "Prepared by the run · decided by a person";
+  return !summary.needsPerson && !outcome && summary.reason ? `${plain(summary.reason)}.` : "Worked by the agent · decided by a person";
 }
 
 /** What a decided case ended as, with the next decision one click away. `children` adds the agent's own links. */

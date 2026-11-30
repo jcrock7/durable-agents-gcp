@@ -1,9 +1,8 @@
-import { useEffect } from "react";
 import { ago, caseGroup, cents, duration, GROUP_LABEL, plain, titleCase, usd, type Agent, type CaseGroup, type Mission } from "./api.js";
 import { nextStep } from "./CaseTable.js";
 import { ranNote } from "./evals.js";
 import { caseHash } from "./routes.js";
-import { Mark, MarkLegend, SheetHead, type MarkKind } from "./sheet.js";
+import { SheetHead } from "./sheet.js";
 import { vocab } from "./vocab.js";
 
 const STATUS: Record<Agent["status"], [string, string]> = { active: ["ok", "Active"], needs_review: ["warn", "Needs Decision"], idle: ["idle", "Idle"], coming_soon: ["idle", "Roadmap"] };
@@ -18,23 +17,10 @@ const DIST: Array<[CaseGroup, string]> = [
   ["closed", "c-can"],
 ];
 
-/** Opens the Agent Health panel and brings it into view. */
-export function showHealth() {
-  const el = document.getElementById("agent-health") as HTMLDetailsElement | null;
-  if (!el) return;
-  el.open = true;
-  // After layout, so the opened panel's height is counted.
-  requestAnimationFrame(() => el.closest("section")?.scrollIntoView({ block: "start" }));
-}
-
 /** The landing page (was the Mission Control overlay): decisions first, outcomes as one bar, then agents and platform. */
-export function Overview(props: { mission?: Mission; agents: Agent[]; health?: boolean; onNav: (hash: string) => void }) {
+export function Overview(props: { mission?: Mission; agents: Agent[] }) {
   const { mission: m, agents } = props;
   const name = (id: string) => agents.find((a) => a.id === id)?.name ?? id;
-  const loaded = Boolean(m);
-  useEffect(() => {
-    if (props.health && loaded) showHealth();
-  }, [props.health, loaded]);
   if (!m) return <div className="sheet"><p className="empty">Loading the overview…</p></div>;
 
   // Oldest first: the decision closest to its deadline leads.
@@ -105,7 +91,7 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
     <div className="sheet">
       <SheetHead
         title={`Agent Operations, ${today}`}
-        prepared="Prepared by the runs · decided by you · every figure is recorded by a run, or marked absent"
+        prepared="Every number here comes from an agent run. You make the decisions."
         refLine={`${m.runs.length} recent ${m.runs.length === 1 ? "case" : "cases"}`}
         refSub={`${live.length} ${live.length === 1 ? "agent" : "agents"} live · ${planned.length} on the roadmap`}
       />
@@ -134,7 +120,6 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
                       {r.amountCents ? (
                         <>
                           {cents(Math.abs(r.amountCents))}
-                          <Mark k="recorded" />
                         </>
                       ) : null}
                     </span>
@@ -159,16 +144,16 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
             <table className="ledger">
               <thead>
                 <tr>
-                  <th>Figure</th>
-                  <th className="basis">Basis</th>
+                  <th>Measure</th>
+                  <th className="basis">What It Covers</th>
                   <th className="num">Value</th>
                 </tr>
               </thead>
               <tbody>
-                <Fig label="Agents live" basis={`${m.kpis.agentsTotal - m.kpis.agentsLive} on the roadmap`} value={`${m.kpis.agentsLive} of ${m.kpis.agentsTotal}`} mark="recorded" />
-                <Fig label="Waiting on others" basis="Replies and documents the agents are waiting for" value={m.kpis.waitingOnOthers} mark="totalled" />
-                <Fig label="Handed to a specialist" basis="Blocked or escalated in the last 24 hours" value={m.kpis.stoppedByRule24h} mark="totalled" />
-                <Fig label="Model spend" basis={`of ${usd(m.kpis.budgetUsd)} this budget period`} value={usd(m.kpis.spendUsd)} mark="rule" />
+                <Fig label="Agents live" basis={`${m.kpis.agentsTotal - m.kpis.agentsLive} on the roadmap`} value={`${m.kpis.agentsLive} of ${m.kpis.agentsTotal}`} />
+                <Fig label="Waiting on others" basis="Replies and documents the agents are waiting for" value={m.kpis.waitingOnOthers} />
+                <Fig label="Handed to a specialist" basis="Blocked or escalated in the last 24 hours" value={m.kpis.stoppedByRule24h} />
+                <Fig label="Model spend" basis={`of ${usd(m.kpis.budgetUsd)} this budget period`} value={usd(m.kpis.spendUsd)} />
               </tbody>
             </table>
           </section>
@@ -182,25 +167,25 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
               <table className="ledger">
                 <thead>
                   <tr>
-                    <th>Figure</th>
-                    <th className="basis">Basis</th>
+                    <th>Measure</th>
+                    <th className="basis">What It Covers</th>
                     <th className="num">Value</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <Fig label="Awaiting decision" basis="Value waiting on a person" value={cents(v.awaitingDecisionCents)} mark="totalled" />
-                  <Fig label="Value processed" basis={`Across ${v.closed} closed ${v.closed === 1 ? "case" : "cases"}`} value={cents(v.invoiceValueProcessedCents)} mark="totalled" />
+                  <Fig label="Awaiting decision" basis="Value waiting on a person" value={cents(v.awaitingDecisionCents)} />
+                  <Fig label="Value processed" basis={`Across ${v.closed} closed ${v.closed === 1 ? "case" : "cases"}`} value={cents(v.invoiceValueProcessedCents)} />
                   <Fig
                     label="Closed without a person"
                     basis={v.closedWithoutPersonPct != null ? `${v.closedWithoutPerson} of ${v.closed} closed cases` : `Closed ${v.closed === 1 ? "case" : "cases"}; a rate from ${floor}`}
                     value={v.closedWithoutPersonPct != null ? `${v.closedWithoutPersonPct}%` : `${v.closedWithoutPerson} of ${v.closed}`}
-                    mark="totalled"
+                   
                   />
-                  <Fig label="Median time to proposal" basis={`From the first step to a proposal, over ${v.cases} ${v.cases === 1 ? "case" : "cases"}`} value={v.medianSecondsToProposal == null ? "Not recorded" : duration(v.medianSecondsToProposal)} mark={v.medianSecondsToProposal == null ? "absent" : "recorded"} />
+                  <Fig label="Median time to proposal" basis={`From the first step to a proposal, over ${v.cases} ${v.cases === 1 ? "case" : "cases"}`} value={v.medianSecondsToProposal == null ? "Not recorded" : duration(v.medianSecondsToProposal)} />
                   {!few && v.manualCostPerCaseUsd != null && v.costPerCaseUsd != null && (
-                    <Fig label="Against manual processing" basis={`Against ${usd(v.manualCostPerCaseUsd)} a case by hand, as configured`} value={`${Math.round(v.manualCostPerCaseUsd / Math.max(v.costPerCaseUsd, 0.0001)).toLocaleString("en-US")}× lower`} mark="rule" />
+                    <Fig label="Against manual processing" basis={`Against ${usd(v.manualCostPerCaseUsd)} a case by hand, as configured`} value={`${Math.round(v.manualCostPerCaseUsd / Math.max(v.costPerCaseUsd, 0.0001)).toLocaleString("en-US")}× lower`} />
                   )}
-                  <Fig label="Model cost per case" basis="Gateway charges per case worked" value={v.costPerCaseUsd == null ? "Not recorded" : usd(v.costPerCaseUsd, 4)} mark={v.costPerCaseUsd == null ? "absent" : "totalled"} />
+                  <Fig label="Model cost per case" basis="Gateway charges per case worked" value={v.costPerCaseUsd == null ? "Not recorded" : usd(v.costPerCaseUsd, 4)} />
                 </tbody>
               </table>
               {v.whyPerson && v.whyPerson.length > 0 && v.closed > v.closedWithoutPerson && (
@@ -216,7 +201,6 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
                         <span>{r.label}</span>
                         <b>
                           {r.cases} {r.cases === 1 ? "case" : "cases"}
-                          <Mark k="totalled" />
                         </b>
                       </li>
                     ))}
@@ -260,7 +244,6 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
                       </td>
                       <td className="num">
                         {c}
-                        <Mark k="totalled" />
                       </td>
                     </tr>
                   ))}
@@ -268,7 +251,6 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
                     <td>All recent cases</td>
                     <td className="num">
                       {m.runs.length}
-                      <Mark k="totalled" />
                     </td>
                   </tr>
                 </tbody>
@@ -278,7 +260,6 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
         </div>
 
         <div className="sheet-margin">
-          <MarkLegend ruleName="a configured rule: an approval line, a budget or a configured rate" />
 
           <section className="sec" aria-labelledby="ov-agents">
             <h2 id="ov-agents">Agents</h2>
@@ -295,7 +276,6 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
                       <span className="agent-state">
                         {" "}
                         · {a.needsPerson ? `${a.needsPerson} waiting` : label.toLowerCase()} · evals {a.evals ? `${a.evals.rate}${[a.evals.set === "tuned" ? "tuned set" : "", ranNote(a.evals)].filter(Boolean).map((n) => ` (${n})`).join("")}` : "not run"}
-                        <Mark k={a.evals?.rate ? "recorded" : "absent"} />
                       </span>
                     </div>
                     <span className="agent-purpose">{a.purpose}</span>
@@ -304,7 +284,6 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
                     </div>
                     <span className="agent-budget">
                       {a.spend ? `${usd(a.spend.spentUsd)} of ${usd(a.spend.budgetUsd)} budget` : "No budget recorded"}
-                      <Mark k={a.spend ? "rule" : "absent"} />
                       {a.runs24h != null && ` · ${a.runs24h} ${a.runs24h === 1 ? "run" : "runs"} in 24 hours`}
                     </span>
                   </li>
@@ -327,9 +306,9 @@ export function Overview(props: { mission?: Mission; agents: Agent[]; health?: b
 
           <section className="sec" aria-labelledby="ov-health">
             <h2 id="ov-health">
-              Agent Health <span className="sec-sub">{down.length ? `${down.length} down` : "all systems healthy"}</span>
+              System Health <span className="sec-sub">{down.length ? `${down.length} down` : "all systems healthy"}</span>
             </h2>
-            <details id="agent-health">
+            <details>
               <summary>Platform and Connected Systems</summary>
               <dl className="kv">
                 {m.platform.map((p) => (
@@ -356,15 +335,14 @@ function Row({ k, v }: { k: string; v: string }) {
   );
 }
 
-/** One ruled figure row: what it is, what it covers, the value and its mark. The last row of a table is double-ruled. */
-function Fig({ label, basis, value, mark, sum }: { label: string; basis: string; value: string | number; mark: MarkKind; sum?: boolean }) {
+/** One ruled figure row: what it is, what it covers and the value. The last row of a table is double-ruled. */
+function Fig({ label, basis, value, sum }: { label: string; basis: string; value: string | number; sum?: boolean }) {
   return (
     <tr className={sum ? "sum" : undefined}>
       <td>{label}</td>
       <td className="basis">{basis}</td>
       <td className="num">
         {value}
-        <Mark k={mark} />
       </td>
     </tr>
   );

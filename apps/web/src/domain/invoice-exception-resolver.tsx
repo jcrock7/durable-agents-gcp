@@ -5,7 +5,7 @@ import { approveEffect, decisionOutcome, escalateEffect, sendBackEffect } from "
 import { Term } from "../Glossary.js";
 import { clock, StepStrip, stepTime, type Chapter, type Step } from "../StepStrip.js";
 import { AuditTrail, callsBetween, cited, type ActionProps, Fact, KvRow, OutcomeBand, preparedLine, RecheckForm, ReviewBar, RuleLine, SkillsUsed, StepCalls, WriteLine, type CaseProps } from "../CaseParts.js";
-import { Mark, MarkLegend, SheetColumns, SheetHead } from "../sheet.js";
+import { SheetColumns, SheetHead } from "../sheet.js";
 import { vocab } from "../vocab.js";
 
 // The Invoice Resolver's case sheet: its domain layer (accounts payable words and layout), built from shared parts.
@@ -125,7 +125,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
           ),
         }]),
         {
-          label: isRoute || now ? "Rules" : "Recorded",
+          label: isRoute || now ? "Rules" : "When",
           body:
             isRoute || now ? (
               // The rules are stated once, in the routing panel; the step only counts them.
@@ -188,7 +188,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
   const waited = ago(new Date(waitingSince).toISOString());
 
   const v = vocab(agent);
-  const layout = agent.layout?.case ?? { main: ["figures", "proposal", "sources", "message"], margin: ["legend", "stops", "run", "recheck"] };
+  const layout = agent.layout?.case ?? { main: ["figures", "proposal", "sources", "message"], margin: ["stops", "run", "recheck"] };
   const lineTotals = d && qty != null;
   const blocks: Record<string, ReactNode> = {
     figures: d && (
@@ -201,7 +201,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
           <table className="ledger">
             <thead>
               <tr>
-                <th>Figure</th>
+                <th>Line</th>
                 <th className="num">Purchase Order</th>
                 <th className="num">Invoiced</th>
               </tr>
@@ -211,19 +211,16 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
                 <td>Unit price</td>
                 <td className="num">
                   {cents(d.poUnitPriceCents)}
-                  <Mark k="recorded" />
                 </td>
                 <td className="num">
                   {cents(d.invoicedUnitPriceCents)}
-                  <Mark k="recorded" />
                 </td>
               </tr>
               {d.contractPriceCents != null && (
                 <tr>
-                  <td>Contract price on file</td>
+                  <td>Contract price</td>
                   <td className="num">
                     {cents(d.contractPriceCents)}
-                    <Mark k="recorded" />
                   </td>
                   <td className="num" />
                 </tr>
@@ -233,11 +230,9 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
                   <td>Line total, {qty} {line?.uom ?? "units"}</td>
                   <td className="num">
                     {cents(qty! * d.poUnitPriceCents)}
-                    <Mark k="totalled" />
                   </td>
                   <td className="num">
                     {cents(qty! * d.invoicedUnitPriceCents)}
-                    <Mark k="totalled" />
                   </td>
                 </tr>
               )}
@@ -248,7 +243,6 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
                 <td className="num" />
                 <td className="num">
                   {cents(finding!.amountCents)}
-                  <Mark k={detail.threshold ? "rule" : "recorded"} />
                 </td>
               </tr>
             </tbody>
@@ -378,7 +372,6 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
         <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{s.message.body}</div>
       </section>
     ),
-    legend: <MarkLegend ruleName={v.ruleName} />,
     stops: (
       <section className="sec" aria-labelledby="why-h">
         <h2 id="why-h">{summary.needsPerson ? "Why This Is with You" : "Routing"}</h2>
@@ -457,12 +450,12 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
       <section className="sec" aria-labelledby="run-h">
         <h2 id="run-h">This Run</h2>
         <dl className="kv">
-          <KvRow k="Time to proposal" v={seconds != null ? duration(seconds) : "Not recorded"} mark={seconds != null ? "recorded" : "absent"} />
-          <KvRow k="Tool calls" v={calls.length} mark="totalled" />
-          <KvRow k="Model cost" v={costText(summary)} mark="totalled" />
-          <KvRow k="Proposal drafts" v={s.draftVersion ?? 0} mark="recorded" />
-          {(decision?.sentBack ?? 0) > 0 && <KvRow k="Sent back" v={<>{decision!.sentBack} {decision!.sentBack === 1 ? "time" : "times"}</>} mark="recorded" />}
-          {Number(s.round ?? 1) > 1 && <KvRow k="Match rounds" v={s.round} mark="recorded" />}
+          <KvRow k="Time to proposal" v={seconds != null ? duration(seconds) : "Not recorded"} />
+          <KvRow k="Tool calls" v={calls.length} />
+          <KvRow k="Model cost" v={costText(summary)} />
+          <KvRow k="Proposal drafts" v={s.draftVersion ?? 0} />
+          {(decision?.sentBack ?? 0) > 0 && <KvRow k="Sent back" v={<>{decision!.sentBack} {decision!.sentBack === 1 ? "time" : "times"}</>} />}
+          {Number(s.round ?? 1) > 1 && <KvRow k="Match rounds" v={s.round} />}
           {s.reviewer && <KvRow k="Reviewed by" v={s.reviewer} />}
         </dl>
         <SkillsUsed versions={s.skillVersions} />
@@ -497,7 +490,7 @@ export function InvoiceCase({ detail, agent, me, onChanged }: CaseProps) {
           <dl className="meta">
             {vendor && <Fact k={v.counterparty} v={vendor} />}
             {invNo && <Fact k="Vendor Invoice" v={invNo} />}
-            {s.invoice?.totalDue && <Fact k="Invoice Total" v={s.invoice.totalDue} mark="recorded" />}
+            {s.invoice?.totalDue && <Fact k="Invoice Total" v={s.invoice.totalDue} />}
             {s.invoice?.poReference && <Fact k="Purchase Order" v={s.invoice.poReference} />}
             {s.invoice?.invoiceDate && <Fact k="Invoice Date" v={shortDate(s.invoice.invoiceDate)} />}
             {facts?.dueDate && <Fact k="Due" v={shortDate(facts.dueDate)} />}

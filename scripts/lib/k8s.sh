@@ -217,6 +217,8 @@ ensure_finops_secrets() {
 # bill; no image carries it) and piped into the Postgres primary.
 #   load_finops          load if the bill has no tables yet
 #   load_finops force    drop and reload (resets every recorded answer and recommendation)
+# FINOPS_SEED picks the generator seed (default 1117, the demo bill; the eval sets are in
+# agents/technology/finops-cost-sentinel/evals/sets.json).
 load_finops() {
   local primary loaded out
   kubectl -n "$NS" wait database.postgresql.cnpg.io/finops --for=jsonpath='{.status.applied}'=true --timeout=5m >/dev/null \
@@ -231,8 +233,8 @@ load_finops() {
   log "generating the synthetic bill"
   (cd "$REPO_ROOT" && pnpm install --frozen-lockfile >/dev/null && pnpm exec tsc -b agents/technology/finops-cost-sentinel)
   out="$(mktemp -d)"
-  node "${REPO_ROOT}/agents/technology/finops-cost-sentinel/dist/data/cli.js" "$out" >/dev/null
-  log "loading the synthetic bill into database finops"
+  node "${REPO_ROOT}/agents/technology/finops-cost-sentinel/dist/data/cli.js" "$out" "${FINOPS_SEED:-1117}" >/dev/null
+  log "loading the synthetic bill (seed ${FINOPS_SEED:-1117}) into database finops"
   kubectl -n "$NS" exec -i "$primary" -c postgres -- psql -q -v ON_ERROR_STOP=1 -d finops >/dev/null < "${out}/seed.sql"
   rm -rf "$out"
   log "synthetic bill: $(kubectl -n "$NS" exec "$primary" -c postgres -- psql -tAq finops -c \

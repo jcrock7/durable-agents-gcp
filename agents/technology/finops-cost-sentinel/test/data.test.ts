@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   addDays,
@@ -110,6 +111,24 @@ describe("synthetic bill generator", () => {
         if (l.expected.direction === "down") expect(result.deltaCents).toBeLessThan(0);
       });
     }
+  });
+
+  it("the held-out eval seed (evals/sets.json) plants the same drivers, with its own noise", () => {
+    const sets = JSON.parse(readFileSync(new URL("../evals/sets.json", import.meta.url), "utf8")) as Record<string, { seed: number }>;
+    expect(sets.tuned!.seed).toBe(data.seed);
+    const heldout = generateBill(sets.heldout!.seed);
+    expect(JSON.stringify(heldout.costs)).not.toBe(JSON.stringify(data.costs));
+    expect(heldout.labels).toEqual(data.labels);
+    for (const l of heldout.labels) {
+      if (l.kind !== "explain" || !l.expected.topDriver) continue;
+      const r = comparePeriods(heldout, { ...l.scope!, dimension: l.expected.topDriver.dimension, topN: 50 });
+      const movers = r.rows.filter((x) => x.key !== "(other)").sort((a, b) => Math.abs(b.deltaCents) - Math.abs(a.deltaCents));
+      expect(movers[0]?.key, l.id).toBe(l.expected.topDriver.key);
+      expect(Math.abs(movers[0]!.deltaCents), l.id).toBeGreaterThan(1.5 * Math.abs(movers[1]?.deltaCents ?? 0));
+    }
+    const flat = heldout.labels.find((l) => l.scenario === "flat_control")!;
+    const f = comparePeriods(heldout, flat.scope!);
+    expect(Math.abs(f.deltaCents) / f.comparisonTotalCents).toBeLessThan(0.03);
   });
 
   it("the flat control question moves less than 3%", () => {

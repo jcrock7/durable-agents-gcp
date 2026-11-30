@@ -2,7 +2,7 @@
 
 - **Category:** Engineering operations (cloud cost management)
 - **Pattern:** Analysis and explanation ([ADR-0019](../../../docs/adr/0019-pattern-agent-portfolio.md), pattern 4)
-- **Status:** Designed, building in parallel with the CVE Remediator. Design: [README](README.md)
+- **Status:** Built (prototype); not yet run on a cluster, evals written but not run. Design and what was checked: [README](README.md)
 - **Users:** Engineering leads and service owners who ask why spend moved; the platform or FinOps engineer who approves cleanup and rightsizing
 
 ## Summary
@@ -48,8 +48,8 @@ Cost per question, using the model price assumptions in [ADR-0017](../../../docs
 | Scope the question | `fast` | 2,500 / 400 | $0.001 |
 | Investigate (up to 6 tool rounds) | `fast` | 20,000 / 1,500 | $0.011 |
 | Explain, with drivers and caveats | `smart` | 10,000 / 1,500 | $0.026 |
-| Draft recommendations (when waste is found) | `fast` | 3,000 / 500 | $0.002 |
 | Prompt-injection screening | `guard` | (per call) | under $0.001 |
+| Waste scan and recommendation text | none: SQL and code | – | $0 |
 | **Per question** | | | **about $0.04** |
 | Each follow-up question on the same case | | | about $0.02 |
 

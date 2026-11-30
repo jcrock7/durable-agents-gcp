@@ -1,0 +1,25 @@
+# End-to-end evals for the FinOps Cost Sentinel (ADR-0009): every labelled question on the
+# synthetic bill runs through the deployed agent (real MCP servers and SQL, real models through
+# LiteLLM), and each answer is scored against its label. Run with scripts/local/finops-evals.sh,
+# which port-forwards Temporal, runs this suite and writes evals/RESULTS.md with the business
+# case's success measures (report.mjs).
+description: FinOps Cost Sentinel on the labelled questions about the synthetic bill
+
+# The "prompt" is the question: the provider runs the whole workflow for it.
+prompts:
+  - "{{question}}"
+
+providers:
+  - id: file://provider.mjs
+    label: finops-cost-sentinel
+
+tests: file://tests.mjs
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assert.mjs
+
+evaluateOptions:
+  maxConcurrency: 4
+  cache: false

@@ -1,0 +1,18 @@
+{
+  "tuned": {
+    "seed": 20931,
+    "heldOut": false,
+    "heldOutSince": null,
+    "frozenAtPrompt": null,
+    "exclude": [],
+    "description": "The labelled cases the agent's prompts and policy are developed against, so its score here is likely higher than on cases it has not seen."
+  },
+  "heldout": {
+    "seed": 41207,
+    "heldOut": true,
+    "heldOutSince": "2026-12-01",
+    "frozenAtPrompt": "2026-12-01.1",
+    "exclude": ["ITEM-0001"],
+    "description": "The same scenarios from a different seed, never used to tune prompts or skills. The sample item ITEM-0001 is the same in every seed, so it is left out."
+  }
+}

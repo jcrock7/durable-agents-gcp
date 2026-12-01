@@ -1,0 +1,23 @@
+# End-to-end evals for this agent: every labelled item in cases.mjs runs through the deployed
+# agent (the stub MCP server, real models through LiteLLM and its guardrail) and is scored
+# against its label (score.mjs). Run with scripts/local/agent-evals.sh <agent-dir>, which
+# port-forwards Temporal, runs this suite and writes evals/RESULTS.md (report.mjs).
+description: Agent on labelled items (tuned and held-out sets)
+
+# The "prompt" is the item id: the provider runs the whole workflow for it.
+prompts:
+  - "{{itemId}}"
+
+providers:
+  - id: file://provider.mjs
+
+tests: file://tests.mjs
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assert.mjs
+
+evaluateOptions:
+  maxConcurrency: 4
+  cache: false

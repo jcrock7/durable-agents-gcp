@@ -1,0 +1,20 @@
+{
+  "name": "@agents/create-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The `pnpm create-agent` generator: scaffolds a new agent and its MCP server from templates/, with name spellings and safety checks that run before anything is written",
+  "type": "module",
+  "exports": {
+    "./names": {
+      "types": "./dist/names.d.ts",
+      "default": "./dist/names.js"
+    },
+    "./checks": {
+      "types": "./dist/checks.d.ts",
+      "default": "./dist/checks.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}

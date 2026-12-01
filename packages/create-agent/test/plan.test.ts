@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyPlan } from "../dist/apply.js";
-import type { Repo } from "../dist/checks.js";
+import { registryEntry, type Repo } from "../dist/checks.js";
 import { parseArgs, run } from "../dist/main.js";
 import { CreateAgentError, markerCount, planAgent, WIRING } from "../dist/plan.js";
 import { namesOf } from "../dist/names.js";
@@ -144,6 +144,23 @@ describe("planAgent", () => {
     expect(p.creates.has("agents/financial-services/aml-alert-investigator/README.md")).toBe(false);
     expect(p.creates.has("agents/financial-services/aml-alert-investigator/src/agent.config.ts")).toBe(true);
     expect(p.edits.get("apps/api/src/registry.ts")).toContain('casePrefix: "aml-alert-investigator-"');
+  });
+
+  it("builds a Coming soon agent in place of its registry entry, keeping its words and avatar", () => {
+    const p = planAgent(real, { name: "audit-evidence-collector", industry: "general" });
+    const registry = p.edits.get("apps/api/src/registry.ts")!;
+    expect(registry.match(/\bid: "audit-evidence-collector"/g)).toHaveLength(1);
+    const entry = registryEntry(registry, "audit-evidence-collector")!;
+    expect(entry.built).toBe(true);
+    expect(entry.text).toContain('name: "Audit Collector",');
+    expect(entry.text).toContain('avatar: "audit-evidence-collector.svg",');
+    expect(entry.text).toContain('purpose: "Screens evidence for IT controls",');
+    expect(entry.text).toContain('casePrefix: "audit-evidence-collector-",');
+    // Still before the other planned entries, and the api-agents marker is untouched.
+    expect(registry.indexOf('id: "audit-evidence-collector"')).toBeLessThan(registry.indexOf('id: "finops-cost-sentinel"'));
+    expect(markerCount(registry, "api-agents")).toBe(1);
+    expect(p.creates.has("apps/web/public/avatars/audit-evidence-collector.svg")).toBe(false);
+    expect(p.creates.has("agents/general/audit-evidence-collector/business-case.md")).toBe(true);
   });
 
   it("refuses a title holding starter, and a bad name, with the problem named", () => {

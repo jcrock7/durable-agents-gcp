@@ -15,17 +15,31 @@ export const workerList: Snippet = (n) => lines(`${n.camel}Agent,`);
 /** apps/api/src/registry.ts and apps/api/src/demo.ts: the agent's plain-data config. */
 export const apiImport: Snippet = (n) => lines(`import { agentConfig as ${configVar(n)} } from "@agents/${n.kebab}/config";`);
 
-/** apps/api/src/registry.ts: a built AgentEntry in neutral words (spec "Portal"). */
-export const apiAgents: Snippet = (n) => {
+/** The portal's words for an agent, as source literals; a "Coming soon" entry's own words replace the neutral ones. */
+export interface EntryWords {
+  name: string;
+  purpose: string;
+  pattern: string;
+  blurb: string;
+  avatar: string;
+}
+export const ENTRY_WORDS = ["name", "purpose", "pattern", "blurb", "avatar"] as const;
+
+/** apps/api/src/registry.ts: a built AgentEntry, in neutral words unless `keep` gives the planned entry's (spec "Portal"). */
+export function agentEntry(n: Names, keep: Partial<EntryWords> = {}): string {
   const c = configVar(n);
+  const words: EntryWords = {
+    name: JSON.stringify(n.title),
+    purpose: `"Proposes an outcome for each item"`,
+    pattern: `"Propose, route, review"`,
+    blurb: `"Reads an item through its tools, proposes an outcome, and asks a person to approve where the rules require it before recording the decision."`,
+    avatar: `"${n.kebab}.svg"`,
+    ...keep,
+  };
   return lines(
     "{",
     `  id: "${n.kebab}",`,
-    `  name: ${JSON.stringify(n.title)},`,
-    `  purpose: "Proposes an outcome for each item",`,
-    `  pattern: "Propose, route, review",`,
-    `  blurb: "Reads an item through its tools, proposes an outcome, and asks a person to approve where the rules require it before recording the decision.",`,
-    `  avatar: "${n.kebab}.svg",`,
+    ...ENTRY_WORDS.map((k) => `  ${k}: ${words[k]},`),
     "  built: true,",
     `  taskQueue: "${n.kebab}",`,
     `  caseType: ${c}.workflowType,`,
@@ -45,7 +59,8 @@ export const apiAgents: Snippet = (n) => {
     `  layout: { case: { main: ["proposal", "sources"], margin: ["figures", "stops", "run"] } },`,
     "},",
   );
-};
+}
+export const apiAgents: Snippet = (n) => agentEntry(n);
 
 /** apps/api/src/registry.ts MCP_SERVERS */
 export const apiMcpServers: Snippet = (n) => lines(`{ name: "mcp-${n.kebab}", kind: "Custom · stub tools" },`);

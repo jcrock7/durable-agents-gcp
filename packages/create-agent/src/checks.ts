@@ -18,6 +18,59 @@ const REGISTRY = "apps/api/src/registry.ts";
 const fail = (error: string): CheckResult => ({ ok: false, error });
 const matches = (text: string, re: RegExp): string[] => [...text.matchAll(re)].map((m) => m[1] ?? "");
 
+/** One agent's object literal in the registry: where it sits in the text, and whether it is built. */
+export interface RegistryEntry {
+  /** Offsets of its `{` and just past its `}`. */
+  start: number;
+  end: number;
+  text: string;
+  /** true or false as written; undefined when the entry does not say. */
+  built: boolean | undefined;
+}
+
+/**
+ * The registry object literal whose first property is `id: "<id>"`. A small scanner that skips comments
+ * and strings (template literals included) so braces inside them, like caseTitle's "{field}", never count.
+ */
+export function registryEntry(registry: string, id: string): RegistryEntry | undefined {
+  const opens: Array<{ at: number; template: boolean }> = [];
+  const head = new RegExp(`^\\{\\s*id:\\s*"${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`);
+  let inTemplate = false;
+  for (let i = 0; i < registry.length; i++) {
+    const c = registry[i]!;
+    if (inTemplate) {
+      if (c === "\\") i++;
+      else if (c === "`") inTemplate = false;
+      else if (c === "$" && registry[i + 1] === "{") {
+        opens.push({ at: i + 1, template: true });
+        inTemplate = false;
+        i++;
+      }
+      continue;
+    }
+    if (c === "/" && registry[i + 1] === "/") i = registry.indexOf("\n", i) === -1 ? registry.length : registry.indexOf("\n", i);
+    else if (c === "/" && registry[i + 1] === "*") i = registry.indexOf("*/", i + 2) === -1 ? registry.length : registry.indexOf("*/", i + 2) + 1;
+    else if (c === '"' || c === "'") {
+      for (i++; i < registry.length && registry[i] !== c; i++) if (registry[i] === "\\") i++;
+    } else if (c === "`") inTemplate = true;
+    else if (c === "{") opens.push({ at: i, template: false });
+    else if (c === "}") {
+      const open = opens.pop();
+      if (!open) continue;
+      if (open.template) {
+        inTemplate = true;
+        continue;
+      }
+      const text = registry.slice(open.at, i + 1);
+      if (head.test(text)) {
+        const built = /\bbuilt:\s*(true|false)\b/.exec(text)?.[1];
+        return { start: open.at, end: i + 1, text, built: built === undefined ? undefined : built === "true" };
+      }
+    }
+  }
+  return undefined;
+}
+
 export function checkName(repo: Repo, name: string, industry: string): CheckResult {
   if (!NAME_RE.test(name)) {
     return fail(`"${name}" is not kebab-case (lowercase letters, digits and single hyphens, starting with a letter).`);
@@ -54,8 +107,14 @@ export function checkName(repo: Repo, name: string, industry: string): CheckResu
   if (registry === undefined) return fail(`${REGISTRY} is missing; the generator cannot check the name against the portal's agents.`);
   const casePrefixes = matches(registry, /\bcasePrefix:\s*"([^"]+)"/g);
   if (casePrefixes.length === 0) return fail(`${REGISTRY} lists no casePrefix; the generator cannot check the name against the portal's case prefixes.`);
-  if (!planned) {
-    if (matches(registry, /\bid:\s*"([^"]+)"/g).includes(name)) return fail(`"${name}" is already a registry id in ${REGISTRY}.`);
+  // A "Coming soon" entry (built: false) is a planned agent, with or without an agents/ folder: the
+  // generator builds it in place. Any other entry with this id is an agent that already exists.
+  const entry = registryEntry(registry, name);
+  if (entry) {
+    if (entry.built !== false) return fail(`"${name}" is already a built agent in ${REGISTRY}.`);
+    planned = true;
+  } else if (matches(registry, /\bid:\s*"([^"]+)"/g).includes(name)) {
+    return fail(`"${name}" is already a registry id in ${REGISTRY}.`);
   }
   const queues = new Set(matches(registry, /\btaskQueue:\s*"([^"]+)"/g));
   for (const ind of industries) {

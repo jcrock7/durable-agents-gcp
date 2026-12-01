@@ -84,10 +84,12 @@ function fakeRepo(files: Record<string, string>): Repo {
 }
 
 const registry = `
-  { id: "invoice-exception-resolver", taskQueue: "invoice-exception-resolver", casePrefix: "inv-" },
-  { id: "cve-remediator", taskQueue: cveConfig.taskQueue, casePrefix: "cve-" },
-  { id: "audit-evidence-collector" },
-  { id: "research-summarize", taskQueue: "research-summarize", casePrefix: "research-" },
+  { id: "invoice-exception-resolver", built: true, taskQueue: "invoice-exception-resolver", casePrefix: "inv-" },
+  { id: "cve-remediator", built: true, taskQueue: cveConfig.taskQueue, casePrefix: "cve-" },
+  { id: "audit-evidence-collector", built: false, caseTitle: ["{a} in {b}"] },
+  { id: "unmarked-entry" },
+  { id: "built-elsewhere", built: true, blurb: \`made of \${"{braces}"}\`, casePrefix: "be-" },
+  { id: "research-summarize", built: true, taskQueue: "research-summarize", casePrefix: "research-" },
 `;
 const repo = fakeRepo({
   "apps/api/src/registry.ts": registry,
@@ -101,6 +103,7 @@ const repo = fakeRepo({
   "agents/financial-services/rollover-concierge/README.md": "x",
   "agents/financial-services/messy-planned/business-case.md": "x",
   "agents/financial-services/messy-planned/src/extra.ts": "x",
+  "agents/financial-services/built-elsewhere/business-case.md": "x",
   "apps/mcp-taken/package.json": "{}",
   "platform/mcp/infra-only/kustomization.yaml": "",
 });
@@ -120,7 +123,7 @@ describe("checkName", () => {
     ["inv", /overlaps/],
     ["taken", /mcp-taken/],
     ["infra-only", /platform\/mcp/],
-    ["audit-evidence-collector", /registry id/],
+    ["unmarked-entry", /already a built agent/],
     ["cve-queue", /task queue/],
   ])("refuses %s", (name, re) => {
     expect(err(name)).toMatch(re);
@@ -137,6 +140,12 @@ describe("checkName", () => {
   it("accepts a planned agent, with or without a README", () => {
     expect(checkName(repo, "aml-alert-investigator", "financial-services")).toEqual({ ok: true, planned: true });
     expect(checkName(repo, "rollover-concierge", "financial-services")).toEqual({ ok: true, planned: true });
+  });
+  it("treats a Coming soon registry entry as a planned agent, with or without a folder", () => {
+    expect(checkName(repo, "audit-evidence-collector", "general")).toEqual({ ok: true, planned: true });
+  });
+  it("refuses a planned folder whose name is a built registry id", () => {
+    expect(err("built-elsewhere", "financial-services")).toMatch(/already a built agent/);
   });
   it("refuses a planned folder holding another file", () => {
     expect(err("messy-planned", "financial-services")).toMatch(/holds more than/);

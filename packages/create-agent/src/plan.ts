@@ -1,6 +1,6 @@
 // Everything `pnpm create-agent` would write, computed in memory first (spec "The command": all or nothing).
 // planAgent reads the repo only; it throws before anything is written when a check or a marker fails.
-import { checkName, type Repo } from "./checks.js";
+import { checkName, registryEntry, type Repo } from "./checks.js";
 import { namesOf, rename, renamePath, type Names } from "./names.js";
 import * as s from "./snippets.js";
 
@@ -149,6 +149,31 @@ const addDependency = (pkg: string) => (json: any) => {
   json.dependencies = Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)));
 };
 
+const REGISTRY = "apps/api/src/registry.ts";
+
+/**
+ * The registry with the agent's "Coming soon" entry (built: false) replaced by the built entry, keeping the
+ * entry's own name, purpose, pattern, blurb and avatar. Undefined when the registry has no such entry.
+ */
+function buildPlannedEntry(registry: string, n: Names): string | undefined {
+  const entry = registryEntry(registry, n.kebab);
+  if (!entry || entry.built !== false) return undefined;
+  const keep: Partial<s.EntryWords> = {};
+  for (const k of s.ENTRY_WORDS) {
+    const m = new RegExp(`\\b${k}:\\s*("(?:[^"\\\\]|\\\\.)*")`).exec(entry.text);
+    if (m) keep[k] = m[1]!;
+  }
+  // The whole entry, from its line's indentation to the end of its line (the trailing comma).
+  const lineStart = registry.lastIndexOf("\n", entry.start) + 1;
+  const indent = registry.slice(lineStart, entry.start);
+  if (indent.trim()) throw new CreateAgentError(`${REGISTRY}: the "${n.kebab}" entry does not start its own line; nothing was written.`);
+  const lineEnd = registry.indexOf("\n", entry.end);
+  const after = registry.slice(entry.end, lineEnd === -1 ? registry.length : lineEnd);
+  if (after.trim() !== "," && after.trim() !== "") throw new CreateAgentError(`${REGISTRY}: the "${n.kebab}" entry does not end its own line; nothing was written.`);
+  const block = s.agentEntry(n, keep).replace(/^(?=.)/gm, indent);
+  return registry.slice(0, lineStart) + block + registry.slice(lineEnd === -1 ? registry.length : lineEnd + 1);
+}
+
 export function planAgent(repo: Repo, opts: PlanOptions): FilePlan {
   const { name, industry, title } = opts;
   if (title !== undefined) {
@@ -177,7 +202,8 @@ export function planAgent(repo: Repo, opts: PlanOptions): FilePlan {
     add(`${MCP_TEMPLATE}/${rel}`, target, false);
   }
   add(SHEET_TEMPLATE, `apps/web/src/domain/${n.kebab}.tsx`, false);
-  add(AVATAR_TEMPLATE, `apps/web/public/avatars/${n.kebab}.svg`, false);
+  // An agent planned in the registry may already have its own avatar: keep it.
+  if (repo.read(`apps/web/public/avatars/${n.kebab}.svg`) === undefined) add(AVATAR_TEMPLATE, `apps/web/public/avatars/${n.kebab}.svg`, false);
   for (const path of creates.keys()) {
     if (repo.read(path) !== undefined) throw new CreateAgentError(`${path} already exists; nothing was written.`);
   }
@@ -186,6 +212,14 @@ export function planAgent(repo: Repo, opts: PlanOptions): FilePlan {
   for (const w of WIRING) {
     const text = edits.get(w.file) ?? repo.read(w.file);
     if (text === undefined) throw new CreateAgentError(`${w.file} is missing; nothing was written.`);
+    if (w.file === REGISTRY && w.slot === "api-agents") {
+      const built = buildPlannedEntry(text, n);
+      if (built !== undefined) {
+        // Built in place of its "Coming soon" entry; the marker must still be there exactly once.
+        edits.set(w.file, insertAbove(built, w.file, w.slot, ""));
+        continue;
+      }
+    }
     const snippet = w.snippet(n, industry);
     const present = w.once === true && text.split("\n").some((l) => l.trim() === snippet.trim());
     // Inserting nothing still requires the slot's one marker.

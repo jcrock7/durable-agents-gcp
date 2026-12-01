@@ -81,7 +81,6 @@ describe("portal API", () => {
     const inv = agents.find((a: { id: string }) => a.id === "invoice-exception-resolver");
     expect(inv).toMatchObject({ status: "needs_review", needsPerson: 1, runs24h: 3, spend: { spentUsd: 2.85, budgetUsd: 3 } });
     expect(agents.filter((a: { status: string }) => a.status === "coming_soon")).toHaveLength(AGENTS.filter((a) => !a.built).length);
-    expect(AGENTS.filter((a) => !a.built)).toHaveLength(3);
   });
 
   it("lists a case once, from its newest run", async () => {

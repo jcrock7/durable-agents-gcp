@@ -2,6 +2,7 @@ packages:
   - packages/*
   - apps/*
   - agents/*/*        # agents/<industry>/<agent>
+  - templates/*
 
 # Dependency install scripts are blocked unless listed here. Neither is needed: swc ships a
 # prebuilt binary (its script only checks it) and protobufjs's script is for its CLI.

@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 // processes with generous timeouts.
 export default defineConfig({
   test: {
-    include: ["{packages,apps}/*/test/**/*.test.ts", "agents/*/*/test/**/*.test.ts"],
+    include: ["{packages,apps}/*/test/**/*.test.ts", "agents/*/*/test/**/*.test.ts", "templates/*/test/**/*.test.ts"],
     pool: "forks",
     testTimeout: 60_000,
     hookTimeout: 120_000,

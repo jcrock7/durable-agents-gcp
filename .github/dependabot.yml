@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # The CVE Remediator's demo fleets pin vulnerable npm versions on purpose: they are the scenarios
+  # the agent and its evals work on (agents/technology/cve-remediator/fleet/README.md). A Dependabot
+  # pull request there erases a scenario (#71 and #72 did, and were reverted).
+  #
+  # `ignore` is one of the options GitHub marks as also applying to security updates, and
+  # `directories` takes globs (Dependabot options reference, docs.github.com, read 2026-12-01).
+  # `exclude-paths` and `open-pull-requests-limit` are not marked, so they would not stop security
+  # updates on their own. Dependabot alerts for these folders still appear; dismiss them as
+  # "used in tests" if they get in the way.
+  #
+  # npm manifests anywhere else in the repository keep the default security-update behaviour.
+  - package-ecosystem: "npm"
+    directories:
+      - "/agents/technology/cve-remediator/fleet/*"
+      - "/agents/technology/cve-remediator/fleet-heldout/*"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"

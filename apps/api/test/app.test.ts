@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildApp, factsOf, parseSkill, summarize } from "../dist/app.js";
 import { AGENTS } from "../dist/registry.js";
+import { outcomeOf } from "../dist/overview.js";
 import type { KubernetesSource, LiteLLMSource, RunInfo, TemporalSource } from "../dist/sources.js";
 
 const now = new Date().toISOString();
@@ -217,6 +218,30 @@ describe("portal API", () => {
     const kinds = m.events.map((e: { kind: string }) => e.kind);
     expect(kinds).toEqual(expect.arrayContaining(["Guardrail", "Allow-list", "Threshold", "Budget"]));
     expect(m.servers.map((s: { name: string }) => s.name)).toContain("mcp-match-engine");
+  });
+
+  it("gives each live agent its outcomes by day for the last 7 days, and its rates", async () => {
+    const m = (await app.inject("/api/mission")).json();
+    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(["invoice-exception-resolver", "cve-remediator", "finops-cost-sentinel", "research-summarize"]);
+    const inv = m.agents[0];
+    expect(inv.days).toHaveLength(7);
+    // Today: one case waiting on a person, one stopped by a guardrail.
+    expect(inv.days[6]).toMatchObject({ day: now.slice(0, 10), waiting: 1, stopped: 1, auto: 0, decided: 0, open: 0 });
+    expect(inv).toMatchObject({ cases: 2, capped: false, waiting: 1, waitingAmountCents: 128_400, oldestWaitingSince: now, medianSecondsToProposal: 12, alwaysReviewed: false, closedWithoutPersonPct: null });
+    // A person approves every research brief: no "closed without a person" rate.
+    expect(m.agents.find((a: { agentId: string }) => a.agentId === "research-summarize")).toMatchObject({ alwaysReviewed: true, closedWithoutPersonPct: null, cases: 0 });
+  });
+});
+
+describe("overview outcomes", () => {
+  const base = { workflowId: "x", startedAt: now, costUsd: 0 };
+  it("sorts a case into one of five plain outcomes", () => {
+    expect(outcomeOf({ summary: { ...base, temporalStatus: "COMPLETED", status: "resolved", needsPerson: false }, state: {} })).toBe("auto");
+    expect(outcomeOf({ summary: { ...base, temporalStatus: "COMPLETED", status: "resolved", needsPerson: false }, state: { reviewer: "a@b.c" } })).toBe("decided");
+    expect(outcomeOf({ summary: { ...base, temporalStatus: "RUNNING", status: null, needsPerson: true } })).toBe("waiting");
+    expect(outcomeOf({ summary: { ...base, temporalStatus: "COMPLETED", status: "blocked", needsPerson: false } })).toBe("stopped");
+    expect(outcomeOf({ summary: { ...base, temporalStatus: "RUNNING", status: "waiting", needsPerson: false } })).toBe("open");
+    expect(outcomeOf({ summary: { ...base, temporalStatus: "TERMINATED", status: null, needsPerson: false } })).toBe("open");
   });
 });
 

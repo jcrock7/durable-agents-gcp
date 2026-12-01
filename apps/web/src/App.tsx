@@ -4,7 +4,8 @@ import { usePoll, type Agent, type Me, type Mission } from "./api.js";
 import { AgentView } from "./AgentView.js";
 import { CaseTable } from "./CaseTable.js";
 import { EvalsView } from "./EvalsView.js";
-import { Overview, showHealth } from "./Overview.js";
+import { Overview } from "./Overview.js";
+import { PageBoundary } from "./PageBoundary.js";
 import { LiveRun } from "./live/LiveRun.js";
 import { caseHash, parseHash, type Route } from "./routes.js";
 import { Sidebar } from "./Sidebar.js";
@@ -59,7 +60,7 @@ export function App() {
     const onHash = () => {
       const next = readHash();
       setRoute(next);
-      if (!next.health) scrollTo(0, 0);
+      scrollTo(0, 0);
     };
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
@@ -89,8 +90,6 @@ export function App() {
     };
   }, [menu]);
   const nav = useCallback((hash: string) => {
-    // Same hash fires no hashchange, so a second click on Agent Health reopens the panel directly.
-    if (hash === "#/overview/health" && location.hash === hash) showHealth();
     location.hash = hash;
   }, []);
 
@@ -126,11 +125,11 @@ export function App() {
         collapsed={collapsed || live}
         needPerson={list.reduce((s, a) => s + a.needsPerson, 0)}
         platform={mission.data?.platform}
+        servers={mission.data?.servers}
         onToggle={() => {
           store.set("sidebar", collapsed ? "open" : "collapsed");
           setCollapsed(!collapsed);
         }}
-        onNav={nav}
       />
       <div className="main">
         <a
@@ -210,9 +209,10 @@ export function App() {
           </div>
         )}
         <div id="content" tabIndex={-1} className="content">
+        <PageBoundary key={`${route.view}/${route.agent ?? ""}/${route.case ?? ""}`}>
         {route.view === "overview" && (
           <main className="page">
-            <Overview mission={mission.data} agents={list} health={route.health ?? false} onNav={nav} />
+            <Overview mission={mission.data} agents={list} />
           </main>
         )}
         {(route.view === "cases" || route.view === "needs") && (
@@ -245,7 +245,7 @@ export function App() {
             onBack={() => nav(caseHash(route.agent!, route.case!))}
           />
         )}
-
+        </PageBoundary>
         </div>
         <footer className="site-foot">
           <span>This site uses synthetic data.</span>

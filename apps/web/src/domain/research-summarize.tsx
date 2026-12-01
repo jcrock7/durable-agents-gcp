@@ -4,7 +4,7 @@ import { caseHash } from "../routes.js";
 import { caseTag, costText, plain, postJson, titleCase, usd, type AnyState } from "../api.js";
 import { clock, StepStrip, stepTime, type Step } from "../StepStrip.js";
 import { Fact, KvRow, preparedLine, ReviewBar, RuleLine, type ActionProps, type CaseProps } from "../CaseParts.js";
-import { MarkLegend, SheetColumns, SheetHead } from "../sheet.js";
+import { SheetColumns, SheetHead } from "../sheet.js";
 import { vocab } from "../vocab.js";
 
 // The Research Analyst's case sheet: its domain layer (research words and layout), built from shared parts.
@@ -29,7 +29,7 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
       time: stepTime(timeline as Array<{ at: string; state?: string }>, i),
       now: t.state === "now",
       detail: [
-        { label: "Recorded", body: <span>{clock(t.at)}</span> },
+        { label: "When", body: <span>{clock(t.at)}</span> },
         { label: "Result", body: <span>{plain(String(t.detail ?? "")) || "Done."}</span> },
         { label: "Sources So Far", body: <span>{sources.length}</span> },
       ],
@@ -44,7 +44,7 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
       <span className="tag idle">Not Cited</span>
     );
   const v = vocab(agent);
-  const layout = agent.layout?.case ?? { main: ["proposal", "sources"], margin: ["legend", "figures", "run"] };
+  const layout = agent.layout?.case ?? { main: ["proposal", "sources"], margin: ["figures", "run"] };
   const blocks: Record<string, ReactNode> = {
     proposal: (
       <section className="sec" aria-labelledby="draft-h">
@@ -92,16 +92,15 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
         </ul>
       </section>
     ),
-    legend: <MarkLegend ruleName={v.ruleName} kinds={["recorded", "totalled", "rule", "absent"]} />,
     figures: cov && (
       <section className="sec" aria-labelledby="cov-h">
         <h2 id="cov-h">{v.figures}</h2>
         <dl className="kv">
-          <KvRow k="Sources gathered" v={cov.sources} mark="totalled" />
-          <KvRow k="Cited in the brief" v={cov.cited.length} mark="rule" />
-          <KvRow k="Not cited" v={cov.uncited.length} mark="rule" />
-          <KvRow k="Marked unrelated" v={cov.unrelated.length} mark="recorded" />
-          <KvRow k="Key points" v={cov.points} mark="recorded" />
+          <KvRow k="Sources gathered" v={cov.sources} />
+          <KvRow k="Cited in the brief" v={cov.cited.length} />
+          <KvRow k="Not cited" v={cov.uncited.length} />
+          <KvRow k="Marked unrelated" v={cov.unrelated.length} />
+          <KvRow k="Key points" v={cov.points} />
         </dl>
       </section>
     ),
@@ -111,9 +110,9 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
         <dl className="kv">
           <KvRow k="Question" v={question ?? "Not recorded"} />
           <KvRow k="Searches" v={(s.queries ?? []).length ? (s.queries as string[]).map((q) => `“${q}”`).join(", ") : "–"} />
-          <KvRow k="Model cost" v={costText(summary)} mark={summary.costRecorded === false ? "absent" : "totalled"} />
+          <KvRow k="Model cost" v={costText(summary)} />
           {usage.map((u, i) => (
-            <KvRow key={i} k={titleCase(u.step)} v={<>{u.model} · {usd(u.costUsd ?? 0, 4)}</>} mark="recorded" />
+            <KvRow key={i} k={titleCase(u.step)} v={<>{u.model} · {usd(u.costUsd ?? 0, 4)}</>} />
           ))}
           {s.lastFeedback && <KvRow k="Last feedback" v={s.lastFeedback} />}
         </dl>
@@ -131,8 +130,8 @@ export function ResearchCase({ detail, agent, me, onChanged }: CaseProps) {
             refSub={<span className={`tag ${tagClass}${summary.needsPerson ? " solid" : ""}`}>{summary.needsPerson ? "Needs Decision" : tagText}</span>}
           />
           <dl className="meta">
-            <Fact k="Sources" v={cov ? `${cov.cited.length} cited of ${cov.sources}` : String(sources.length)} mark={cov ? "rule" : "totalled"} />
-            <Fact k="Model Cost" v={costText(summary)} mark={summary.costRecorded === false ? "absent" : "totalled"} />
+            <Fact k="Sources" v={cov ? `${cov.cited.length} cited of ${cov.sources}` : String(sources.length)} />
+            <Fact k="Model Cost" v={costText(summary)} />
           </dl>
           <StepStrip steps={steps} />
           <SheetColumns layout={layout} blocks={blocks} />

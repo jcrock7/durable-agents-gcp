@@ -4,7 +4,7 @@ import { ago, caseTag, cents, costText, dateTime, plain, postJson, sourceLabel, 
 import { Term } from "../Glossary.js";
 import { clock, StepStrip, stepTime, type Chapter, type Step } from "../StepStrip.js";
 import { AuditTrail, callsBetween, cited, Fact, KvRow, OutcomeBand, preparedLine, ReviewBar, RuleLine, SkillsUsed, StepCalls, WriteLine, type ActionProps, type CaseProps } from "../CaseParts.js";
-import { Mark, MarkLegend, SheetColumns, SheetHead } from "../sheet.js";
+import { SheetColumns, SheetHead } from "../sheet.js";
 import { vocab } from "../vocab.js";
 
 // The Cost Sentinel's case sheet: its domain layer (cloud-cost words and layout), built from shared parts. Every
@@ -132,7 +132,7 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
       now,
       detail: [
         ...(stepCalls.length ? [{ label: "What Ran", body: <StepCalls calls={stepCalls} writes={writes} /> }] : []),
-        { label: "Recorded", body: <span>{clock(t.at)}</span> },
+        { label: "When", body: <span>{clock(t.at)}</span> },
         { label: "Result", body: <span>{mine ? "The recommendations wait for your decision; the answer is already out." : String(t.narration ?? "") || plain(String(t.detail ?? "")) || "Done."}</span> },
       ],
     };
@@ -156,7 +156,7 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
         })()
       : undefined;
 
-  const layout = agent.layout?.case ?? { main: ["answer", "drivers", "data", "caveats", "proposal", "earlier", "sources", "followup"], margin: ["legend", "stops", "run"] };
+  const layout = agent.layout?.case ?? { main: ["answer", "drivers", "data", "caveats", "proposal", "earlier", "sources", "followup"], margin: ["stops", "run"] };
   const blocks: Record<string, ReactNode> = {
     answer: (
       <section className="sec" aria-labelledby="ans-h">
@@ -199,7 +199,6 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
                     </td>
                     <td className="num">
                       {change(d.deltaCents)}
-                      <Mark k="recorded" />
                       <span className="sub">
                         {cents(d.comparisonCents)} → {cents(d.currentCents)}
                       </span>
@@ -212,10 +211,7 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
                           <span className="sub">{d.owner.contact}</span>
                         </>
                       ) : (
-                        <>
-                          Not recorded
-                          <Mark k="absent" />
-                        </>
+                        "Not recorded"
                       )}
                     </td>
                     <td>
@@ -232,7 +228,6 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
                   <td>Everything else</td>
                   <td className="num">
                     {change(a.otherCents)}
-                    <Mark k="totalled" />
                   </td>
                   <td />
                   <td />
@@ -244,7 +239,6 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
                   </td>
                   <td className="num">
                     {change(a.headline?.deltaCents)}
-                    <Mark k={a.reconciled ? "rule" : "recorded"} />
                   </td>
                   <td />
                   <td />
@@ -261,15 +255,13 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
         <h2 id="data-h">Data and Billing Checks</h2>
         {(findings.missing ?? []).map((m: AnyState) => (
           <p key={`${m.subAccountId}-${m.period}`} className="gap">
-            <b>Missing export days.</b> The billing export has no rows for {m.subAccountId} on {(m.days ?? []).join(" and ")} (the {m.period} period). About {cents(findings.gapCents)}
-            <Mark k="recorded" /> of spend is not in the data, {Math.round(Number(findings.gapShare ?? 0) * 100)}% of the change.
+            <b>Missing export days.</b> The billing export has no rows for {m.subAccountId} on {(m.days ?? []).join(" and ")} (the {m.period} period). About {cents(findings.gapCents)} of spend is not in the data, {Math.round(Number(findings.gapShare ?? 0) * 100)}% of the change.
           </p>
         ))}
         {findings.nonUsageDeltaCents ? (
           <ul className="rules">
             <RuleLine tone="note" label="Note:">
-              Credits, adjustments and tax moved by {change(findings.nonUsageDeltaCents)}
-              <Mark k="recorded" />, {Math.round(Number(findings.nonUsageShare ?? 0) * 100)}% of the change: billing, not usage.
+              Credits, adjustments and tax moved by {change(findings.nonUsageDeltaCents)}, {Math.round(Number(findings.nonUsageShare ?? 0) * 100)}% of the change: billing, not usage.
             </RuleLine>
           </ul>
         ) : null}
@@ -326,7 +318,6 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
                       </td>
                       <td className="num">
                         {cents(r.monthlySavingCents)}
-                        <Mark k="recorded" />
                       </td>
                       <td>
                         <span className={`tag ${cls}`}>{label}</span>
@@ -341,7 +332,6 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
                     <td />
                     <td className="num">
                       {cents(f?.totalSavingCents ?? 0)}
-                      <Mark k="totalled" />
                     </td>
                     <td />
                   </tr>
@@ -393,8 +383,8 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
               {e.seq === 1 ? "The question" : `Follow-up ${e.seq - 1}`}: “{e.question}”
             </h3>
             <dl className="kv">
-              <KvRow k="Change (compare_periods)" v={change(e.headline?.deltaCents)} mark="recorded" />
-              <KvRow k="Top driver" v={e.drivers?.[0] ? `${e.drivers[0].key}, ${change(e.drivers[0].deltaCents)}` : "None"} mark={e.drivers?.[0] ? "recorded" : "absent"} />
+              <KvRow k="Change (compare_periods)" v={change(e.headline?.deltaCents)} />
+              <KvRow k="Top driver" v={e.drivers?.[0] ? `${e.drivers[0].key}, ${change(e.drivers[0].deltaCents)}` : "None"} />
             </dl>
             <AnswerText a={e} prefix={v.citePrefix} />
           </div>
@@ -451,7 +441,6 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
         {f.canAsk && summary.temporalStatus === "RUNNING" && <AskFollowUp workflowId={summary.workflowId} left={f.followUpsLeft} onChanged={onChanged} />}
       </section>
     ),
-    legend: <MarkLegend ruleName={v.ruleName} />,
     stops: (
       <section className="sec" aria-labelledby="why-h">
         <h2 id="why-h">{summary.needsPerson ? "Why This Is with You" : "Routing"}</h2>
@@ -506,10 +495,10 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
       <section className="sec" aria-labelledby="run-h">
         <h2 id="run-h">This Run</h2>
         <dl className="kv">
-          <KvRow k="Tool calls" v={calls.length} mark="totalled" />
-          <KvRow k="Model cost" v={costText(summary)} mark="totalled" />
-          <KvRow k="Answers" v={(s.answers ?? []).length} mark="recorded" />
-          <KvRow k="Query results" v={(s.evidence ?? []).length} mark="recorded" />
+          <KvRow k="Tool calls" v={calls.length} />
+          <KvRow k="Model cost" v={costText(summary)} />
+          <KvRow k="Answers" v={(s.answers ?? []).length} />
+          <KvRow k="Query results" v={(s.evidence ?? []).length} />
           {s.reviewer && <KvRow k="Decided by" v={s.reviewer} />}
           {s.promptVersion && <KvRow k="Prompt version" v={s.promptVersion} className="mono" />}
         </dl>
@@ -531,9 +520,9 @@ export function FinopsCase({ detail, agent, me, onChanged }: CaseProps) {
             refSub={<span className={`tag ${tagClass}${summary.needsPerson ? " solid" : ""}`}>{summary.needsPerson ? `Needs Decision · Waiting ${ago(waitingSince)}` : tagText}</span>}
           />
           <dl className="meta">
-            {a && <Fact k="Change (compare_periods)" v={change(a.headline?.deltaCents)} mark="recorded" />}
-            {scope?.current && <Fact k="Period" v={`${span(scope.current)}${scope.comparison ? ` against ${span(scope.comparison)}` : ""}`} mark="recorded" />}
-            {a && <Fact k="Reconciled" v={a.reconciled ? "Yes, to the cent" : "No"} mark="rule" />}
+            {a && <Fact k="Change (compare_periods)" v={change(a.headline?.deltaCents)} />}
+            {scope?.current && <Fact k="Period" v={`${span(scope.current)}${scope.comparison ? ` against ${span(scope.comparison)}` : ""}`} />}
+            {a && <Fact k="Reconciled" v={a.reconciled ? "Yes, to the cent" : "No"} />}
             {scope && <Fact k="Scope" v={`${scope.metric}${filters ? ` · ${filters}` : ""}`} />}
             {(f?.asker ?? s.asker) && <Fact k="Asked By" v={String(f?.asker ?? s.asker)} />}
           </dl>

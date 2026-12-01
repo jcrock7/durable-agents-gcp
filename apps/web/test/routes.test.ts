@@ -7,7 +7,7 @@ describe("parseHash", () => {
     expect(parseHash("#/agent/invoice-exception-resolver/case/inv-20931")).toEqual({ view: "agent", agent: "invoice-exception-resolver", case: "inv-20931" });
     expect(parseHash("#/agent/invoice-exception-resolver")).toEqual({ view: "agent", agent: "invoice-exception-resolver", case: undefined });
     expect(parseHash("#/cases/needs")).toEqual({ view: "needs" });
-    expect(parseHash("#/overview/health")).toEqual({ view: "overview", health: true });
+    expect(parseHash("#/overview/health")).toEqual({ view: "overview" });
     expect(parseHash("#/evals")).toEqual({ view: "evals" });
     expect(parseHash("#/evals?agent=invoice-exception-resolver")).toEqual({ view: "evals" });
   });

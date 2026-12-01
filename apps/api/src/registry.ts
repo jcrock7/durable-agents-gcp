@@ -100,6 +100,8 @@ export interface AgentEntry {
    * recorded wins. Unset: the reference and the recorded case type.
    */
   caseTitle?: string[];
+  /** Every case ends with a person deciding by design, so a "closed without a person" rate does not apply. */
+  alwaysReviewed?: boolean;
   /** The case takes a `recheck` signal with a reason, while it waits on someone else. */
   recheck?: boolean;
   /** This agent's words for the shared components; the rest fall back to neutral words. */
@@ -134,13 +136,13 @@ export const AGENTS: AgentEntry[] = [
     recheck: true,
     vocabulary: {
       case: "Invoice", cases: "Invoices", sources: "Evidence", source: "Evidence Item", citePrefix: "E",
-      figures: "Schedule A", ruleStops: "Exceptions Noted", proposal: "Proposed Resolution", approve: "Approve and Post to ERP",
+      figures: "Price Check", ruleStops: "Stopped by a Rule", proposal: "Proposed Resolution", approve: "Approve and Post to ERP",
       ruleName: "the approval line", specialist: "AP Specialist", counterparty: "Vendor",
       searchHint: "Search by case or vendor",
       sendBackHint: "Tell the agent what to do instead, e.g. ask the vendor for a credit memo",
       escalateHint: "What the specialist should check, e.g. the buyer should confirm this price with the vendor",
     },
-    layout: { case: { main: ["figures", "proposal", "sources", "message"], margin: ["legend", "stops", "run", "recheck"] } },
+    layout: { case: { main: ["figures", "proposal", "sources", "message"], margin: ["stops", "run", "recheck"] } },
   },
   {
     id: "cve-remediator",
@@ -199,7 +201,7 @@ export const AGENTS: AgentEntry[] = [
       sendBackHint: "Tell the agent what to change, e.g. explain the breaking change in the pull request",
       escalateHint: "What the service's owners should check, e.g. whether the service still uses this code path",
     },
-    layout: { case: { main: ["proposal", "advisories", "figures", "tests", "patch", "sources"], margin: ["legend", "stops", "run", "recheck"] } },
+    layout: { case: { main: ["proposal", "advisories", "figures", "tests", "patch", "sources"], margin: ["stops", "run", "recheck"] } },
   },
   {
     id: "audit-evidence-collector",
@@ -258,7 +260,7 @@ export const AGENTS: AgentEntry[] = [
       searchHint: "Search by case or question",
       sendBackHint: "Why the recommendations should not go ahead, e.g. the training job restarts next week",
     },
-    layout: { case: { main: ["answer", "drivers", "data", "caveats", "proposal", "earlier", "sources", "followup"], margin: ["legend", "stops", "run"] } },
+    layout: { case: { main: ["answer", "drivers", "data", "caveats", "proposal", "earlier", "sources", "followup"], margin: ["stops", "run"] } },
   },
   {
     id: "incident-commander",
@@ -289,6 +291,7 @@ export const AGENTS: AgentEntry[] = [
     casePrefix: "research-",
     stateQuery: "progress",
     keyAlias: "agent-research-summarize",
+    alwaysReviewed: true,
     guardrails: [
       "Fetches only from en.wikipedia.org",
       "Model calls go through the gateway, which enforces the agent's budget and checks for prompt injection",
@@ -301,7 +304,7 @@ export const AGENTS: AgentEntry[] = [
       ruleName: "the citation rule", searchHint: "Search by case or question",
       sendBackHint: "Tell the agent what to change in the brief",
     },
-    layout: { case: { main: ["proposal", "sources"], margin: ["legend", "figures", "run"] } },
+    layout: { case: { main: ["proposal", "sources"], margin: ["figures", "run"] } },
   },
 ];
 

@@ -23,27 +23,15 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 <dl class="meta">
 <div>
 <dt>Change (compare_periods)</dt>
-<dd>+$5,182.18<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>+$5,182.18</dd>
 </div>
 <div>
 <dt>Period</dt>
-<dd>2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02</dd>
 </div>
 <div>
 <dt>Reconciled</dt>
-<dd>Yes, to the cent<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>Yes, to the cent</dd>
 </div>
 <div>
 <dt>Scope</dt>
@@ -91,8 +79,8 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 4 · Your Decision: Step 7 of 7</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Your Decision · Step 7 of 7</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 7 Steps</button>
 </div>
 <div class="sd">
@@ -106,7 +94,7 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 </span>
 </div>
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>08:06:00</span>
 </div>
 <div>
@@ -145,11 +133,7 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 <b>CE-A2-HIGHGPU-4G</b>
 <span class="sub">Two a2-highgpu-4g nodes billed every day of the period while their GPUs sat under 2% busy.</span>
 </td>
-<td class="num">+$4,935.84<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-<span class="sub">$4,935.84 → $9,871.68</span>
+<td class="num">+$4,935.84<span class="sub">$4,935.84 → $9,871.68</span>
 </td>
 <td>Idle</td>
 <td>ml-platform<span class="sub">ml-platform@tidewater.example</span>
@@ -166,11 +150,7 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 </tr>
 <tr>
 <td>Everything else</td>
-<td class="num">+$246.34<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
+<td class="num">+$246.34</td>
 <td>
 </td>
 <td>
@@ -181,11 +161,7 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 <tr class="sum">
 <td>Total change <span class="sub">2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02</span>
 </td>
-<td class="num">+$5,182.18<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
+<td class="num">+$5,182.18</td>
 <td>
 </td>
 <td>
@@ -231,11 +207,7 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 <td>Stop Idle Machine<span class="sub">GPU utilization under 2% every day since 2026-11-03 <span class="cite">E6</span>; the training job it was created for ended on 2026-11-02 <span class="cite">E7</span>.</span>
 <span class="sub">Basis: average daily effective cost over the 7 days to 2026-11-16 (352.56) x 30.4 days</span>
 </td>
-<td class="num">$10,717.82<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">$10,717.82</td>
 <td>
 <span class="tag warn">Proposed</span>
 </td>
@@ -249,11 +221,7 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 <td>Stop Idle Machine<span class="sub">GPU utilization under 2% every day since 2026-11-03 <span class="cite">E6</span>; the training job it was created for ended on 2026-11-02 <span class="cite">E7</span>.</span>
 <span class="sub">Basis: average daily effective cost over the 7 days to 2026-11-16 (352.56) x 30.4 days</span>
 </td>
-<td class="num">$10,717.82<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">$10,717.82</td>
 <td>
 <span class="tag warn">Proposed</span>
 </td>
@@ -262,11 +230,7 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 <td>Total</td>
 <td>
 </td>
-<td class="num">$21,435.64<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
+<td class="num">$21,435.64</td>
 <td>
 </td>
 </tr>
@@ -408,27 +372,6 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the reconciliation check</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Why This Is with You</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: every recommendation (Stop Idle Machine, Rightsize, Schedule Working Hours) needs a person, and the agent changes nothing itself.</p>
@@ -473,29 +416,13 @@ exports[`case pages render the same from the same case > cost-2 1`] = `
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Tool calls</dt>
-<dd>12<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>12</dd>
 <dt>Model cost</dt>
-<dd>$0.0077<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0077</dd>
 <dt>Answers</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Query results</dt>
-<dd>9<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>9</dd>
 <dt>Prompt version</dt>
 <dd class="mono">2026-11-30.1</dd>
 </dl>
@@ -620,7 +547,7 @@ outcome ok · 12 ms</pre>
 <button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="S">Reject Recommendations…</button>
 </div>
 <button type="button" class="btn primary dbar-decide" aria-haspopup="dialog">Decide…</button>
-<span class="who">Recorded as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Reject</span>
+<span class="who">Signed in as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Reject</span>
 </span>
 <dialog class="modal" aria-labelledby="decide-h">
 </dialog>
@@ -635,7 +562,7 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <h1>
 <span id="case-h">Why did ml-research spend go up over the last two weeks?</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Question cost-3</b>
@@ -647,27 +574,15 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <dl class="meta">
 <div>
 <dt>Change (compare_periods)</dt>
-<dd>+$5,182.18<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>+$5,182.18</dd>
 </div>
 <div>
 <dt>Period</dt>
-<dd>2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02</dd>
 </div>
 <div>
 <dt>Reconciled</dt>
-<dd>Yes, to the cent<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>Yes, to the cent</dd>
 </div>
 <div>
 <dt>Scope</dt>
@@ -727,8 +642,8 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 5 · Follow-Ups: Step 13 of 13 · Open for Follow-Up Questions</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Follow-Ups · Step 13 of 13 · Open for Follow-Up Questions</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 13 Steps</button>
 </div>
 <div class="chapter-steps" role="group" aria-label="Steps in Follow-Ups">
@@ -745,7 +660,7 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 </span>
 </div>
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>08:40:00</span>
 </div>
 <div>
@@ -785,11 +700,7 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <b>training</b>
 <span class="sub">Two a2-highgpu-4g nodes billed every day of the period while their GPUs sat under 2% busy.</span>
 </td>
-<td class="num">+$4,935.84<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-<span class="sub">$4,935.84 → $9,871.68</span>
+<td class="num">+$4,935.84<span class="sub">$4,935.84 → $9,871.68</span>
 </td>
 <td>Idle</td>
 <td>ml-platform<span class="sub">ml-platform@tidewater.example</span>
@@ -804,11 +715,7 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 </tr>
 <tr>
 <td>Everything else</td>
-<td class="num">+$246.34<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
+<td class="num">+$246.34</td>
 <td>
 </td>
 <td>
@@ -819,11 +726,7 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <tr class="sum">
 <td>Total change <span class="sub">2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02</span>
 </td>
-<td class="num">+$5,182.18<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
+<td class="num">+$5,182.18</td>
 <td>
 </td>
 <td>
@@ -860,11 +763,7 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <td>Stop Idle Machine<span class="sub">GPU utilization under 2% every day since 2026-11-03 <span class="cite">E6</span>; the training job it was created for ended on 2026-11-02 <span class="cite">E7</span>.</span>
 <span class="sub">Basis: average daily effective cost over the 7 days to 2026-11-16 (352.56) x 30.4 days</span>
 </td>
-<td class="num">$10,717.82<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">$10,717.82</td>
 <td>
 <span class="tag ok">Approved</span>
 <span class="sub">maria.lead@tidewater.example</span>
@@ -879,11 +778,7 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <td>Stop Idle Machine<span class="sub">GPU utilization under 2% every day since 2026-11-03 <span class="cite">E6</span>; the training job it was created for ended on 2026-11-02 <span class="cite">E7</span>.</span>
 <span class="sub">Basis: average daily effective cost over the 7 days to 2026-11-16 (352.56) x 30.4 days</span>
 </td>
-<td class="num">$10,717.82<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">$10,717.82</td>
 <td>
 <span class="tag ok">Approved</span>
 <span class="sub">maria.lead@tidewater.example</span>
@@ -893,11 +788,7 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <td>Total</td>
 <td>
 </td>
-<td class="num">$21,435.64<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
+<td class="num">$21,435.64</td>
 <td>
 </td>
 </tr>
@@ -920,17 +811,9 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <h3>The question: “Why did ml-research spend go up over the last two weeks?”</h3>
 <dl class="kv">
 <dt>Change (compare_periods)</dt>
-<dd>+$5,182.18<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>+$5,182.18</dd>
 <dt>Top driver</dt>
-<dd>CE-A2-HIGHGPU-4G, +$4,935.84<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>CE-A2-HIGHGPU-4G, +$4,935.84</dd>
 </dl>
 <p class="rec">Spend in tw-ml-research rose +$5,182.18 in the two weeks to 16 Nov <span class="cite">E1</span>. Almost all of it is the A100 GPU SKU CE-A2-HIGHGPU-4G, up +$4,935.84 <span class="cite">E5</span>: two GPU nodes created for a training job on 27 Oct have kept running since the job ended on 2 Nov, with GPU utilization under 2% <span class="cite">E6</span>.</p>
 </div>
@@ -1104,27 +987,6 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the reconciliation check</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Routing</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: every recommendation (Stop Idle Machine, Rightsize, Schedule Working Hours) needs a person, and the agent changes nothing itself.</p>
@@ -1180,29 +1042,13 @@ exports[`case pages render the same from the same case > cost-3 1`] = `
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Tool calls</dt>
-<dd>16<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>16</dd>
 <dt>Model cost</dt>
-<dd>$0.0077<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0077</dd>
 <dt>Answers</dt>
-<dd>2<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>2</dd>
 <dt>Query results</dt>
-<dd>10<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>10</dd>
 <dt>Decided by</dt>
 <dd>maria.lead@tidewater.example</dd>
 <dt>Prompt version</dt>
@@ -1355,7 +1201,7 @@ exports[`case pages render the same from the same case > cost-4 1`] = `
 <h1>
 <span id="case-h">How much did we spend on AWS this month?</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Question cost-4</b>
@@ -1396,7 +1242,7 @@ exports[`case pages render the same from the same case > cost-4 1`] = `
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>08:00:00</span>
 </div>
 <div>
@@ -1414,27 +1260,6 @@ exports[`case pages render the same from the same case > cost-4 1`] = `
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the reconciliation check</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Routing</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: every recommendation (Stop Idle Machine, Rightsize, Schedule Working Hours) needs a person, and the agent changes nothing itself.</p>
@@ -1449,29 +1274,13 @@ exports[`case pages render the same from the same case > cost-4 1`] = `
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Tool calls</dt>
-<dd>0<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Model cost</dt>
-<dd>$0.0003<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0003</dd>
 <dt>Answers</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Query results</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Prompt version</dt>
 <dd class="mono">2026-11-30.1</dd>
 </dl>
@@ -1510,7 +1319,7 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 <h1>
 <span id="case-h">Why did staging spend drop in the first week of October?</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Question cost-5</b>
@@ -1522,27 +1331,15 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 <dl class="meta">
 <div>
 <dt>Change (compare_periods)</dt>
-<dd>−$1,320.00<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>−$1,320.00</dd>
 </div>
 <div>
 <dt>Period</dt>
-<dd>2026-10-01 to 2026-10-07 against 2026-09-24 to 2026-09-30<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>2026-10-01 to 2026-10-07 against 2026-09-24 to 2026-09-30</dd>
 </div>
 <div>
 <dt>Reconciled</dt>
-<dd>Yes, to the cent<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>Yes, to the cent</dd>
 </div>
 <div>
 <dt>Scope</dt>
@@ -1590,13 +1387,13 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 4 · Decided: Step 6 of 6 · Finished: Answered</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Decided · Step 6 of 6 · Finished: Answered</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 6 Steps</button>
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>08:04:00</span>
 </div>
 <div>
@@ -1635,18 +1432,10 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 <b>Compute Engine</b>
 <span class="sub">The two missing days account for most of the fall.</span>
 </td>
-<td class="num">−$920.00<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-<span class="sub">$4,020.00 → $3,100.00</span>
+<td class="num">−$920.00<span class="sub">$4,020.00 → $3,100.00</span>
 </td>
 <td>Missing Data</td>
-<td>Not recorded<span class="tk tk-absent">
-<span aria-hidden="true">—</span>
-<span class="sr"> (not recorded)</span>
-</span>
-</td>
+<td>Not recorded</td>
 <td>
 <span>
 <span class="cite">E3</span>
@@ -1657,11 +1446,7 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 </tr>
 <tr>
 <td>Everything else</td>
-<td class="num">−$400.00<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
+<td class="num">−$400.00</td>
 <td>
 </td>
 <td>
@@ -1672,11 +1457,7 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 <tr class="sum">
 <td>Total change <span class="sub">2026-10-01 to 2026-10-07 against 2026-09-24 to 2026-09-30</span>
 </td>
-<td class="num">−$1,320.00<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
+<td class="num">−$1,320.00</td>
 <td>
 </td>
 <td>
@@ -1691,10 +1472,7 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 <section class="sec" aria-labelledby="data-h">
 <h2 id="data-h">Data and Billing Checks</h2>
 <p class="gap">
-<b>Missing export days.</b> The billing export has no rows for tw-staging on 2026-10-06 and 2026-10-07 (the current period). About $1,140.00<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span> of spend is not in the data, 86% of the change.</p>
+<b>Missing export days.</b> The billing export has no rows for tw-staging on 2026-10-06 and 2026-10-07 (the current period). About $1,140.00 of spend is not in the data, 86% of the change.</p>
 </section>
 <section class="sec" aria-labelledby="cav-h">
 <h2 id="cav-h">What the Answer Cannot Tell</h2>
@@ -1755,27 +1533,6 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the reconciliation check</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Routing</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: every recommendation (Stop Idle Machine, Rightsize, Schedule Working Hours) needs a person, and the agent changes nothing itself.</p>
@@ -1806,29 +1563,13 @@ exports[`case pages render the same from the same case > cost-5 1`] = `
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Tool calls</dt>
-<dd>4<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>4</dd>
 <dt>Model cost</dt>
-<dd>$0.0003<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0003</dd>
 <dt>Answers</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Query results</dt>
-<dd>3<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>3</dd>
 <dt>Prompt version</dt>
 <dd class="mono">2026-11-30.1</dd>
 </dl>
@@ -1903,7 +1644,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 <h1>
 <span id="case-h">Pull request #42 upgrades jsonwebtoken from 8.5.1 to 9.0.0 in svc‑auth.</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Vulnerability cve-svc-auth-approved</b>
@@ -1923,43 +1664,23 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 </div>
 <div>
 <dt>Locked Version</dt>
-<dd>8.5.1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>8.5.1</dd>
 </div>
 <div>
 <dt>Fix Version</dt>
-<dd>9.0.0 · major<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>9.0.0 · major</dd>
 </div>
 <div>
 <dt>Highest Severity</dt>
-<dd>High<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>High</dd>
 </div>
 <div>
 <dt>Exposure</dt>
-<dd>Reachable<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>Reachable</dd>
 </div>
 <div>
 <dt>Commit Scanned</dt>
-<dd>0123456<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0123456</dd>
 </div>
 </dl>
 <section class="outcome idle" aria-label="Decision">
@@ -2012,8 +1733,8 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 5 · Carried Out: Step 9 of 9 · Waiting for Merge</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Carried Out · Step 9 of 9 · Waiting for Merge</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 9 Steps</button>
 </div>
 <div class="chapter-steps" role="group" aria-label="Steps in Carried Out">
@@ -2023,7 +1744,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>10:41:00</span>
 </div>
 <div>
@@ -2043,11 +1764,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 <p class="rec" style="white-space:pre-wrap">Fixes GHSA-8cf7-32gw-wr33 <span class="cite">F1</span>. The service calls jwt.verify <span class="cite">F2</span>. Tests pass <span class="cite">F4</span>.</p>
 <dl class="kv">
 <dt>Upgrade</dt>
-<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version</dd>
 <dt>Branch</dt>
 <dd class="mono">cve/svc-auth/jsonwebtoken</dd>
 <dt>Base commit</dt>
@@ -2077,16 +1794,8 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 <b>GHSA-8cf7-32gw-wr33</b>
 <span class="sub">jsonwebtoken unrestricted key type could lead to legacy keys usage</span>
 </td>
-<td>High<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
-<td class="num">8.1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td>High</td>
+<td class="num">8.1</td>
 <td>9.0.0</td>
 </tr>
 </tbody>
@@ -2127,32 +1836,16 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 <td>
 <span class="tag ok">Passed</span>
 </td>
-<td class="num">14<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">14</td>
+<td class="num">0</td>
 </tr>
 <tr>
 <td>Upgrade to 9.0.0</td>
 <td>
 <span class="tag ok">Passed</span>
 </td>
-<td class="num">14<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">14</td>
+<td class="num">0</td>
 </tr>
 </tbody>
 </table>
@@ -2222,27 +1915,6 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the severity threshold</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Routing</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: the severity threshold, the approval rules (Code Change, Major Bump, Exposure Unknown) and the <button type="button" class="term" aria-haspopup="dialog" title="What is diff policy? Opens the Glossary">diff policy</button>.</p>
@@ -2289,35 +1961,15 @@ exports[`case pages render the same from the same case > cve-svc-auth-approved 1
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Tool calls</dt>
-<dd>6<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>6</dd>
 <dt>Model cost</dt>
-<dd>$0.0042<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0042</dd>
 <dt>Pull request drafts</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Fix rounds</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Reminders</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Reviewed by</dt>
 <dd>sec.lead</dd>
 </dl>
@@ -2413,7 +2065,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`
 <h1>
 <span id="case-h">jsonwebtoken 8.5.1 in svc‑auth: the fix is 9.0.0, a major version upgrade.</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Vulnerability cve-svc-auth-blocked</b>
@@ -2433,43 +2085,23 @@ exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`
 </div>
 <div>
 <dt>Locked Version</dt>
-<dd>8.5.1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>8.5.1</dd>
 </div>
 <div>
 <dt>Fix Version</dt>
-<dd>9.0.0 · major<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>9.0.0 · major</dd>
 </div>
 <div>
 <dt>Highest Severity</dt>
-<dd>High<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>High</dd>
 </div>
 <div>
 <dt>Exposure</dt>
-<dd>Reachable<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>Reachable</dd>
 </div>
 <div>
 <dt>Commit Scanned</dt>
-<dd>0123456<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0123456</dd>
 </div>
 </dl>
 <section class="outcome crit" aria-label="Decision">
@@ -2518,7 +2150,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>10:03:00</span>
 </div>
 <div>
@@ -2535,11 +2167,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`
 <p class="rec">No pull request was drafted.</p>
 <dl class="kv">
 <dt>Upgrade</dt>
-<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version</dd>
 <dt>Branch</dt>
 <dd class="mono">cve/svc-auth/jsonwebtoken</dd>
 <dt>Base commit</dt>
@@ -2569,16 +2197,8 @@ exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`
 <b>GHSA-8cf7-32gw-wr33</b>
 <span class="sub">jsonwebtoken unrestricted key type could lead to legacy keys usage</span>
 </td>
-<td>High<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
-<td class="num">8.1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td>High</td>
+<td class="num">8.1</td>
 <td>9.0.0</td>
 </tr>
 </tbody>
@@ -2619,32 +2239,16 @@ exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`
 <td>
 <span class="tag ok">Passed</span>
 </td>
-<td class="num">14<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">14</td>
+<td class="num">0</td>
 </tr>
 <tr>
 <td>Upgrade to 9.0.0</td>
 <td>
 <span class="tag ok">Passed</span>
 </td>
-<td class="num">14<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">14</td>
+<td class="num">0</td>
 </tr>
 </tbody>
 </table>
@@ -2702,27 +2306,6 @@ exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the severity threshold</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Routing</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: the severity threshold, the approval rules (Code Change, Major Bump, Exposure Unknown) and the <button type="button" class="term" aria-haspopup="dialog" title="What is diff policy? Opens the Glossary">diff policy</button>.</p>
@@ -2750,29 +2333,13 @@ exports[`case pages render the same from the same case > cve-svc-auth-blocked 1`
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Tool calls</dt>
-<dd>2<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>2</dd>
 <dt>Model cost</dt>
-<dd>$0.0030<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0030</dd>
 <dt>Pull request drafts</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Fix rounds</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 </dl>
 <h3>
 <button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
@@ -2856,43 +2423,23 @@ exports[`case pages render the same from the same case > cve-svc-auth-jsonwebtok
 </div>
 <div>
 <dt>Locked Version</dt>
-<dd>8.5.1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>8.5.1</dd>
 </div>
 <div>
 <dt>Fix Version</dt>
-<dd>9.0.0 · major<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>9.0.0 · major</dd>
 </div>
 <div>
 <dt>Highest Severity</dt>
-<dd>High<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>High</dd>
 </div>
 <div>
 <dt>Exposure</dt>
-<dd>Reachable<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>Reachable</dd>
 </div>
 <div>
 <dt>Commit Scanned</dt>
-<dd>0123456<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0123456</dd>
 </div>
 </dl>
 <div class="steps-wrap">
@@ -2932,13 +2479,13 @@ exports[`case pages render the same from the same case > cve-svc-auth-jsonwebtok
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 4 · Your Decision: Step 5 of 5</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Your Decision · Step 5 of 5</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 5 Steps</button>
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>10:05:00</span>
 </div>
 <div>
@@ -2957,11 +2504,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-jsonwebtok
 <p class="rec" style="white-space:pre-wrap">Fixes GHSA-8cf7-32gw-wr33 <span class="cite">F1</span>. The service calls jwt.verify <span class="cite">F2</span>. Tests pass <span class="cite">F4</span>.</p>
 <dl class="kv">
 <dt>Upgrade</dt>
-<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version</dd>
 <dt>Branch</dt>
 <dd class="mono">cve/svc-auth/jsonwebtoken</dd>
 <dt>Base commit</dt>
@@ -2991,16 +2534,8 @@ exports[`case pages render the same from the same case > cve-svc-auth-jsonwebtok
 <b>GHSA-8cf7-32gw-wr33</b>
 <span class="sub">jsonwebtoken unrestricted key type could lead to legacy keys usage</span>
 </td>
-<td>High<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
-<td class="num">8.1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td>High</td>
+<td class="num">8.1</td>
 <td>9.0.0</td>
 </tr>
 </tbody>
@@ -3041,32 +2576,16 @@ exports[`case pages render the same from the same case > cve-svc-auth-jsonwebtok
 <td>
 <span class="tag ok">Passed</span>
 </td>
-<td class="num">14<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">14</td>
+<td class="num">0</td>
 </tr>
 <tr>
 <td>Upgrade to 9.0.0</td>
 <td>
 <span class="tag ok">Passed</span>
 </td>
-<td class="num">14<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">14</td>
+<td class="num">0</td>
 </tr>
 </tbody>
 </table>
@@ -3136,27 +2655,6 @@ exports[`case pages render the same from the same case > cve-svc-auth-jsonwebtok
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the severity threshold</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Why This Is with You</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: the severity threshold, the approval rules (Code Change, Major Bump, Exposure Unknown) and the <button type="button" class="term" aria-haspopup="dialog" title="What is diff policy? Opens the Glossary">diff policy</button>.</p>
@@ -3176,29 +2674,13 @@ exports[`case pages render the same from the same case > cve-svc-auth-jsonwebtok
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Tool calls</dt>
-<dd>2<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>2</dd>
 <dt>Model cost</dt>
-<dd>$0.0030<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0030</dd>
 <dt>Pull request drafts</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Fix rounds</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 </dl>
 <h3>
 <button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
@@ -3258,7 +2740,7 @@ outcome ok · 5 ms</pre>
 <button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="E">Escalate to Service Owner…</button>
 </div>
 <button type="button" class="btn primary dbar-decide" aria-haspopup="dialog">Decide…</button>
-<span class="who">Recorded as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back, <kbd>E</kbd> Escalate</span>
+<span class="who">Signed in as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back, <kbd>E</kbd> Escalate</span>
 </span>
 <dialog class="modal" aria-labelledby="decide-h">
 </dialog>
@@ -3273,7 +2755,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 <h1>
 <span id="case-h">Pull request #42 upgrades jsonwebtoken from 8.5.1 to 9.0.0 in svc‑auth.</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Vulnerability cve-svc-auth-resolved</b>
@@ -3293,43 +2775,23 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 </div>
 <div>
 <dt>Locked Version</dt>
-<dd>8.5.1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>8.5.1</dd>
 </div>
 <div>
 <dt>Fix Version</dt>
-<dd>9.0.0 · major<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>9.0.0 · major</dd>
 </div>
 <div>
 <dt>Highest Severity</dt>
-<dd>High<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>High</dd>
 </div>
 <div>
 <dt>Exposure</dt>
-<dd>Reachable<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>Reachable</dd>
 </div>
 <div>
 <dt>Commit Scanned</dt>
-<dd>0123456<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0123456</dd>
 </div>
 </dl>
 <section class="outcome ok" aria-label="Decision">
@@ -3382,8 +2844,8 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 5 · Carried Out: Step 12 of 12 · Finished</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Carried Out · Step 12 of 12 · Finished</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 12 Steps</button>
 </div>
 <div class="chapter-steps" role="group" aria-label="Steps in Carried Out">
@@ -3396,7 +2858,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>10:52:00</span>
 </div>
 <div>
@@ -3416,11 +2878,7 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 <p class="rec" style="white-space:pre-wrap">Fixes GHSA-8cf7-32gw-wr33 <span class="cite">F1</span>. The service calls jwt.verify <span class="cite">F2</span>. Tests pass <span class="cite">F4</span>.</p>
 <dl class="kv">
 <dt>Upgrade</dt>
-<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>jsonwebtoken 8.5.1 → 9.0.0 · major version</dd>
 <dt>Branch</dt>
 <dd class="mono">cve/svc-auth/jsonwebtoken</dd>
 <dt>Base commit</dt>
@@ -3450,16 +2908,8 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 <b>GHSA-8cf7-32gw-wr33</b>
 <span class="sub">jsonwebtoken unrestricted key type could lead to legacy keys usage</span>
 </td>
-<td>High<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
-<td class="num">8.1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td>High</td>
+<td class="num">8.1</td>
 <td>9.0.0</td>
 </tr>
 </tbody>
@@ -3500,32 +2950,16 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 <td>
 <span class="tag ok">Passed</span>
 </td>
-<td class="num">14<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">14</td>
+<td class="num">0</td>
 </tr>
 <tr>
 <td>Upgrade to 9.0.0</td>
 <td>
 <span class="tag ok">Passed</span>
 </td>
-<td class="num">14<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">14</td>
+<td class="num">0</td>
 </tr>
 </tbody>
 </table>
@@ -3595,27 +3029,6 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the severity threshold</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Routing</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: the severity threshold, the approval rules (Code Change, Major Bump, Exposure Unknown) and the <button type="button" class="term" aria-haspopup="dialog" title="What is diff policy? Opens the Glossary">diff policy</button>.</p>
@@ -3662,35 +3075,15 @@ exports[`case pages render the same from the same case > cve-svc-auth-resolved 1
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Tool calls</dt>
-<dd>6<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>6</dd>
 <dt>Model cost</dt>
-<dd>$0.0042<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0042</dd>
 <dt>Pull request drafts</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Fix rounds</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Reminders</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Reviewed by</dt>
 <dd>sec.lead</dd>
 </dl>
@@ -3800,11 +3193,7 @@ exports[`case pages render the same from the same case > inv-20931 1`] = `
 </div>
 <div>
 <dt>Invoice Total</dt>
-<dd>$9,813.30<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>$9,813.30</dd>
 </div>
 <div>
 <dt>Purchase Order</dt>
@@ -3856,8 +3245,8 @@ exports[`case pages render the same from the same case > inv-20931 1`] = `
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 4 · Your Decision: Step 7 of 7</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Your Decision · Step 7 of 7</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 7 Steps</button>
 <a class="btn sm live-entry" href="#/agent/invoice-exception-resolver/case/inv-20931/live">Open Run View</a>
 </div>
@@ -3884,13 +3273,13 @@ exports[`case pages render the same from the same case > inv-20931 1`] = `
 <div class="sheet-cols">
 <div class="sheet-main">
 <section class="sec" aria-labelledby="num-h">
-<h2 id="num-h">Schedule A · Line 1<span class="sec-sub">ITM-1181 · Nitrile gloves, box of 100 · 170 boxes</span>
+<h2 id="num-h">Price Check · Line 1<span class="sec-sub">ITM-1181 · Nitrile gloves, box of 100 · 170 boxes</span>
 </h2>
 <div class="table-wrap">
 <table class="ledger">
 <thead>
 <tr>
-<th>Figure</th>
+<th>Line</th>
 <th class="num">Purchase Order</th>
 <th class="num">Invoiced</th>
 </tr>
@@ -3898,50 +3287,26 @@ exports[`case pages render the same from the same case > inv-20931 1`] = `
 <tbody>
 <tr>
 <td>Unit price</td>
-<td class="num">$50.17<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">$57.72<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">$50.17</td>
+<td class="num">$57.72</td>
 </tr>
 <tr>
-<td>Contract price on file</td>
-<td class="num">$57.72<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td>Contract price</td>
+<td class="num">$57.72</td>
 <td class="num">
 </td>
 </tr>
 <tr>
 <td>Line total, 170 boxes</td>
-<td class="num">$8,528.90<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
-<td class="num">$9,812.40<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
+<td class="num">$8,528.90</td>
+<td class="num">$9,812.40</td>
 </tr>
 <tr class="sum">
 <td>Variance <span class="sub">15.0% over the purchase order</span>
 </td>
 <td class="num">
 </td>
-<td class="num">$1,284.00<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
+<td class="num">$1,284.00</td>
 </tr>
 </tbody>
 </table>
@@ -4042,27 +3407,6 @@ exports[`case pages render the same from the same case > inv-20931 1`] = `
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the approval line</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Why This Is with You</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: the <button type="button" class="term" aria-haspopup="dialog" title="What is approval line? Opens the Glossary">approval line</button>, <button type="button" class="term" aria-haspopup="dialog" title="What is policy fit? Opens the Glossary">policy fit</button> and the <button type="button" class="term" aria-haspopup="dialog" title="What is protective hold? Opens the Glossary">protective hold</button>.</p>
@@ -4100,35 +3444,15 @@ exports[`case pages render the same from the same case > inv-20931 1`] = `
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Time to proposal</dt>
-<dd>12 sec<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>12 sec</dd>
 <dt>Tool calls</dt>
-<dd>6<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>6</dd>
 <dt>Model cost</dt>
-<dd>$0.0055<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0055</dd>
 <dt>Proposal drafts</dt>
-<dd>2<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>2</dd>
 <dt>Sent back</dt>
-<dd>1 time<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1 time</dd>
 </dl>
 <h3>
 <button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
@@ -4215,7 +3539,7 @@ outcome ok · 40 ms</pre>
 <button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="E">Escalate to AP Specialist…</button>
 </div>
 <button type="button" class="btn primary dbar-decide" aria-haspopup="dialog">Decide…</button>
-<span class="who">Recorded as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back, <kbd>E</kbd> Escalate</span>
+<span class="who">Signed in as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back, <kbd>E</kbd> Escalate</span>
 </span>
 <dialog class="modal" aria-labelledby="decide-h">
 </dialog>
@@ -4230,7 +3554,7 @@ exports[`case pages render the same from the same case > inv-20931-posted 1`] = 
 <h1>
 <span id="case-h">The agent proposed Accept Variance for the $1,284.00 price variance on vendor invoice SLS‑88213 from Saltmarsh Lab Supply.</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Invoice INV-20931</b>
@@ -4250,11 +3574,7 @@ exports[`case pages render the same from the same case > inv-20931-posted 1`] = 
 </div>
 <div>
 <dt>Invoice Total</dt>
-<dd>$9,813.30<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>$9,813.30</dd>
 </div>
 <div>
 <dt>Purchase Order</dt>
@@ -4319,8 +3639,8 @@ exports[`case pages render the same from the same case > inv-20931-posted 1`] = 
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 5 · Carried Out: Step 9 of 11 · Post Resolution</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Carried Out · Step 9 of 11 · Post Resolution</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 11 Steps</button>
 <a class="btn sm live-entry" href="#/agent/invoice-exception-resolver/case/inv-20931-posted/live">Open Run View</a>
 </div>
@@ -4337,7 +3657,7 @@ exports[`case pages render the same from the same case > inv-20931-posted 1`] = 
 </span>
 </div>
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>09:06:41</span>
 </div>
 <div>
@@ -4350,13 +3670,13 @@ exports[`case pages render the same from the same case > inv-20931-posted 1`] = 
 <div class="sheet-cols">
 <div class="sheet-main">
 <section class="sec" aria-labelledby="num-h">
-<h2 id="num-h">Schedule A · Line 1<span class="sec-sub">ITM-1181 · Nitrile gloves, box of 100 · 170 boxes</span>
+<h2 id="num-h">Price Check · Line 1<span class="sec-sub">ITM-1181 · Nitrile gloves, box of 100 · 170 boxes</span>
 </h2>
 <div class="table-wrap">
 <table class="ledger">
 <thead>
 <tr>
-<th>Figure</th>
+<th>Line</th>
 <th class="num">Purchase Order</th>
 <th class="num">Invoiced</th>
 </tr>
@@ -4364,50 +3684,26 @@ exports[`case pages render the same from the same case > inv-20931-posted 1`] = 
 <tbody>
 <tr>
 <td>Unit price</td>
-<td class="num">$50.17<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
-<td class="num">$57.72<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td class="num">$50.17</td>
+<td class="num">$57.72</td>
 </tr>
 <tr>
-<td>Contract price on file</td>
-<td class="num">$57.72<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</td>
+<td>Contract price</td>
+<td class="num">$57.72</td>
 <td class="num">
 </td>
 </tr>
 <tr>
 <td>Line total, 170 boxes</td>
-<td class="num">$8,528.90<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
-<td class="num">$9,812.40<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</td>
+<td class="num">$8,528.90</td>
+<td class="num">$9,812.40</td>
 </tr>
 <tr class="sum">
 <td>Variance <span class="sub">15.0% over the purchase order</span>
 </td>
 <td class="num">
 </td>
-<td class="num">$1,284.00<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</td>
+<td class="num">$1,284.00</td>
 </tr>
 </tbody>
 </table>
@@ -4513,27 +3809,6 @@ Thank you.</div>
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the approval line</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Routing</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: the <button type="button" class="term" aria-haspopup="dialog" title="What is approval line? Opens the Glossary">approval line</button>, <button type="button" class="term" aria-haspopup="dialog" title="What is policy fit? Opens the Glossary">policy fit</button> and the <button type="button" class="term" aria-haspopup="dialog" title="What is protective hold? Opens the Glossary">protective hold</button>.</p>
@@ -4579,35 +3854,15 @@ Thank you.</div>
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Time to proposal</dt>
-<dd>12 sec<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>12 sec</dd>
 <dt>Tool calls</dt>
-<dd>7<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>7</dd>
 <dt>Model cost</dt>
-<dd>$0.0055<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0055</dd>
 <dt>Proposal drafts</dt>
-<dd>2<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>2</dd>
 <dt>Sent back</dt>
-<dd>1 time<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1 time</dd>
 <dt>Reviewed by</dt>
 <dd>ap.lead</dd>
 </dl>
@@ -4702,7 +3957,7 @@ exports[`case pages render the same from the same case > inv-20944 1`] = `
 <h1>
 <span id="case-h">The agent proposed Wait for Receipt for the missing receipt on vendor invoice SLS‑88213 from Saltmarsh Lab Supply.</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Invoice INV-20944</b>
@@ -4722,11 +3977,7 @@ exports[`case pages render the same from the same case > inv-20944 1`] = `
 </div>
 <div>
 <dt>Invoice Total</dt>
-<dd>$9,813.30<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>$9,813.30</dd>
 </div>
 <div>
 <dt>Purchase Order</dt>
@@ -4778,8 +4029,8 @@ exports[`case pages render the same from the same case > inv-20944 1`] = `
 </ol>
 <div class="panel sdw" aria-live="polite">
 <div class="row hd">
-<h2 class="sdw-h">Chapter 4 · Carried Out: Step 6 of 6 · Waiting for Receipt</h2>
-<span>Select a chapter above, or a step below</span>
+<h2 class="sdw-h">Carried Out · Step 6 of 6 · Waiting for Receipt</h2>
+<span>Select a stage above, or a step below</span>
 <button type="button" class="link-btn" aria-pressed="false">Show All 6 Steps</button>
 <a class="btn sm live-entry" href="#/agent/invoice-exception-resolver/case/inv-20944/live">Open Run View</a>
 </div>
@@ -4891,27 +4142,6 @@ exports[`case pages render the same from the same case > inv-20944 1`] = `
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the approval line</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="why-h">
 <h2 id="why-h">Routing</h2>
 <p class="muted terms-line">Fixed rules decide this, not the model: the <button type="button" class="term" aria-haspopup="dialog" title="What is approval line? Opens the Glossary">approval line</button>, <button type="button" class="term" aria-haspopup="dialog" title="What is policy fit? Opens the Glossary">policy fit</button> and the <button type="button" class="term" aria-haspopup="dialog" title="What is protective hold? Opens the Glossary">protective hold</button>.</p>
@@ -4938,35 +4168,15 @@ exports[`case pages render the same from the same case > inv-20944 1`] = `
 <h2 id="run-h">This Run</h2>
 <dl class="kv">
 <dt>Time to proposal</dt>
-<dd>12 sec<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>12 sec</dd>
 <dt>Tool calls</dt>
-<dd>6<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>6</dd>
 <dt>Model cost</dt>
-<dd>$0.0055<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0055</dd>
 <dt>Proposal drafts</dt>
-<dd>1<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Match rounds</dt>
-<dd>2<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>2</dd>
 </dl>
 <h3>
 <button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
@@ -5074,19 +4284,11 @@ exports[`case pages render the same from the same case > research-cancelled 1`] 
 <dl class="meta">
 <div>
 <dt>Sources</dt>
-<dd>2 cited of 3<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>2 cited of 3</dd>
 </div>
 <div>
 <dt>Model Cost</dt>
-<dd>$0.0049<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0049</dd>
 </div>
 </dl>
 <div class="steps-wrap">
@@ -5132,7 +4334,7 @@ exports[`case pages render the same from the same case > research-cancelled 1`] 
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>11:03:00</span>
 </div>
 <div>
@@ -5196,60 +4398,19 @@ exports[`case pages render the same from the same case > research-cancelled 1`] 
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the citation rule</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="cov-h">
 <h2 id="cov-h">Coverage</h2>
 <dl class="kv">
 <dt>Sources gathered</dt>
-<dd>3<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>3</dd>
 <dt>Cited in the brief</dt>
-<dd>2<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>2</dd>
 <dt>Not cited</dt>
-<dd>1<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Marked unrelated</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Key points</dt>
-<dd>3<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>3</dd>
 </dl>
 </section>
 <section class="sec" aria-labelledby="rrun-h">
@@ -5260,23 +4421,11 @@ exports[`case pages render the same from the same case > research-cancelled 1`] 
 <dt>Searches</dt>
 <dd>“durable workflow crash recovery”, “temporal event history replay”</dd>
 <dt>Model cost</dt>
-<dd>$0.0049<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0049</dd>
 <dt>Draft Brief</dt>
-<dd>smart · $0.0042<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>smart · $0.0042</dd>
 <dt>Check Sources</dt>
-<dd>fast · $0.0007<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>fast · $0.0007</dd>
 <dt>Last feedback</dt>
 <dd>Cite only sources about the question</dd>
 </dl>
@@ -5307,19 +4456,11 @@ exports[`case pages render the same from the same case > research-old 1`] = `
 <dl class="meta">
 <div>
 <dt>Sources</dt>
-<dd>0 cited of 0<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>0 cited of 0</dd>
 </div>
 <div>
 <dt>Model Cost</dt>
-<dd>Not recorded<span class="tk tk-absent">
-<span aria-hidden="true">—</span>
-<span class="sr"> (not recorded)</span>
-</span>
-</dd>
+<dd>Not recorded</dd>
 </div>
 </dl>
 <div class="steps-wrap">
@@ -5340,7 +4481,7 @@ exports[`case pages render the same from the same case > research-old 1`] = `
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>11:02:00</span>
 </div>
 <div>
@@ -5363,60 +4504,19 @@ exports[`case pages render the same from the same case > research-old 1`] = `
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the citation rule</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="cov-h">
 <h2 id="cov-h">Coverage</h2>
 <dl class="kv">
 <dt>Sources gathered</dt>
-<dd>0<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Cited in the brief</dt>
-<dd>0<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Not cited</dt>
-<dd>0<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Marked unrelated</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Key points</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 </dl>
 </section>
 <section class="sec" aria-labelledby="rrun-h">
@@ -5427,11 +4527,7 @@ exports[`case pages render the same from the same case > research-old 1`] = `
 <dt>Searches</dt>
 <dd>–</dd>
 <dt>Model cost</dt>
-<dd>Not recorded<span class="tk tk-absent">
-<span aria-hidden="true">—</span>
-<span class="sr"> (not recorded)</span>
-</span>
-</dd>
+<dd>Not recorded</dd>
 </dl>
 </section>
 </div>
@@ -5448,7 +4544,7 @@ exports[`case pages render the same from the same case > research-waiting 1`] = 
 <h1>
 <span id="case-h">Approve the brief on “How do durable workflows survive a worker crash?”?</span>
 </h1>
-<p>Prepared by the run · decided by a person</p>
+<p>Worked by the agent · decided by a person</p>
 </div>
 <div class="sheet-ref">
 <b>Brief RESEARCH-WAITING</b>
@@ -5460,19 +4556,11 @@ exports[`case pages render the same from the same case > research-waiting 1`] = 
 <dl class="meta">
 <div>
 <dt>Sources</dt>
-<dd>2 cited of 3<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>2 cited of 3</dd>
 </div>
 <div>
 <dt>Model Cost</dt>
-<dd>$0.0049<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0049</dd>
 </div>
 </dl>
 <div class="steps-wrap">
@@ -5517,7 +4605,7 @@ exports[`case pages render the same from the same case > research-waiting 1`] = 
 </div>
 <div class="sd">
 <div>
-<h3 class="lab">Recorded</h3>
+<h3 class="lab">When</h3>
 <span>11:03:00</span>
 </div>
 <div>
@@ -5581,60 +4669,19 @@ exports[`case pages render the same from the same case > research-waiting 1`] = 
 </section>
 </div>
 <div class="sheet-margin">
-<aside class="legend-box" aria-label="Mark legend">
-<h2>Mark Legend</h2>
-<dl>
-<div>
-<dt class="tk" aria-hidden="true">✓</dt>
-<dd>Recorded by a run, shown as recorded</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">⊕</dt>
-<dd>Totalled from the records it covers</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">◇</dt>
-<dd>Checked against the citation rule</dd>
-</div>
-<div>
-<dt class="tk" aria-hidden="true">—</dt>
-<dd>Not recorded; shown as absent</dd>
-</div>
-</dl>
-</aside>
 <section class="sec" aria-labelledby="cov-h">
 <h2 id="cov-h">Coverage</h2>
 <dl class="kv">
 <dt>Sources gathered</dt>
-<dd>3<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>3</dd>
 <dt>Cited in the brief</dt>
-<dd>2<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>2</dd>
 <dt>Not cited</dt>
-<dd>1<span class="tk tk-rule">
-<span aria-hidden="true">◇</span>
-<span class="sr"> (checked against a rule)</span>
-</span>
-</dd>
+<dd>1</dd>
 <dt>Marked unrelated</dt>
-<dd>0<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>0</dd>
 <dt>Key points</dt>
-<dd>3<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>3</dd>
 </dl>
 </section>
 <section class="sec" aria-labelledby="rrun-h">
@@ -5645,23 +4692,11 @@ exports[`case pages render the same from the same case > research-waiting 1`] = 
 <dt>Searches</dt>
 <dd>“durable workflow crash recovery”, “temporal event history replay”</dd>
 <dt>Model cost</dt>
-<dd>$0.0049<span class="tk tk-totalled">
-<span aria-hidden="true">⊕</span>
-<span class="sr"> (totalled)</span>
-</span>
-</dd>
+<dd>$0.0049</dd>
 <dt>Draft Brief</dt>
-<dd>smart · $0.0042<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>smart · $0.0042</dd>
 <dt>Check Sources</dt>
-<dd>fast · $0.0007<span class="tk tk-recorded">
-<span aria-hidden="true">✓</span>
-<span class="sr"> (recorded)</span>
-</span>
-</dd>
+<dd>fast · $0.0007</dd>
 </dl>
 </section>
 </div>
@@ -5677,7 +4712,7 @@ exports[`case pages render the same from the same case > research-waiting 1`] = 
 <button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="A">Approve Brief…</button>
 </div>
 <button type="button" class="btn primary dbar-decide" aria-haspopup="dialog">Decide…</button>
-<span class="who">Recorded as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back</span>
+<span class="who">Signed in as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Send Back</span>
 </span>
 <dialog class="modal" aria-labelledby="decide-h">
 </dialog>

@@ -21,7 +21,8 @@ Today only the Invoice Resolver is on the page. The Research Analyst has a suite
 ## Non-goals
 
 - Running any suite. None can run in the cloud environment (they need the k3d cluster, real model keys, and for CVE the fleet repositories on GitHub). The page shows "Not run yet" until the user runs each script.
-- Evals in CI, red-team suites, or suites for agents that are not deployed.
+- Changing CI. The weekly workflow (`.github/workflows/evals-weekly.yml`) already runs the default sets of all three suites on main; it keeps doing so, and its records are not brought onto the page (the job is read-only and uploads only `RESULTS.md`). The page shows runs someone records and commits by hand. (User left this to me.)
+- Red-team suites, or suites for agents that are not deployed.
 - Changing what any suite measures, its targets, or its existing tuned cases.
 - Changing the Markdown reports' own policies (the Research Analyst's `RESULTS.md` keeps listing only tuned misses).
 
@@ -91,7 +92,9 @@ The two committed invoice records are migrated to schema 2 by a one-off script (
 
 ### 3a. Dependabot and the vulnerable pins (prerequisite)
 
-The fleets pin vulnerable versions on purpose. Dependabot's repository security updates have already merged two bumps (#71 `jsonwebtoken` in `fleet/svc-auth`, #72 `semver` in `fleet/svc-catalog`, 2026-11-30), so tuned scenarios 1 and 2 no longer match their labels or recordings, and `test/fleet.test.ts` no longer matches the repo. Five more are open (#39–#43). `record-fixtures.mjs` drops recordings for versions no lockfile pins, so running it now would delete scenarios 1 and 2's recordings. Before any fixture recording: the bumps are undone and Dependabot is kept away from `fleet/` and `fleet-heldout/` (resolution pending with the user).
+The fleets pin vulnerable versions on purpose. Dependabot's repository security updates have already merged two bumps (#71 `jsonwebtoken` in `fleet/svc-auth`, #72 `semver` in `fleet/svc-catalog`, 2026-11-30), so tuned scenarios 1 and 2 no longer match their labels or recordings, and `test/fleet.test.ts` no longer matches the repo. Five more are open (#39–#43). `record-fixtures.mjs` drops recordings for versions no lockfile pins, so running it now would delete scenarios 1 and 2's recordings. Before any fixture recording: the bumps are undone and Dependabot is kept away from `fleet/` and `fleet-heldout/`.
+
+**Done (2026-12-01, user approved):** #71 and #72 reverted on this branch (the fleet tests pass again); `.github/dependabot.yml` ignores every dependency in `fleet/*` and `fleet-heldout/*` (GitHub's options reference marks `ignore` as applying to security updates, and `directories` takes globs; `exclude-paths` is not marked); #39–#43 closed with a comment. Dependabot alerts for the fleets still appear. The user's separate fleet GitHub repository has its own Dependabot settings, which this repository can't change; the CVE README's setup should say to turn security updates off there.
 
 ### 4. API
 
@@ -116,6 +119,8 @@ The fleets pin vulnerable versions on purpose. Dependabot's repository security 
 - Approach A (one general record shape).
 - A held-out set for the CVE Remediator.
 - Held-out misses shown behind a control with a warning.
+- Revert the Dependabot bumps, keep Dependabot out of the fleets, close #39–#43 (done).
+- CI left to me: it stays as is.
 
 ## My calls (correct any)
 
@@ -123,7 +128,8 @@ The fleets pin vulnerable versions on purpose. Dependabot's repository security 
 - Headline measures: invoice `action`, research `all-checks`, CVE `outcome`.
 - Research writes two records per run (one per set).
 - CVE held-out: 8 new scenarios, one per kind, numbered 101–108, in a **separate fleet repository** swapped in for held-out runs.
-- Fixture recording needs `api.osv.dev`; ask for network access at build time or record locally.
+- Fixture recording needs `api.osv.dev`; this session's environment ("durable-agents-gcp") allows it as of 2026-12-01.
+- CI unchanged; the page shows hand-recorded runs only.
 
 ## Left to the builder
 

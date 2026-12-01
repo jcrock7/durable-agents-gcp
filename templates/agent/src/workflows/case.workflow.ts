@@ -23,7 +23,7 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
   const parsed = CaseInput.safeParse(rawInput);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ");
-    throw ApplicationFailure.nonRetryable(`invalid input: ${problems}`, "invalid_input");
+    throw ApplicationFailure.nonRetryable(`invalid input: ${problems}`, "InvalidInput");
   }
   const { itemId } = parsed.data;
   const caseId = workflowInfo().workflowId;

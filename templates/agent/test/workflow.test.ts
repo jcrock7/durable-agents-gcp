@@ -141,7 +141,7 @@ describe("reviewStarterCase", () => {
     expect(error).toBeInstanceOf(WorkflowFailedError);
     const cause = (error as WorkflowFailedError).cause;
     expect(cause).toBeInstanceOf(ApplicationFailure);
-    expect((cause as ApplicationFailure).type).toBe("invalid_input");
+    expect((cause as ApplicationFailure).type).toBe("InvalidInput");
     expect(activities.readItem).not.toHaveBeenCalled();
   });
 });

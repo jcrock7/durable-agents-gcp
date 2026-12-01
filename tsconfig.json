@@ -10,6 +10,7 @@
     { "path": "apps/mcp-docs" },
     { "path": "apps/mcp-match-engine" },
     { "path": "apps/mcp-osv" },
+    { "path": "templates/mcp-server" },
     { "path": "apps/mcp-github" },
     { "path": "apps/mcp-sandbox-runner" },
     { "path": "apps/api" },

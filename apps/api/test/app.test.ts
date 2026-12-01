@@ -255,3 +255,13 @@ describe("research case summary", () => {
     expect(fresh).toMatchObject({ title: "Why?", costRecorded: true, costUsd: 0.002 });
   });
 });
+
+describe("generic case summary", () => {
+  const agent = AGENTS.find((a) => a.id === "invoice-exception-resolver")!;
+  const run = { workflowId: "inv-abc", runId: "r", type: "resolveInvoiceException", status: "RUNNING", startTime: "2026-12-01T00:00:00Z" } as RunInfo;
+  it("a case with state.ref uses it as the case reference", () => {
+    expect(summarize(agent, run, { stage: "proposing", ref: "ITEM-0001", invoiceId: "INV-1", usage: [] }).ref).toBe("ITEM-0001");
+    expect(summarize(agent, run, { stage: "proposing", invoiceId: "INV-1", usage: [] }).ref).toBe("INV-1");
+    expect(summarize(agent, run, { stage: "proposing", usage: [] }).ref).toBe("inv-abc");
+  });
+});

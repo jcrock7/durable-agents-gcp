@@ -48,6 +48,7 @@ export const LIVE_GRAPHS: Record<string, LiveGraph> = {
       node: { id: "hold", label: "Hold for Goods Receipt", activities: [], timeline: ["Waiting for receipt", "Receipt found", "Reminder *"], hint: "Daily re-check" },
     },
   },
+  // create-agent: web-graphs
 };
 
 const days = (ns: readonly number[]) => (ns.length > 1 ? `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}` : String(ns[0] ?? ""));

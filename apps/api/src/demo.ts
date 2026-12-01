@@ -3,6 +3,7 @@
 // and hard-kill the worker running a model step so the audience watches Temporal fail the case over
 // to another worker.
 import { caseIdOf } from "@agents/cve-remediator/client";
+// create-agent: api-import
 import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { z } from "zod";
@@ -32,7 +33,13 @@ export const SAMPLE_PREFIX = `${SAMPLE_INVOICE.toLowerCase()}-demo-`;
 export const CVE_SAMPLE = { service: "svc-catalog", package: "semver", advisories: ["GHSA-c2qf-rxjj-qqgw"] };
 
 /** Activities that heartbeat, so a killed worker is noticed within the 20s heartbeat timeout. */
-export const MODEL_ACTIVITIES = ["readInvoice", "gatherEvidence", "proposeResolution", "draftMessage"];
+export const MODEL_ACTIVITIES = [
+  "readInvoice",
+  "gatherEvidence",
+  "proposeResolution",
+  "draftMessage",
+  // create-agent: api-model-activities
+];
 
 const ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
@@ -84,6 +91,8 @@ export function registerDemo(app: FastifyInstance, deps: { temporal: TemporalSou
     await temporal.start("researchAndSummarize", "research-summarize", workflowId, { question: body.data.question });
     return { workflowId };
   });
+
+  // create-agent: api-demo-start
 
   const KillBody = z.object({ workflowId: z.string().regex(ID) });
   app.post("/api/demo/kill-worker", async (req, reply) => {

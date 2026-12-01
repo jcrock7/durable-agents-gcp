@@ -82,3 +82,4 @@ replacements:
     targets:
       - select: { kind: Deployment, name: worker }
         fieldPaths: ["spec.template.spec.containers.[name=worker].image"]
+  # create-agent: image-replacements

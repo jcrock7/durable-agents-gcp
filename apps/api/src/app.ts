@@ -171,7 +171,7 @@ export function summarize(agent: AgentEntry, run: RunInfo, state: AnyState | und
     reason: stoppedReason ?? (reasons.length ? reasons.join("; ") : undefined),
     amountCents: typeof state.adjustment?.amountCents === "number" ? state.adjustment.amountCents : undefined,
     vendorName: factsOf(state)?.vendorName,
-    ref: String(state.invoiceId ?? run.workflowId),
+    ref: String(state.ref ?? state.invoiceId ?? run.workflowId),
     title: titleFrom(agent.caseTitle, state) ?? `${state.invoiceId ?? run.workflowId} · ${String(type).replace(/_/g, " ")}`,
     stage: stopped ? temporalStatus.toLowerCase() : String(state.stage),
     status: stopped ? temporalStatus.toLowerCase() : (state.status ?? null),

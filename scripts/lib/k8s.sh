@@ -9,6 +9,7 @@ AGENT_BUDGETS_USD=(
   "research-summarize=2"
   "invoice-exception-resolver=3"
   "cve-remediator=3"
+  # create-agent: budgets
 )
 
 # Install the CloudNativePG operator (pinned in platform/services/postgres/operator) and wait for it.
@@ -406,10 +407,22 @@ set_docs_image() {
   die "an old mcp-docs pod is still running after 2 minutes: kubectl -n $NS get pods -l app.kubernetes.io/name=mcp-docs"
 }
 
+# The MCP server Deployments apply-k8s.sh waits for. Adding a server: add it here.
+MCP_DEPLOYMENTS=(
+  mcp-erp-read
+  mcp-erp-write
+  mcp-docs
+  mcp-match-engine
+  mcp-osv
+  mcp-github
+  mcp-sandbox-runner
+  # create-agent: mcp-wait
+)
+
 # Wait for the MCP servers.
 wait_for_mcp() {
-  local d
-  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv mcp-github mcp-sandbox-runner; do
+  local d list
+  for d in "${MCP_DEPLOYMENTS[@]}"; do
     if [[ "$d" == mcp-github ]] && ! kubectl -n "$NS" get secret mcp-github-token >/dev/null 2>&1; then
       warn "mcp-github skipped: Secret mcp-github-token does not exist (set FLEET_GITHUB_TOKEN and FLEET_GITHUB_REPO in .env and apply again)"
       continue
@@ -417,7 +430,8 @@ wait_for_mcp() {
     kubectl -n "$NS" rollout status "deployment/$d" --timeout=3m >/dev/null \
       || warn "$d not ready yet: kubectl -n $NS logs deploy/$d"
   done
-  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine, mcp-osv, mcp-github, mcp-sandbox-runner (check: scripts/local/mcp-verify.sh, scripts/local/sandbox-verify.sh)"
+  printf -v list '%s, ' "${MCP_DEPLOYMENTS[@]}"
+  log "MCP servers ready: ${list%, } (check: scripts/local/mcp-verify.sh, scripts/local/sandbox-verify.sh)"
 }
 
 # The portal API's LiteLLM key (Secret litellm-portal-key, PORTAL_LITELLM_KEY): a user with the

@@ -2,6 +2,7 @@
 // the rest are listed as "Coming soon".
 import { agentConfig as cveConfig } from "@agents/cve-remediator/config";
 import { agentConfig as invoiceConfig } from "@agents/invoice-exception-resolver/config";
+// create-agent: api-import
 
 /**
  * The words an agent's own screens use (docs/design/agent-portal/agent-screen-guidelines.md).
@@ -202,6 +203,7 @@ export const AGENTS: AgentEntry[] = [
     },
     layout: { case: { main: ["proposal", "advisories", "figures", "tests", "patch", "sources"], margin: ["stops", "run", "recheck"] } },
   },
+  // create-agent: api-agents
   {
     id: "audit-evidence-collector",
     name: "Audit Collector",
@@ -279,4 +281,5 @@ export const MCP_SERVERS = [
   { name: "mcp-erp-write", kind: "MCP Toolbox · workflow only" },
   { name: "mcp-docs", kind: "Custom · document store" },
   { name: "mcp-match-engine", kind: "Custom · HPA on CPU" },
+  // create-agent: api-mcp-servers
 ];

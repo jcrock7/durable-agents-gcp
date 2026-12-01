@@ -50,6 +50,7 @@ esac
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-osv
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-github
 "${REPO_ROOT}/scripts/local/build-push.sh" mcp-sandbox-runner
+# create-agent: build-push
 "${REPO_ROOT}/scripts/local/build-push.sh" sandbox-image
 "${REPO_ROOT}/scripts/local/build-push.sh" api
 

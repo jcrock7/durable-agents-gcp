@@ -50,7 +50,4 @@ agents/<industry>/<agent-name>/
 
 ## Adding an agent
 
-1. Copy [`general/research-summarize/`](general/research-summarize/) to `agents/<industry>/<agent-name>/`, add it to the industry's README, rename the package, and change `agent.config.ts` (name, task queue, `LITELLM_KEY_<AGENT>` variable, tools, limits).
-2. Add its folder to the root [`tsconfig.json`](../tsconfig.json) references, add it as a dependency of `apps/worker`, and list it in [`apps/worker/src/agents.ts`](../apps/worker/src/agents.ts).
-3. Give it a budget in `AGENT_BUDGETS_USD` in [`scripts/lib/k8s.sh`](../scripts/lib/k8s.sh); the apply scripts create its LiteLLM key.
-4. `pnpm install && pnpm test`, then `scripts/local/apply-k8s.sh`.
+Run `pnpm create-agent <name> [--industry <industry>] [--title "<Display Name>"]`. It copies the starter template, adds its stub MCP server, and wires the agent into the worker, API, portal, scripts and manifests. Add `--dry-run` to see every change first. The tutorial, what to change first and the owner's follow-ups are in [`docs/golden-path.md`](../docs/golden-path.md).

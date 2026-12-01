@@ -50,8 +50,9 @@ Only the Gateway is public. Stateless pods (API, worker, LiteLLM) run on Spot ca
 | Agent portfolio | Five agents, one per reusable pattern, built on work we can back up | [0019](docs/adr/0019-pattern-agent-portfolio.md) |
 | Agent portal UI | Per-agent case workspace, Mission Control overlay, collapsible agent sidebar; light and dark themes | [0021](docs/adr/0021-agent-portal-ui.md) |
 | Platform engineering agents | Fleet ops, agent improvement and delivery metrics as their own group; the agent that reports eval scores never changes them | [0022](docs/adr/0022-platform-engineering-agents.md) |
+| Golden path | One live starter template; `pnpm create-agent` copies it and wires the agent in, and tests keep it working | [0023](docs/adr/0023-golden-path-starter-template.md) |
 
-All 22 decision records, including superseded ones, are in [`docs/adr/`](docs/adr/).
+All 23 decision records, including superseded ones, are in [`docs/adr/`](docs/adr/).
 
 ## Cost
 

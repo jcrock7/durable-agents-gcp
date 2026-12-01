@@ -247,7 +247,7 @@ export const AGENTS: AgentEntry[] = [
     name: "Research Analyst",
     purpose: "Writes cited research briefs",
     pattern: "Platform reference agent",
-    blurb: "The template agent: researches a question from allow-listed sources and writes a cited brief for review.",
+    blurb: "Researches a question from allow-listed sources and writes a cited brief for review.",
     avatar: "research-summarize.svg",
     built: true,
     taskQueue: "research-summarize",

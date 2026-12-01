@@ -1,6 +1,6 @@
 # ADR-0016: Repository structure — agents by agent, platform by layer
 
-- **Status:** Accepted — amends [ADR-0009](0009-evals-promptfoo.md) (evals move into each agent's folder)
+- **Status:** Accepted — amends [ADR-0009](0009-evals-promptfoo.md) (evals move into each agent's folder); amended by [ADR-0023](0023-golden-path-starter-template.md) (a top-level `templates/` folder)
 - **Date:** 2026-11-17
 
 ## Context

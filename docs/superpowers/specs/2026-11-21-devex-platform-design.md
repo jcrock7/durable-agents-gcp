@@ -58,6 +58,7 @@ Success means a reviewer can watch one story end to end:
 - Cost: about 0.5 vCPU / 1 GiB on spot while up, a few cents an hour.
 
 ### 3. Golden path: agent scaffolding
+- Superseded by `2026-12-01-golden-path-create-agent-design.md`.
 - `pnpm create-agent <name> --pattern <exception|research|remediation>` generates:
   - `agents/general/<name>/` with a workflow, typed activities, an `agent.config.ts` allow-list, a skills folder, prompts with a `PROMPT_VERSION`, and tests (workflow on the time-skipping server, plus an activity test with in-memory MCP).
   - A registry entry in `apps/api/src/registry.ts` and the worker registration.

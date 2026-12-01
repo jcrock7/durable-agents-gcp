@@ -1,5 +1,5 @@
 import { ApplicationFailure, proxyActivities, setHandler, workflowInfo } from "@temporalio/workflow";
-import { MODEL_CALL_OPTIONS, ReviewGate, TOOL_CALL_OPTIONS } from "@agents/agent-kit/workflow";
+import { FailureType, MODEL_CALL_OPTIONS, ReviewGate, TOOL_CALL_OPTIONS, failureTypeOf } from "@agents/agent-kit/workflow";
 import type { Activities } from "../activities.js";
 import { agentConfig } from "../agent.config.js";
 import { route } from "../route.js";
@@ -105,6 +105,12 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
       proposal = await propose(item, { feedback, previous: proposal });
     }
   } catch (error) {
+    // A guardrail block is an answer, not a crash: end the case with the reason and write nothing.
+    if (failureTypeOf(error) === FailureType.GuardrailBlocked) {
+      const e = error as Error & { cause?: Error };
+      step("Blocked", e.cause?.message ?? e.message);
+      return finish("blocked");
+    }
     state.stage = "failed";
     step("Failed", error instanceof Error ? error.message : String(error), "failed");
     throw error;

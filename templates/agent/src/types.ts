@@ -3,7 +3,7 @@ import type { Item, Proposal } from "./schemas.js";
 /** Everything the portal shows about a case (the caseState query). */
 export interface CaseState {
   stage: "reading" | "proposing" | "awaiting_review" | "recording" | "done" | "failed";
-  status: "approved" | "rejected" | "escalated" | "expired" | null;
+  status: "approved" | "rejected" | "escalated" | "expired" | "blocked" | null;
   itemId: string;
   item?: Item;
   proposal?: Proposal & { version: number };

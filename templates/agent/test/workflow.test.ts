@@ -134,6 +134,18 @@ describe("reviewStarterCase", () => {
     expect(activities.recordDecision).not.toHaveBeenCalled();
   });
 
+  it("ends as blocked when the guardrail stops the proposal", async () => {
+    const proposeOutcome = vi.fn(async () => {
+      throw ApplicationFailure.nonRetryable("blocked", "GuardrailBlocked");
+    });
+    const activities = mockActivities(LARGE, { proposeOutcome } as Partial<Activities>);
+    const result = await run({ itemId: LARGE.id }, activities);
+
+    expect(result.status).toBe("blocked");
+    expect(proposeOutcome).toHaveBeenCalledTimes(1);
+    expect(activities.recordDecision).not.toHaveBeenCalled();
+  });
+
   it("fails invalid input without retrying", async () => {
     const activities = mockActivities(SMALL);
     const error = await run({ itemId: "x" }, activities).catch((e: unknown) => e);

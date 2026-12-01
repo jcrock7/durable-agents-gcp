@@ -19,7 +19,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "skills"
   ],
   "dependencies": {
     "@agents/agent-kit": "workspace:*",
@@ -31,6 +32,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@agents/mcp-starter": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@temporalio/testing": "1.25.0",
     "@temporalio/worker": "1.25.0"
   }

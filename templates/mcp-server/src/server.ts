@@ -2,6 +2,9 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Item } from "./data.js";
 
+// The synthetic data, for the agent's tests and evals (the package entry point is this file).
+export { FIRST_ID, generateItems, SEEDS, type Item } from "./data.js";
+
 export interface Decision {
   caseId: string;
   itemId: string;

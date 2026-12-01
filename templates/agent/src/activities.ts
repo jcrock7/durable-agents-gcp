@@ -1,7 +1,23 @@
-// Typed stub: the workflow and its tests compile against these signatures. Task 4 implements them
-// (MCP toolbox for the tools, LiteLLM for the proposal).
-import type { createModels, McpConnection } from "@agents/agent-kit";
-import type { Item, Proposal } from "./schemas.js";
+import { fileURLToPath } from "node:url";
+import {
+  connectHttp,
+  gatewayCostUsd,
+  loadSkills,
+  MODEL_CALL,
+  McpToolbox,
+  resultText,
+  skillsPrompt,
+  skillVersions,
+  toActivityFailure,
+  withHeartbeat,
+  type createModels,
+  type McpCallResult,
+  type McpConnection,
+} from "@agents/agent-kit";
+import { generateText, Output } from "ai";
+import { agentConfig } from "./agent.config.js";
+import { PROMPT_VERSION, PROPOSE_SYSTEM, proposePrompt } from "./prompts/index.js";
+import { Item, Proposal } from "./schemas.js";
 
 export interface ActivityDeps {
   models: ReturnType<typeof createModels>;
@@ -11,26 +27,75 @@ export interface ActivityDeps {
   skillRoots?: string[];
 }
 
-const notImplemented = (): never => {
-  throw new Error("not implemented");
-};
+/** The agent's own skills folder. Add the shared `@agents/skills` root here if a step needs one of those. */
+export function defaultSkillRoots(): string[] {
+  return [fileURLToPath(new URL("../skills/", import.meta.url))];
+}
 
-export function createActivities(_deps: ActivityDeps) {
+/** The JSON a tool returned. A tool that reports an error (an unknown id, say) fails the activity. */
+function json(result: McpCallResult): unknown {
+  if (result.isError) throw new Error(resultText(result, 500));
+  return result.structuredContent ?? JSON.parse(resultText(result, 1_000_000));
+}
+
+/**
+ * Every side effect of the agent. Each runs as a Temporal activity: retried by policy, never
+ * repeated once complete. Tools are reached only through an allow-listed MCP toolbox (ADR-0020);
+ * the model is reached only through LiteLLM, by alias.
+ */
+export function createActivities({ models, connect = (server) => connectHttp(server), skillRoots = defaultSkillRoots() }: ActivityDeps) {
+  const withToolbox = async <T>(fn: (toolbox: McpToolbox) => Promise<T>): Promise<T> => {
+    const toolbox = new McpToolbox({ policy: agentConfig.tools, connect });
+    try {
+      return await fn(toolbox);
+    } catch (error) {
+      throw toActivityFailure(error);
+    } finally {
+      await toolbox.close();
+    }
+  };
+
   return {
-    /** Read the item through the allow-listed get_item tool. */
-    async readItem(_input: { itemId: string }): Promise<Item> {
-      return notImplemented();
+    /** 1. Read the item through the allow-listed get_item tool. */
+    async readItem(input: { itemId: string }): Promise<Item> {
+      return withToolbox(async (t) => Item.parse(json(await t.call("starter:get_item", { item_id: input.itemId }, "workflow"))));
     },
-    /** Propose an outcome for the item, or revise the previous proposal with a reviewer's feedback. */
-    async proposeOutcome(_input: {
+
+    /** 2. Propose an outcome for the item, or revise the previous proposal with a reviewer's feedback. */
+    async proposeOutcome(input: {
       item: Item;
       revision?: { feedback: string; previous: Proposal };
     }): Promise<{ proposal: Proposal; costUsd: number; promptVersion: string; skillVersions: Record<string, string> }> {
-      return notImplemented();
+      try {
+        const skills = await loadSkills(skillRoots, agentConfig.skills.propose);
+        const { output, response } = await withHeartbeat((abortSignal) =>
+          generateText({
+            ...MODEL_CALL,
+            abortSignal,
+            model: models[agentConfig.models.propose],
+            system: `${PROPOSE_SYSTEM}\n\n${skillsPrompt(skills)}`,
+            prompt: proposePrompt(input.item, input.revision),
+            output: Output.object({ schema: Proposal }),
+          }),
+        );
+        return {
+          proposal: Proposal.parse(output),
+          costUsd: gatewayCostUsd(response.headers),
+          promptVersion: PROMPT_VERSION,
+          skillVersions: skillVersions(skills),
+        };
+      } catch (error) {
+        throw toActivityFailure(error);
+      }
     },
-    /** Record the decision through the workflow-only record_decision tool. Safe to retry. */
-    async recordDecision(_input: { caseId: string; itemId: string; outcome: string; note?: string }): Promise<{ repeated: boolean }> {
-      return notImplemented();
+
+    /** 5. Record the decision through the workflow-only record_decision tool. Safe to retry: the server keys it by case id. */
+    async recordDecision(input: { caseId: string; itemId: string; outcome: string; note?: string }): Promise<{ repeated: boolean }> {
+      return withToolbox(async (t) => {
+        const args = { case_id: input.caseId, item_id: input.itemId, outcome: input.outcome, note: input.note ?? "" };
+        const recorded = json(await t.call("starter:record_decision", args, "workflow")) as { repeated?: unknown };
+        return { repeated: recorded.repeated === true };
+      });
     },
   };
 }

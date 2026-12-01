@@ -150,7 +150,12 @@ describe("reviewStarterCase", () => {
     const result = await run({ itemId: LARGE.id }, activities, async (handle) => {
       await waitForReview(handle, 1);
       await submitReview(handle, { approved: false, escalate: { note: "needs the budget owner" }, reviewer: "kim" });
-      expect((await settled(handle)).reviewer).toBe("kim");
+      const done = await settled(handle);
+      expect(done.reviewer).toBe("kim");
+      // The portal reads these exact step names (apps/api/src/decision.ts deadlineOf and decisionOf).
+      const names = done.timeline.map((t) => t.name);
+      expect(names).toContain("Waiting for approval");
+      expect(done.timeline.map((t) => [t.name, t.detail])).toContainEqual(["Escalated by reviewer", "needs the budget owner"]);
     });
 
     expect(result.status).toBe("escalated");

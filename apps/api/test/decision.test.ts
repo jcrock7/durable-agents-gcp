@@ -124,3 +124,26 @@ describe("override", () => {
     expect(decisionOf({ reviewer: "ap.lead", route: { policyFit: { fits: true } }, timeline })?.againstPolicy).toBeUndefined();
   });
 });
+
+describe("a generated agent's timeline", () => {
+  // The starter template (templates/agent) writes these step names; the portal must read them.
+  const state = {
+    stage: "awaiting_review",
+    timeline: [
+      { name: "Read item", at: T(1), state: "done" },
+      { name: "Waiting for approval", at: T(2), state: "now", detail: "version 1" },
+    ],
+  };
+
+  it("has a review deadline while it waits", () => {
+    expect(deadlineOf(state, 7, "If nobody decides by then, the case ends as expired.")).toEqual({
+      expiresAt: "2026-11-28T10:02:00.000Z",
+      onExpiry: "If nobody decides by then, the case ends as expired.",
+    });
+  });
+
+  it("reads a person's escalation and its note", () => {
+    const d = decisionOf({ ...state, stage: "done", reviewer: "kim", timeline: [...state.timeline, { name: "Escalated by reviewer", at: T(5), detail: "needs the budget owner" }] });
+    expect(d).toMatchObject({ reviewer: "kim", escalatedAt: T(5), escalationNote: "needs the budget owner" });
+  });
+});

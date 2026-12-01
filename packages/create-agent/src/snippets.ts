@@ -57,7 +57,7 @@ export function agentEntry(n: Names, keep: Keep = {}): string {
     "  ],",
     `  tools: ["${n.kebab}"],`,
     `  models: "smart",`,
-    `  schedule: { reviewDays: ${c}.review.days },`,
+    `  schedule: { reviewDays: ${c}.review.days, onExpiry: "If nobody decides by then, the case ends as expired and no decision is recorded." },`,
     // The route records category_<category> for an always-reviewed category, so alwaysFor lists those codes.
     `  approval: { amountCents: ${c}.approval.amountCents, alwaysFor: ${c}.approval.alwaysFor.map((category) => \`category_\${category}\`) },`,
     "  reasons: {",
@@ -103,7 +103,7 @@ export const webGraphs: Snippet = (n) =>
     `    { id: "read", label: "Read", activities: ["readItem"], timeline: ["Read item"] },`,
     `    { id: "propose", label: "Propose", activities: ["${MODEL_ACTIVITY}"], timeline: ["Propose", "Revise proposal"], usage: ["Propose (version 1)", "Propose (version 2)", "Propose (version 3)"] },`,
     `    { id: "route", label: "Route", activities: [], timeline: ["Route"], hint: "Policy" },`,
-    `    { id: "gate", label: "Review Gate", activities: [], timeline: ["Waiting for review", "Approved", "Sent back", "Escalated", "Expired"], hint: "Person", gate: true },`,
+    `    { id: "gate", label: "Review Gate", activities: [], timeline: ["Waiting for approval", "Approved", "Sent back", "Escalated by reviewer", "Escalated", "Expired"], hint: "Person", gate: true },`,
     `    { id: "record", label: "Record", activities: ["recordDecision"], timeline: ["Record decision"], hint: "Write" },`,
     "  ],",
     "},",

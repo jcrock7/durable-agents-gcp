@@ -81,7 +81,7 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
     let sentBack = 0;
     for (;;) {
       state.stage = "awaiting_review";
-      step("Waiting for review", `version ${state.proposal!.version}`, "now");
+      step("Waiting for approval", `version ${state.proposal!.version}`, "now");
       const decision = await review.wait(state.proposal!.version, REVIEW_TIMEOUT);
       if (!decision) {
         step("Expired", `no review within ${REVIEW_TIMEOUT}`);
@@ -91,7 +91,7 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
       state.reviewer = by;
       if (decision.escalate) {
         state.decision = { by, outcome: "escalated", note: decision.escalate.note };
-        step("Escalated", decision.escalate.note);
+        step("Escalated by reviewer", decision.escalate.note);
         return finish("escalated");
       }
       if (decision.approved) {

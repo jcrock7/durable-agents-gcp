@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyPlan } from "../dist/apply.js";
-import { registryEntry, type Repo } from "../dist/checks.js";
+import { identifiersOf, registryEntry, type Repo } from "../dist/checks.js";
 import { parseArgs, run } from "../dist/main.js";
 import { CreateAgentError, markerCount, planAgent, WIRING } from "../dist/plan.js";
 import { namesOf } from "../dist/names.js";
@@ -161,6 +161,67 @@ describe("planAgent", () => {
     expect(markerCount(registry, "api-agents")).toBe(1);
     expect(p.creates.has("apps/web/public/avatars/audit-evidence-collector.svg")).toBe(false);
     expect(p.creates.has("agents/general/audit-evidence-collector/business-case.md")).toBe(true);
+  });
+
+  it("refuses a name that collides with a workspace package or an identifier the wiring adds", () => {
+    // invoiceConfig is already imported in the registry; InvoiceActions and InvoiceCase in the web domain index.
+    expect(() => planAgent(real, { name: "invoice", industry: "general" })).toThrow(/invoiceConfig.*apps\/api\/src\/registry\.ts|already/);
+    expect(() => planAgent(real, { name: "invoice", industry: "general" })).toThrow(/invoice/);
+    // @agents/api, @agents/worker, @agents/agent-kit... are workspace packages already.
+    for (const name of ["api", "worker", "web", "agent-kit", "skills", "telemetry", "create-agent", "mcp-server-kit"]) {
+      expect(() => planAgent(real, { name, industry: "general" }), name).toThrow(new RegExp(`@agents/${name}.* workspace package`));
+    }
+    // @agents/mcp-<name>: "docs" would make a second @agents/mcp-docs.
+    expect(() => planAgent(real, { name: "docs", industry: "general" })).toThrow(/@agents\/mcp-docs|mcp-docs/);
+  });
+
+  it("names the identifier and file when a wiring identifier already exists", () => {
+    expect(() => planAgent(real, { name: "invoice", industry: "general" })).toThrow(/"invoiceConfig" .*apps\/api\/src\/registry\.ts/);
+  });
+
+  it("for a fresh name, no slot's introduced identifiers exist in its file yet", () => {
+    const n = namesOf(NAME);
+    const all = new Set<string>();
+    for (const w of WIRING) {
+      const ids = identifiersOf(w.snippet(n, "general"), n);
+      for (const id of ids) {
+        all.add(id);
+        expect(new RegExp(`\\b${id}\\b`).test(real.read(w.file)!), `${w.file} ${w.slot} ${id}`).toBe(false);
+      }
+    }
+    expect([...all]).toEqual(expect.arrayContaining(["probeAgentAgent", "probeAgentConfig", "ProbeAgentCase", "ProbeAgentActions", "ProbeAgentEmpty"]));
+  });
+
+  it("suggests --industry when the name is a planned agent in another industry", () => {
+    expect(() => planAgent(real, { name: "aml-alert-investigator", industry: "general" })).toThrow(/--industry financial-services/);
+  });
+
+  it("sets the held-out set's heldOutSince to the scaffold date", () => {
+    const p = planAgent(real, { name: NAME, industry: "general", today: "2027-03-04" });
+    const sets = JSON.parse(p.creates.get(`agents/general/${NAME}/evals/sets.json`)!);
+    expect(sets.heldout.heldOutSince).toBe("2027-03-04");
+    expect(sets.tuned.heldOutSince).toBeNull();
+    // Today's date (UTC) when none is given.
+    const today = JSON.parse(plan.creates.get(`agents/general/${NAME}/evals/sets.json`)!).heldout.heldOutSince;
+    expect(today).toBe(new Date().toISOString().slice(0, 10));
+    // The rest of the file keeps its hand-written shape.
+    expect(p.creates.get(`agents/general/${NAME}/evals/sets.json`)).toContain('"exclude": ["ITEM-0001"]');
+  });
+
+  it("keeps a Coming soon entry's vocabulary when it builds the agent", () => {
+    const registry = real.read("apps/api/src/registry.ts")!;
+    const p = planAgent(real, { name: "incident-commander", industry: "general" });
+    const entry = registryEntry(p.edits.get("apps/api/src/registry.ts")!, "incident-commander")!;
+    expect(entry.built).toBe(true);
+    const vocab = /vocabulary: \{[\s\S]*?\n {4}\},/.exec(registryEntry(registry, "incident-commander")!.text)![0];
+    expect(entry.text).toContain(vocab);
+    // A fake planned entry with its own vocabulary, on one line.
+    const fake = registry.replace(
+      '    id: "finops-cost-sentinel",',
+      '    id: "finops-cost-sentinel",\n    vocabulary: { case: "Cost Spike", cases: "Cost Spikes" },',
+    );
+    const q = planAgent(overlay(real, { "apps/api/src/registry.ts": fake }), { name: "finops-cost-sentinel", industry: "general" });
+    expect(registryEntry(q.edits.get("apps/api/src/registry.ts")!, "finops-cost-sentinel")!.text).toContain('  vocabulary: { case: "Cost Spike", cases: "Cost Spikes" },');
   });
 
   it("refuses a title holding starter, and a bad name, with the problem named", () => {

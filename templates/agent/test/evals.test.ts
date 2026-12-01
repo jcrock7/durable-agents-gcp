@@ -42,7 +42,8 @@ describe("eval cases", () => {
 
   it("sets.json uses the seeds the MCP server serves and says what is held out", () => {
     expect(SETS.tuned).toMatchObject({ seed: SEEDS.tuned, heldOut: false, heldOutSince: null });
-    expect(SETS.heldout).toMatchObject({ seed: SEEDS.heldout, heldOut: true, heldOutSince: "2026-12-01", frozenAtPrompt: "2026-12-01.1" });
+    // heldOutSince is the date the agent was scaffolded: pnpm create-agent sets it.
+    expect(SETS.heldout).toMatchObject({ seed: SEEDS.heldout, heldOut: true, heldOutSince: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), frozenAtPrompt: "2026-12-01.1" });
     expect(JSON.parse(readFileSync(new URL("../evals/sets.json", import.meta.url), "utf8"))).toEqual(SETS);
   });
 

@@ -1,6 +1,6 @@
 // Everything `pnpm create-agent` would write, computed in memory first (spec "The command": all or nothing).
 // planAgent reads the repo only; it throws before anything is written when a check or a marker fails.
-import { checkName, registryEntry, type Repo } from "./checks.js";
+import { checkIdentifiers, checkName, registryEntry, type Repo } from "./checks.js";
 import { namesOf, rename, renamePath, type Names } from "./names.js";
 import * as s from "./snippets.js";
 
@@ -19,6 +19,8 @@ export interface PlanOptions {
   name: string;
   industry: string;
   title?: string;
+  /** The scaffold date, YYYY-MM-DD (UTC): the held-out eval set's heldOutSince. Defaults to today. */
+  today?: string;
 }
 
 interface Wiring {
@@ -151,6 +153,32 @@ const addDependency = (pkg: string) => (json: any) => {
 
 const REGISTRY = "apps/api/src/registry.ts";
 
+/** The `{ ... }` literal after `<key>:` in an object literal's text, braces inside strings skipped. */
+function objectAfter(text: string, key: string): string | undefined {
+  const m = new RegExp(`\\b${key}:\\s*\\{`).exec(text);
+  if (!m) return undefined;
+  const start = m.index + m[0].length - 1;
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i]!;
+    if (c === '"' || c === "'" || c === "`") {
+      for (i++; i < text.length && text[i] !== c; i++) if (text[i] === "\\") i++;
+    } else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return text.slice(start, i + 1);
+  }
+  throw new CreateAgentError(`${REGISTRY}: the ${key} block does not close; nothing was written.`);
+}
+
+const SETS = "evals/sets.json";
+const HELD_OUT_SINCE = /("heldout":\s*\{[^}]*?"heldOutSince":\s*)"\d{4}-\d{2}-\d{2}"/;
+
+/** The eval sets with the held-out set's heldOutSince set to the scaffold date (spec "Evals"), its layout kept. */
+function datedSets(text: string, today: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new CreateAgentError(`The scaffold date "${today}" is not YYYY-MM-DD; nothing was written.`);
+  if (!HELD_OUT_SINCE.test(text)) throw new CreateAgentError(`templates/agent/${SETS} has no dated heldOutSince in its heldout set; nothing was written.`);
+  return text.replace(HELD_OUT_SINCE, (_, head: string) => `${head}"${today}"`);
+}
+
 /**
  * The registry with the agent's "Coming soon" entry (built: false) replaced by the built entry, keeping the
  * entry's own name, purpose, pattern, blurb and avatar. Undefined when the registry has no such entry.
@@ -158,7 +186,7 @@ const REGISTRY = "apps/api/src/registry.ts";
 function buildPlannedEntry(registry: string, n: Names): string | undefined {
   const entry = registryEntry(registry, n.kebab);
   if (!entry || entry.built !== false) return undefined;
-  const keep: Partial<s.EntryWords> = {};
+  const keep: s.Keep = {};
   for (const k of s.ENTRY_WORDS) {
     const m = new RegExp(`\\b${k}:\\s*("(?:[^"\\\\]|\\\\.)*")`).exec(entry.text);
     if (m) keep[k] = m[1]!;
@@ -167,6 +195,9 @@ function buildPlannedEntry(registry: string, n: Names): string | undefined {
   const lineStart = registry.lastIndexOf("\n", entry.start) + 1;
   const indent = registry.slice(lineStart, entry.start);
   if (indent.trim()) throw new CreateAgentError(`${REGISTRY}: the "${n.kebab}" entry does not start its own line; nothing was written.`);
+  // Its hand-written vocabulary, as written, with its lines moved to the snippet's indentation zero.
+  const vocabulary = objectAfter(entry.text, "vocabulary");
+  if (vocabulary !== undefined) keep.vocabulary = vocabulary.split("\n").map((l, i) => (i > 0 && l.startsWith(indent) ? l.slice(indent.length) : l)).join("\n");
   const lineEnd = registry.indexOf("\n", entry.end);
   const after = registry.slice(entry.end, lineEnd === -1 ? registry.length : lineEnd);
   if (after.trim() !== "," && after.trim() !== "") throw new CreateAgentError(`${REGISTRY}: the "${n.kebab}" entry does not end its own line; nothing was written.`);
@@ -183,6 +214,8 @@ export function planAgent(repo: Repo, opts: PlanOptions): FilePlan {
   const check = checkName(repo, name, industry);
   if (!check.ok) throw new CreateAgentError(check.error);
   const n = namesOf(name, title);
+  const ids = checkIdentifiers(repo, WIRING, n, industry);
+  if (!ids.ok) throw new CreateAgentError(ids.error);
   const agentDir = `agents/${industry}/${n.kebab}`;
 
   const creates = new Map<string, string>();
@@ -196,6 +229,7 @@ export function planAgent(repo: Repo, opts: PlanOptions): FilePlan {
     // A planned agent keeps the business case (and README) its owner already wrote.
     if (check.planned && PLANNED_FILES.has(rel) && repo.read(target) !== undefined) continue;
     add(`${AGENT_TEMPLATE}/${rel}`, target, true);
+    if (rel === SETS) creates.set(target, datedSets(creates.get(target)!, opts.today ?? new Date().toISOString().slice(0, 10)));
   }
   for (const rel of walk(repo, MCP_TEMPLATE)) {
     const target = rel.startsWith("k8s/") ? `platform/mcp/${n.kebab}/${renamePath(rel.slice(4), n)}` : `apps/mcp-${n.kebab}/${renamePath(rel, n)}`;

@@ -24,9 +24,11 @@ export interface EntryWords {
   avatar: string;
 }
 export const ENTRY_WORDS = ["name", "purpose", "pattern", "blurb", "avatar"] as const;
+/** What a built entry keeps from its "Coming soon" entry: its words, and its vocabulary block as source text. */
+export type Keep = Partial<EntryWords> & { vocabulary?: string };
 
 /** apps/api/src/registry.ts: a built AgentEntry, in neutral words unless `keep` gives the planned entry's (spec "Portal"). */
-export function agentEntry(n: Names, keep: Partial<EntryWords> = {}): string {
+export function agentEntry(n: Names, keep: Keep = {}): string {
   const c = configVar(n);
   const words: EntryWords = {
     name: JSON.stringify(n.title),
@@ -34,8 +36,11 @@ export function agentEntry(n: Names, keep: Partial<EntryWords> = {}): string {
     pattern: `"Propose, route, review"`,
     blurb: `"Reads an item through its tools, proposes an outcome, and asks a person to approve where the rules require it before recording the decision."`,
     avatar: `"${n.kebab}.svg"`,
-    ...keep,
   };
+  for (const k of ENTRY_WORDS) {
+    const kept = keep[k];
+    if (kept !== undefined) words[k] = kept;
+  }
   return lines(
     "{",
     `  id: "${n.kebab}",`,
@@ -56,6 +61,7 @@ export function agentEntry(n: Names, keep: Partial<EntryWords> = {}): string {
     `  approval: { amountCents: ${c}.approval.amountCents, alwaysFor: [...${c}.approval.alwaysFor] },`,
     `  writes: { "${n.kebab}:record_decision": { label: "Decision recorded" } },`,
     `  caseTitle: ["{itemId} · {proposal.outcome}", "{itemId}"],`,
+    ...(keep.vocabulary !== undefined ? [`  vocabulary: ${keep.vocabulary},`] : []),
     `  layout: { case: { main: ["proposal", "sources"], margin: ["figures", "stops", "run"] } },`,
     "},",
   );

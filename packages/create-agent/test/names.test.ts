@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { checkName, type Repo } from "../dist/checks.js";
 import { namesOf, rename, renamePath } from "../dist/names.js";
+import { fsRepo } from "../dist/repo-fs.js";
 
 const n = namesOf("vendor-onboarding");
 
@@ -141,21 +141,21 @@ describe("checkName", () => {
   it("refuses a planned folder holding another file", () => {
     expect(err("messy-planned", "financial-services")).toMatch(/holds more than/);
   });
+  it("refuses when the registry is missing or lists no case prefix, rather than passing unchecked", () => {
+    const without = (registryText?: string) => {
+      const files: Record<string, string> = { "agents/general/README.md": "" };
+      if (registryText !== undefined) files["apps/api/src/registry.ts"] = registryText;
+      const r = checkName(fakeRepo(files), "vendor-onboarding", "general");
+      return r.ok ? "" : r.error;
+    };
+    expect(without()).toMatch(/registry\.ts is missing/);
+    expect(without(`{ id: "x" }`)).toMatch(/lists no casePrefix/);
+  });
 });
 
 describe("checkName against the real repo", () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-  const real: Repo = {
-    root,
-    read: (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : undefined),
-    list: (d) => {
-      try {
-        return readdirSync(join(root, d));
-      } catch {
-        return []; // missing, or a file rather than a folder
-      }
-    },
-  };
+  const real = fsRepo(root);
   it("refuses taken names and accepts a fresh one", () => {
     expect(checkName(real, "research-summarize", "general").ok).toBe(false);
     expect(checkName(real, "cve-scan", "technology").ok).toBe(false);

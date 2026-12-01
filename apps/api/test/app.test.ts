@@ -76,10 +76,12 @@ afterAll(async () => app.close());
 describe("portal API", () => {
   it("lists every agent, with live figures for built ones and Coming soon for the rest", async () => {
     const agents = (await app.inject("/api/agents")).json();
-    expect(agents).toHaveLength(6);
+    // Counted from the registry, so an agent added by pnpm create-agent keeps this passing.
+    expect(agents).toHaveLength(AGENTS.length);
     const inv = agents.find((a: { id: string }) => a.id === "invoice-exception-resolver");
     expect(inv).toMatchObject({ status: "needs_review", needsPerson: 1, runs24h: 3, spend: { spentUsd: 2.85, budgetUsd: 3 } });
-    expect(agents.filter((a: { status: string }) => a.status === "coming_soon")).toHaveLength(3);
+    expect(agents.filter((a: { status: string }) => a.status === "coming_soon")).toHaveLength(AGENTS.filter((a) => !a.built).length);
+    expect(AGENTS.filter((a) => !a.built)).toHaveLength(3);
   });
 
   it("lists a case once, from its newest run", async () => {
@@ -214,7 +216,7 @@ describe("portal API", () => {
   it("builds Mission Control: health, figures, boundary events and servers", async () => {
     const m = (await app.inject("/api/mission")).json();
     expect(m.platform.every((p: { ok: boolean }) => p.ok)).toBe(true);
-    expect(m.kpis).toMatchObject({ agentsLive: 3, agentsTotal: 6, needPerson: 1, stoppedByRule24h: 1, spendUsd: 2.85 });
+    expect(m.kpis).toMatchObject({ agentsLive: AGENTS.filter((a) => a.built).length, agentsTotal: AGENTS.length, needPerson: 1, stoppedByRule24h: 1, spendUsd: 2.85 });
     const kinds = m.events.map((e: { kind: string }) => e.kind);
     expect(kinds).toEqual(expect.arrayContaining(["Guardrail", "Allow-list", "Threshold", "Budget"]));
     expect(m.servers.map((s: { name: string }) => s.name)).toContain("mcp-match-engine");
@@ -222,14 +224,15 @@ describe("portal API", () => {
 
   it("gives each live agent its outcomes by day for the last 7 days, and its rates", async () => {
     const m = (await app.inject("/api/mission")).json();
-    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(["invoice-exception-resolver", "cve-remediator", "research-summarize"]);
+    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(AGENTS.filter((a) => a.built).map((a) => a.id));
+    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(expect.arrayContaining(["invoice-exception-resolver", "cve-remediator", "research-summarize"]));
     const inv = m.agents[0];
     expect(inv.days).toHaveLength(7);
     // Today: one case waiting on a person, one stopped by a guardrail.
     expect(inv.days[6]).toMatchObject({ day: now.slice(0, 10), waiting: 1, stopped: 1, auto: 0, decided: 0, open: 0 });
     expect(inv).toMatchObject({ cases: 2, capped: false, waiting: 1, waitingAmountCents: 128_400, oldestWaitingSince: now, medianSecondsToProposal: 12, alwaysReviewed: false, closedWithoutPersonPct: null });
     // A person approves every research brief: no "closed without a person" rate.
-    expect(m.agents[2]).toMatchObject({ alwaysReviewed: true, closedWithoutPersonPct: null, cases: 0 });
+    expect(m.agents.find((a: { agentId: string }) => a.agentId === "research-summarize")).toMatchObject({ alwaysReviewed: true, closedWithoutPersonPct: null, cases: 0 });
   });
 });
 

@@ -1,0 +1,199 @@
+// Everything `pnpm create-agent` would write, computed in memory first (spec "The command": all or nothing).
+// planAgent reads the repo only; it throws before anything is written when a check or a marker fails.
+import { checkName, type Repo } from "./checks.js";
+import { namesOf, rename, renamePath, type Names } from "./names.js";
+import * as s from "./snippets.js";
+
+export class CreateAgentError extends Error {
+  override name = "CreateAgentError";
+}
+
+export interface FilePlan {
+  /** New files: path → content. */
+  creates: Map<string, string>;
+  /** Changed files: path → full new content. */
+  edits: Map<string, string>;
+}
+
+export interface PlanOptions {
+  name: string;
+  industry: string;
+  title?: string;
+}
+
+interface Wiring {
+  file: string;
+  slot: string;
+  snippet: s.Snippet;
+  /** Shared by every scaffolded agent: inserted only when the file does not hold it already. */
+  once?: boolean;
+}
+
+/** Every marker the generator inserts above (spec "Wiring the generator edits"). */
+export const WIRING: readonly Wiring[] = [
+  { file: "apps/worker/src/agents.ts", slot: "worker-import", snippet: s.workerImport },
+  { file: "apps/worker/src/agents.ts", slot: "worker-list", snippet: s.workerList },
+  { file: "apps/api/src/registry.ts", slot: "api-import", snippet: s.apiImport },
+  { file: "apps/api/src/registry.ts", slot: "api-agents", snippet: s.apiAgents },
+  { file: "apps/api/src/registry.ts", slot: "api-mcp-servers", snippet: s.apiMcpServers },
+  { file: "apps/api/src/demo.ts", slot: "api-import", snippet: s.apiImport },
+  { file: "apps/api/src/demo.ts", slot: "api-model-activities", snippet: s.apiModelActivities, once: true },
+  { file: "apps/api/src/demo.ts", slot: "api-demo-start", snippet: s.apiDemoStart },
+  { file: "apps/web/src/live/graphs.ts", slot: "web-graphs", snippet: s.webGraphs },
+  { file: "apps/web/src/domain/index.ts", slot: "web-domain-import", snippet: s.webDomainImport },
+  { file: "apps/web/src/domain/index.ts", slot: "web-domain", snippet: s.webDomain },
+  { file: "scripts/lib/k8s.sh", slot: "budgets", snippet: s.budgets },
+  { file: "scripts/lib/k8s.sh", slot: "mcp-wait", snippet: s.mcpWait },
+  { file: "scripts/local/apply-k8s.sh", slot: "build-push", snippet: s.buildPush("local") },
+  { file: "scripts/gke/apply-k8s.sh", slot: "build-push", snippet: s.buildPush("gke") },
+  { file: "platform/mcp/kustomization.yaml", slot: "mcp-resources", snippet: s.mcpResources },
+  { file: "platform/k8s/overlays/local/kustomization.yaml", slot: "image-replacements", snippet: s.imageReplacements },
+  { file: "platform/k8s/overlays/gke/kustomization.yaml", slot: "image-replacements", snippet: s.imageReplacements },
+  { file: "platform/k8s/overlays/local/images.env.example", slot: "images", snippet: s.images("local") },
+  { file: "platform/k8s/overlays/gke/images.env.example", slot: "images", snippet: s.images("gke") },
+];
+
+const AGENT_TEMPLATE = "templates/agent";
+const MCP_TEMPLATE = "templates/mcp-server";
+const SHEET_TEMPLATE = "apps/web/src/domain/starter.tsx";
+const SKIP = new Set(["node_modules", "dist"]);
+const PLANNED_FILES = new Set(["business-case.md", "README.md"]);
+
+const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const markerRe = (slot: string) => new RegExp(`^([ \\t]*)(?:\\/\\/|#) create-agent: ${escape(slot)}[ \\t]*$`, "gm");
+
+/** How many `create-agent: <slot>` marker lines the text holds. */
+export const markerCount = (text: string, slot: string): number => [...text.matchAll(markerRe(slot))].length;
+
+/** The text with the snippet inserted above the slot's one marker, each line at the marker's indentation. */
+function insertAbove(text: string, file: string, slot: string, snippet: string): string {
+  const found = [...text.matchAll(markerRe(slot))];
+  if (found.length !== 1) {
+    throw new CreateAgentError(`${file}: expected one "create-agent: ${slot}" marker, found ${found.length}. Restore it (see docs/golden-path.md) and run again; nothing was written.`);
+  }
+  const m = found[0]!;
+  const indent = m[1] ?? "";
+  const block = snippet.replace(/^(?=.)/gm, indent);
+  return text.slice(0, m.index) + block + text.slice(m.index);
+}
+
+/** Every file under a template folder, as paths relative to it (build output and installs left out). */
+function walk(repo: Repo, dir: string, rel = ""): string[] {
+  const out: string[] = [];
+  for (const entry of repo.list(rel ? `${dir}/${rel}` : dir).sort()) {
+    if (SKIP.has(entry) || entry.endsWith(".tsbuildinfo")) continue;
+    const path = rel ? `${rel}/${entry}` : entry;
+    if (repo.read(`${dir}/${path}`) !== undefined) out.push(path);
+    else out.push(...walk(repo, dir, path));
+  }
+  return out;
+}
+
+const kindOf = (path: string) => (path.endsWith(".md") ? "markdown" : "code");
+
+/** A template file as the new agent's file: its own location in repo paths, then every spelling of the name. */
+function transform(text: string, path: string, n: Names, agentDir: string, depthUp: boolean): string {
+  let out = text.replaceAll(AGENT_TEMPLATE, agentDir).replaceAll(MCP_TEMPLATE, `apps/mcp-${n.kebab}`);
+  // templates/agent sits two folders below the root; agents/<industry>/<name> sits three.
+  if (depthUp) out = out.replace(/(^|[^./\w])\.\.\/\.\.\/(?=tsconfig\.base\.json|packages\/|apps\/|agents\/|platform\/|scripts\/|templates\/|node_modules\/)/gm, "$1../../../");
+  return rename(out, n, kindOf(path));
+}
+
+const isPrimitive = (v: unknown) => v === null || typeof v !== "object";
+
+/**
+ * JSON in the repo's hand-written tsconfig style: an object inside an array on one line when its values are
+ * plain, an array on one line when it fits in 80 characters, everything else one entry per line (2-space indent).
+ */
+export function formatTsconfig(value: unknown, indent = ""): string {
+  const inner = `${indent}  `;
+  if (Array.isArray(value)) {
+    if (value.every(isPrimitive)) return `[${value.map((v) => JSON.stringify(v)).join(", ")}]`;
+    const items = value.map((v) =>
+      v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(isPrimitive)
+        ? `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${JSON.stringify(x)}`).join(", ")} }`
+        : formatTsconfig(v, inner),
+    );
+    const oneLine = `[${items.join(", ")}]`;
+    if (!items.some((i) => i.includes("\n")) && oneLine.length <= 80) return oneLine;
+    return `[\n${items.map((i) => `${inner}${i}`).join(",\n")}\n${indent}]`;
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value).map(([k, v]) => `${inner}${JSON.stringify(k)}: ${formatTsconfig(v, inner)}`);
+    return entries.length ? `{\n${entries.join(",\n")}\n${indent}}` : "{}";
+  }
+  return JSON.stringify(value);
+}
+
+function editJson(repo: Repo, file: string, change: (json: any) => void): string {
+  const text = repo.read(file);
+  if (text === undefined) throw new CreateAgentError(`${file} is missing; nothing was written.`);
+  let json: any;
+  try {
+    json = JSON.parse(text);
+  } catch (error) {
+    throw new CreateAgentError(`${file} is not plain JSON (${(error as Error).message}); nothing was written.`);
+  }
+  change(json);
+  // package.json is written as pnpm writes it; tsconfig files keep their hand-written shape.
+  return `${file.endsWith("package.json") ? JSON.stringify(json, null, 2) : formatTsconfig(json)}\n`;
+}
+
+const addReference = (path: string) => (json: any) => {
+  json.references = [...(json.references ?? []), { path }];
+};
+const addDependency = (pkg: string) => (json: any) => {
+  const deps = { ...(json.dependencies ?? {}), [pkg]: "workspace:*" };
+  json.dependencies = Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)));
+};
+
+export function planAgent(repo: Repo, opts: PlanOptions): FilePlan {
+  const { name, industry, title } = opts;
+  if (title !== undefined) {
+    if (/starter/i.test(title)) throw new CreateAgentError(`--title "${title}" contains "starter", which the generator replaces in the templates; choose another title.`);
+    if (!title.trim() || /[\u0000-\u001f\u007f]/.test(title)) throw new CreateAgentError("--title must be one line of text.");
+  }
+  const check = checkName(repo, name, industry);
+  if (!check.ok) throw new CreateAgentError(check.error);
+  const n = namesOf(name, title);
+  const agentDir = `agents/${industry}/${n.kebab}`;
+
+  const creates = new Map<string, string>();
+  const add = (template: string, target: string, depthUp: boolean) => {
+    const text = repo.read(template);
+    if (text === undefined) throw new CreateAgentError(`${template} is missing; nothing was written.`);
+    creates.set(target, transform(text, target, n, agentDir, depthUp));
+  };
+  for (const rel of walk(repo, AGENT_TEMPLATE)) {
+    const target = `${agentDir}/${renamePath(rel, n)}`;
+    // A planned agent keeps the business case (and README) its owner already wrote.
+    if (check.planned && PLANNED_FILES.has(rel) && repo.read(target) !== undefined) continue;
+    add(`${AGENT_TEMPLATE}/${rel}`, target, true);
+  }
+  for (const rel of walk(repo, MCP_TEMPLATE)) {
+    const target = rel.startsWith("k8s/") ? `platform/mcp/${n.kebab}/${renamePath(rel.slice(4), n)}` : `apps/mcp-${n.kebab}/${renamePath(rel, n)}`;
+    add(`${MCP_TEMPLATE}/${rel}`, target, false);
+  }
+  add(SHEET_TEMPLATE, `apps/web/src/domain/${n.kebab}.tsx`, false);
+  for (const path of creates.keys()) {
+    if (repo.read(path) !== undefined) throw new CreateAgentError(`${path} already exists; nothing was written.`);
+  }
+
+  const edits = new Map<string, string>();
+  for (const w of WIRING) {
+    const text = edits.get(w.file) ?? repo.read(w.file);
+    if (text === undefined) throw new CreateAgentError(`${w.file} is missing; nothing was written.`);
+    const snippet = w.snippet(n, industry);
+    const present = w.once === true && text.split("\n").some((l) => l.trim() === snippet.trim());
+    // Inserting nothing still requires the slot's one marker.
+    edits.set(w.file, insertAbove(text, w.file, w.slot, present ? "" : snippet));
+  }
+  edits.set("tsconfig.json", editJson(repo, "tsconfig.json", (j) => (addReference(agentDir)(j), addReference(`apps/mcp-${n.kebab}`)(j))));
+  for (const app of ["apps/worker", "apps/api"]) {
+    edits.set(`${app}/package.json`, editJson(repo, `${app}/package.json`, addDependency(`@agents/${n.kebab}`)));
+    edits.set(`${app}/tsconfig.json`, editJson(repo, `${app}/tsconfig.json`, addReference(`../../${agentDir}`)));
+  }
+  // A file whose only wiring was already present is not an edit.
+  for (const [path, text] of edits) if (repo.read(path) === text) edits.delete(path);
+  return { creates, edits };
+}

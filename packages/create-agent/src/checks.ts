@@ -49,7 +49,11 @@ export function checkName(repo: Repo, name: string, industry: string): CheckResu
   if (repo.list("apps").includes(`mcp-${name}`)) return fail(`apps/mcp-${name}/ already exists.`);
   if (repo.list("platform/mcp").includes(name)) return fail(`platform/mcp/${name}/ already exists.`);
 
-  const registry = repo.read(REGISTRY) ?? "";
+  // The prefix and id checks below read the registry; without it they would pass silently.
+  const registry = repo.read(REGISTRY);
+  if (registry === undefined) return fail(`${REGISTRY} is missing; the generator cannot check the name against the portal's agents.`);
+  const casePrefixes = matches(registry, /\bcasePrefix:\s*"([^"]+)"/g);
+  if (casePrefixes.length === 0) return fail(`${REGISTRY} lists no casePrefix; the generator cannot check the name against the portal's case prefixes.`);
   if (!planned) {
     if (matches(registry, /\bid:\s*"([^"]+)"/g).includes(name)) return fail(`"${name}" is already a registry id in ${REGISTRY}.`);
   }
@@ -64,7 +68,7 @@ export function checkName(repo: Repo, name: string, industry: string): CheckResu
 
   // The API finds a case's agent by startsWith(casePrefix), so prefixes must not nest.
   const candidate = `${name}-`;
-  const prefixes = [...matches(registry, /\bcasePrefix:\s*"([^"]+)"/g), STARTER_PREFIX];
+  const prefixes = [...casePrefixes, STARTER_PREFIX];
   for (const p of prefixes) {
     if (candidate.startsWith(p) || p.startsWith(candidate)) {
       return fail(`The case prefix "${candidate}" overlaps the existing prefix "${p}"; the API routes cases by prefix.`);

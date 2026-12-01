@@ -92,6 +92,11 @@ const registry = `
   { id: "research-summarize", built: true, taskQueue: "research-summarize", casePrefix: "research-" },
 `;
 const repo = fakeRepo({
+  "pnpm-workspace.yaml": 'packages:\n  - packages/*\n  - apps/*\n  - agents/*/*        # agents/<industry>/<agent>\n\nallowBuilds:\n  "@swc/core": false\n',
+  "packages/agent-kit/package.json": '{ "name": "@agents/agent-kit" }',
+  "apps/api/package.json": '{ "name": "@agents/api" }',
+  "apps/mcp-docs/package.json": '{ "name": "@agents/mcp-docs" }',
+  "packages/mcp-server-kit/package.json": '{ "name": "@agents/mcp-server-kit" }',
   "apps/api/src/registry.ts": registry,
   "agents/general/README.md": "",
   "agents/general/research-summarize/src/agent.config.ts": 'taskQueue: "research-summarize"',
@@ -125,11 +130,22 @@ describe("checkName", () => {
     ["infra-only", /platform\/mcp/],
     ["unmarked-entry", /already a built agent/],
     ["cve-queue", /task queue/],
+    ["api", /@agents\/api is already a workspace package \(apps\/api\/package\.json\)/],
+    ["agent-kit", /@agents\/agent-kit is already a workspace package/],
+    ["docs", /mcp-docs/],
+    ["server-kit", /@agents\/mcp-server-kit is already a workspace package \(packages\/mcp-server-kit\/package\.json\)/],
   ])("refuses %s", (name, re) => {
     expect(err(name)).toMatch(re);
   });
   it("refuses an agent that exists in another industry", () => {
     expect(err("research-summarize", "technology")).toMatch(/already exists in agents\/general/);
+  });
+  it("names the industry of a planned folder elsewhere", () => {
+    expect(err("aml-alert-investigator", "general")).toMatch(/run again with --industry financial-services/);
+  });
+  it("refuses when the workspace file is missing, rather than passing unchecked", () => {
+    const r = checkName({ ...repo, read: (p) => (p === "pnpm-workspace.yaml" ? undefined : repo.read(p)) }, "vendor-onboarding", "general");
+    expect(r.ok ? "" : r.error).toMatch(/pnpm-workspace\.yaml is missing/);
   });
   it("refuses an unknown industry", () => {
     expect(err("vendor-onboarding", "space-mining")).toMatch(/Unknown industry/);
@@ -169,6 +185,7 @@ describe("checkName against the real repo", () => {
     expect(checkName(real, "research-summarize", "general").ok).toBe(false);
     expect(checkName(real, "cve-scan", "technology").ok).toBe(false);
     expect(checkName(real, "vendor-onboarding", "general")).toEqual({ ok: true, planned: false });
+    for (const name of ["api", "worker", "web", "agent-kit", "skills", "telemetry", "create-agent", "mcp-server-kit"]) expect(checkName(real, name, "general").ok, name).toBe(false);
   });
   it("treats a planned agent folder as fill-in-able", () => {
     expect(checkName(real, "aml-alert-investigator", "financial-services")).toEqual({ ok: true, planned: true });

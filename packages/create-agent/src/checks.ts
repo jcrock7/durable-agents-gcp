@@ -104,14 +104,6 @@ export function checkName(repo: Repo, name: string, industry: string): CheckResu
     }
   }
 
-  // The agent becomes @agents/<name> and its server @agents/mcp-<name>: neither may be a package already.
-  const packages = workspacePackages(repo);
-  if (packages === undefined) return fail(`${WORKSPACE} is missing; the generator cannot check the name against the workspace's packages.`);
-  for (const pkg of [`@agents/${name}`, `@agents/mcp-${name}`]) {
-    const at = packages.get(pkg);
-    if (at) return fail(`${pkg} is already a workspace package (${at}/package.json); choose another name.`);
-  }
-
   if (repo.list("apps").includes(`mcp-${name}`)) return fail(`apps/mcp-${name}/ already exists.`);
   if (repo.list("platform/mcp").includes(name)) return fail(`platform/mcp/${name}/ already exists.`);
 
@@ -145,6 +137,14 @@ export function checkName(repo: Repo, name: string, industry: string): CheckResu
     if (candidate.startsWith(p) || p.startsWith(candidate)) {
       return fail(`The case prefix "${candidate}" overlaps the existing prefix "${p}"; the API routes cases by prefix.`);
     }
+  }
+
+  // The agent becomes @agents/<name> and its server @agents/mcp-<name>: neither may be a package already.
+  const packages = workspacePackages(repo);
+  if (packages === undefined) return fail(`${WORKSPACE} is missing; the generator cannot check the name against the workspace's packages.`);
+  for (const pkg of [`@agents/${name}`, `@agents/mcp-${name}`]) {
+    const at = packages.get(pkg);
+    if (at) return fail(`${pkg} is already a workspace package (${at}/package.json); choose another name.`);
   }
 
   return { ok: true, planned };

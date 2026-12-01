@@ -50,9 +50,9 @@ function workspaceDirs(base: string): string[] {
   return dirs;
 }
 
-/** The repo's tracked files, plus the real build output (dist, tsbuildinfo) so tsc -b has little to redo. */
+/** The repo's tracked and untracked (not ignored) files, plus the real build output (dist, tsbuildinfo) so tsc -b has little to redo. */
 function copyRepo(dest: string) {
-  const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, maxBuffer: 64 * 1024 * 1024 }).toString().split("\0").filter(Boolean);
+  const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, maxBuffer: 64 * 1024 * 1024 }).toString().split("\0").filter(Boolean);
   for (const f of tracked) {
     if (!existsSync(join(root, f))) continue; // deleted in the working tree
     cpSync(join(root, f), join(dest, f), { recursive: true, preserveTimestamps: true });

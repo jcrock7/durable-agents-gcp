@@ -68,8 +68,9 @@ const GOOD: Proposal = { outcome: "approved", rationale: "A licence renewal fits
 describe("activities", () => {
   it("readItem returns the item through the allow-listed tool", async () => {
     const acts = createActivities({ models: modelsOf(answering(GOOD)), connect });
-    const item = await env().run(acts.readItem, { itemId: SAMPLE.id });
+    const { item, calls } = await env().run(acts.readItem, { itemId: SAMPLE.id });
     expect(item).toEqual(SAMPLE);
+    expect(calls).toMatchObject([{ ref: "starter:get_item", caller: "workflow", outcome: "ok", args: { item_id: SAMPLE.id } }]);
     expect(toolCalls).toEqual([{ server: "starter", tool: "get_item", args: { item_id: SAMPLE.id } }]);
   });
 
@@ -143,8 +144,8 @@ describe("activities", () => {
   it("recordDecision is safe to retry", async () => {
     const acts = createActivities({ models: modelsOf(answering(GOOD)), connect });
     const input = { caseId: "starter-case-1", itemId: SAMPLE.id, outcome: "approved" };
-    expect(await env().run(acts.recordDecision, input)).toEqual({ repeated: false });
-    expect(await env().run(acts.recordDecision, { ...input, note: "second attempt" })).toEqual({ repeated: true });
+    expect(await env().run(acts.recordDecision, input)).toMatchObject({ repeated: false, calls: [{ ref: "starter:record_decision", outcome: "ok" }] });
+    expect(await env().run(acts.recordDecision, { ...input, note: "second attempt" })).toMatchObject({ repeated: true });
     expect(store.get("starter-case-1")).toMatchObject({ itemId: SAMPLE.id, outcome: "approved", note: "" });
     expect(toolCalls.map((c) => c.tool)).toEqual(["record_decision", "record_decision"]);
   });

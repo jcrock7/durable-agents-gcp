@@ -56,6 +56,8 @@ export const WIRING: readonly Wiring[] = [
 const AGENT_TEMPLATE = "templates/agent";
 const MCP_TEMPLATE = "templates/mcp-server";
 const SHEET_TEMPLATE = "apps/web/src/domain/starter.tsx";
+/** A generic avatar, copied for each agent so its developer can draw their own. */
+const AVATAR_TEMPLATE = "apps/web/public/avatars/starter.svg";
 const SKIP = new Set(["node_modules", "dist"]);
 const PLANNED_FILES = new Set(["business-case.md", "README.md"]);
 
@@ -175,6 +177,7 @@ export function planAgent(repo: Repo, opts: PlanOptions): FilePlan {
     add(`${MCP_TEMPLATE}/${rel}`, target, false);
   }
   add(SHEET_TEMPLATE, `apps/web/src/domain/${n.kebab}.tsx`, false);
+  add(AVATAR_TEMPLATE, `apps/web/public/avatars/${n.kebab}.svg`, false);
   for (const path of creates.keys()) {
     if (repo.read(path) !== undefined) throw new CreateAgentError(`${path} already exists; nothing was written.`);
   }

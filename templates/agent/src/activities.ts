@@ -13,6 +13,7 @@ import {
   type createModels,
   type McpCallResult,
   type McpConnection,
+  type ToolCallRecord,
 } from "@agents/agent-kit";
 import { generateText, Output } from "ai";
 import { agentConfig } from "./agent.config.js";
@@ -41,13 +42,15 @@ function json(result: McpCallResult): unknown {
 /**
  * Every side effect of the agent. Each runs as a Temporal activity: retried by policy, never
  * repeated once complete. Tools are reached only through an allow-listed MCP toolbox (ADR-0020);
- * the model is reached only through LiteLLM, by alias.
+ * the model is reached only through LiteLLM, by alias. Each tool activity returns the calls it
+ * made, so they land in the workflow history and the portal's audit trail.
  */
 export function createActivities({ models, connect = (server) => connectHttp(server), skillRoots = defaultSkillRoots() }: ActivityDeps) {
-  const withToolbox = async <T>(fn: (toolbox: McpToolbox) => Promise<T>): Promise<T> => {
+  const withToolbox = async <T>(fn: (toolbox: McpToolbox) => Promise<T>): Promise<T & { calls: ToolCallRecord[] }> => {
     const toolbox = new McpToolbox({ policy: agentConfig.tools, connect });
     try {
-      return await fn(toolbox);
+      const value = await fn(toolbox);
+      return { ...value, calls: toolbox.calls };
     } catch (error) {
       throw toActivityFailure(error);
     } finally {
@@ -57,8 +60,8 @@ export function createActivities({ models, connect = (server) => connectHttp(ser
 
   return {
     /** 1. Read the item through the allow-listed get_item tool. */
-    async readItem(input: { itemId: string }): Promise<Item> {
-      return withToolbox(async (t) => Item.parse(json(await t.call("starter:get_item", { item_id: input.itemId }, "workflow"))));
+    async readItem(input: { itemId: string }): Promise<{ item: Item; calls: ToolCallRecord[] }> {
+      return withToolbox(async (t) => ({ item: Item.parse(json(await t.call("starter:get_item", { item_id: input.itemId }, "workflow"))) }));
     },
 
     /** 2. Propose an outcome for the item, or revise the previous proposal with a reviewer's feedback. */
@@ -90,7 +93,7 @@ export function createActivities({ models, connect = (server) => connectHttp(ser
     },
 
     /** 5. Record the decision through the workflow-only record_decision tool. Safe to retry: the server keys it by case id. */
-    async recordDecision(input: { caseId: string; itemId: string; outcome: string; note?: string }): Promise<{ repeated: boolean }> {
+    async recordDecision(input: { caseId: string; itemId: string; outcome: string; note?: string }): Promise<{ repeated: boolean; calls: ToolCallRecord[] }> {
       return withToolbox(async (t) => {
         const args = { case_id: input.caseId, item_id: input.itemId, outcome: input.outcome, note: input.note ?? "" };
         const recorded = json(await t.call("starter:record_decision", args, "workflow")) as { repeated?: unknown };

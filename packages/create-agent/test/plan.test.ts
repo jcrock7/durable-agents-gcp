@@ -91,6 +91,7 @@ describe("planAgent", () => {
     expect(c.has(`platform/mcp/${NAME}/kustomization.yaml`)).toBe(true);
     expect(c.get(`apps/web/src/domain/${NAME}.tsx`)).toContain("export function ProbeAgentCase(");
     expect(c.get(`apps/web/src/domain/${NAME}.tsx`)).toContain('"/api/demo/probe-agent-sample"');
+    expect(c.get(`apps/web/public/avatars/${NAME}.svg`)).toBe(real.read("apps/web/public/avatars/starter.svg"));
     expect([...c.keys()].some((p) => /\/(node_modules|dist)\/|tsbuildinfo/.test(p))).toBe(false);
 
     const e = plan.edits;
@@ -104,6 +105,7 @@ describe("planAgent", () => {
     }
     expect(e.get("apps/worker/src/agents.ts")).toContain('import { probeAgentAgent } from "@agents/probe-agent";');
     expect(e.get("apps/api/src/registry.ts")).toContain('{ name: "mcp-probe-agent", kind: "Custom · stub tools" },');
+    expect(e.get("apps/api/src/registry.ts")).toContain('    avatar: "probe-agent.svg",');
     expect(e.get("apps/api/src/demo.ts")).toContain('app.post("/api/demo/probe-agent-sample"');
     expect(e.get("scripts/lib/k8s.sh")).toContain('  "probe-agent=2"\n  # create-agent: budgets');
     expect(e.get("platform/k8s/overlays/gke/images.env.example")).toContain("MCP_PROBE_AGENT_IMAGE=us-central1-docker.pkg.dev/your-project-id/agents/mcp-probe-agent:abc1234");
@@ -118,8 +120,7 @@ describe("planAgent", () => {
     const left: string[] = [];
     for (const [p, text] of plan.creates) for (const l of text.split("\n")) if (/starter|Starter|STARTER/.test(l)) left.push(`${p}: ${l}`);
     for (const [p, text] of plan.edits) {
-      // The registry entry points at the shared generic avatar until the developer draws one (spec "Portal").
-      for (const l of added(real.read(p)!, text)) if (/starter|Starter|STARTER/.test(l) && l.trim() !== 'avatar: "starter.svg",') left.push(`${p}: ${l}`);
+      for (const l of added(real.read(p)!, text)) if (/starter|Starter|STARTER/.test(l)) left.push(`${p}: ${l}`);
     }
     expect(left).toEqual([]);
   });

@@ -28,7 +28,7 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
   const { itemId } = parsed.data;
   const caseId = workflowInfo().workflowId;
 
-  const state: CaseState = { stage: "reading", status: null, itemId, timeline: [], usage: [], sources: [] };
+  const state: CaseState = { stage: "reading", status: null, itemId, ref: itemId, timeline: [], usage: [], sources: [], toolCalls: [] };
   setHandler(caseStateQuery, () => state);
   const review = new ReviewGate({ allowEscalate: true });
 
@@ -58,14 +58,16 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
   async function record(proposal: Proposal, by: string, note?: string): Promise<CaseResult> {
     state.stage = "recording";
     state.decision = { by, outcome: proposal.outcome, ...(note ? { note } : {}) };
-    const { repeated } = await recordDecision({ caseId, itemId, outcome: proposal.outcome, ...(note ? { note } : {}) });
+    const { repeated, calls } = await recordDecision({ caseId, itemId, outcome: proposal.outcome, ...(note ? { note } : {}) });
+    state.toolCalls.push(...calls);
     step("Record decision", repeated ? `${proposal.outcome} (already recorded)` : proposal.outcome);
     return finish(proposal.outcome, proposal.outcome);
   }
 
   try {
     // 1. Read the item.
-    const item = await readItem({ itemId });
+    const { item, calls } = await readItem({ itemId });
+    state.toolCalls.push(...calls);
     state.item = item;
     state.sources = [{ id: 1, label: `${item.id}, read with get_item`, ref: item.id }];
     step("Read item", item.id);

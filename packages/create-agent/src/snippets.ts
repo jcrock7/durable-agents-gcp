@@ -25,7 +25,7 @@ export const apiAgents: Snippet = (n) => {
     `  purpose: "Proposes an outcome for each item",`,
     `  pattern: "Propose, route, review",`,
     `  blurb: "Reads an item through its tools, proposes an outcome, and asks a person to approve where the rules require it before recording the decision.",`,
-    `  avatar: "starter.svg",`,
+    `  avatar: "${n.kebab}.svg",`,
     "  built: true,",
     `  taskQueue: "${n.kebab}",`,
     `  caseType: ${c}.workflowType,`,

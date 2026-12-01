@@ -25,16 +25,21 @@ afterAll(async () => {
 const SMALL: Item = { id: "ITEM-0002", requester: "Avery Lee", amountCents: 12_000, category: "software", text: "Annual licence for a diagram editor." };
 const LARGE: Item = { id: "ITEM-0001", requester: "Sam Ortiz", amountCents: 125_000, category: "hardware", text: "Three laptops for the design team." };
 
+/** A tool call as the toolbox records it. */
+const call = (tool: string, args: Record<string, unknown>) => ({
+  id: randomUUID(), ref: `starter:${tool}`, server: "starter", tool, caller: "workflow" as const, args, outcome: "ok" as const, durationMs: 3, at: new Date().toISOString(),
+});
+
 function mockActivities(item: Item, overrides: Partial<Activities> = {}): Activities {
   return {
-    readItem: vi.fn(async () => item),
+    readItem: vi.fn(async () => ({ item, calls: [call("get_item", { item_id: item.id })] })),
     proposeOutcome: vi.fn(async ({ revision }: { revision?: { feedback: string } }) => ({
       proposal: { outcome: "approved", rationale: revision ? `Revised: ${revision.feedback}` : "Fits the category.", citedFields: ["category"] } satisfies Proposal,
       costUsd: 0.001,
       promptVersion: "test.1",
       skillVersions: { "starter-policy": "1.0.0" },
     })),
-    recordDecision: vi.fn(async () => ({ repeated: false })),
+    recordDecision: vi.fn(async (input: { caseId: string }) => ({ repeated: false, calls: [call("record_decision", { case_id: input.caseId })] })),
     ...overrides,
   } as Activities;
 }
@@ -76,6 +81,14 @@ describe("reviewStarterCase", () => {
       expect(state.route).toEqual({ needsPerson: true, reasons: ["over_amount"] });
       expect(activities.recordDecision).not.toHaveBeenCalled();
       expect(await submitReview(handle, { approved: true, reviewer: "jordan" })).toEqual({ accepted: true, draftVersion: 1 });
+      // The audit trail: both tool calls, in order, and the case's reference.
+      let done = await getCaseState(handle);
+      for (let i = 0; i < 200 && done.stage !== "done"; i++) {
+        await sleep(50);
+        done = await getCaseState(handle);
+      }
+      expect(done.ref).toBe(LARGE.id);
+      expect(done.toolCalls.map((c) => c.ref)).toEqual(["starter:get_item", "starter:record_decision"]);
     });
 
     expect(result.status).toBe("approved");

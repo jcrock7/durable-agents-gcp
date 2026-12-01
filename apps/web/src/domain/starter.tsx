@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { caseHash } from "../routes.js";
 import { caseTag, cents, costText, plain, postJson, titleCase, usd, type AnyState } from "../api.js";
 import { clock, StepStrip, stepTime, type Step } from "../StepStrip.js";
-import { Fact, KvRow, preparedLine, ReviewBar, RuleLine, type ActionProps, type CaseProps } from "../CaseParts.js";
+import { AuditTrail, callsBetween, Fact, KvRow, preparedLine, ReviewBar, RuleLine, StepCalls, type ActionProps, type CaseProps } from "../CaseParts.js";
 import { SheetColumns, SheetHead } from "../sheet.js";
 import { vocab } from "../vocab.js";
 
@@ -16,12 +16,15 @@ export function StarterCase({ detail, agent, me, onChanged }: CaseProps) {
   const timeline: AnyState[] = s.timeline ?? [];
   const sources: AnyState[] = s.sources ?? [];
   const usage: AnyState[] = s.usage ?? [];
+  // Every MCP tool call the case made (ADR-0020), shown per step and in the audit trail.
+  const calls: AnyState[] = s.toolCalls ?? [];
   const item: AnyState | undefined = s.item;
   const proposal: AnyState | undefined = s.proposal;
   const reasons: string[] = s.route?.reasons ?? [];
   const deadline = summary.needsPerson ? detail.deadline : undefined;
   const steps: Step[] = timeline.map((t, i) => {
     const mine = t.state === "now" && summary.needsPerson;
+    const stepCalls = callsBetween(timeline, calls, i);
     return {
       title: mine ? "Your Decision" : titleCase(t.name),
       result: mine ? "Nothing is recorded until you approve" : plain(String(t.detail ?? "")),
@@ -30,6 +33,7 @@ export function StarterCase({ detail, agent, me, onChanged }: CaseProps) {
       detail: [
         { label: "When", body: <span>{clock(t.at)}</span> },
         { label: "Result", body: <span>{plain(String(t.detail ?? "")) || "Done."}</span> },
+        ...(stepCalls.length ? [{ label: "What Ran", body: <StepCalls calls={stepCalls} writes={detail.writes ?? []} /> }] : []),
       ],
     };
   });
@@ -121,6 +125,8 @@ export function StarterCase({ detail, agent, me, onChanged }: CaseProps) {
           </dl>
           <StepStrip steps={steps} />
           <SheetColumns layout={layout} blocks={blocks} />
+
+          <AuditTrail state={s} calls={calls.length} sourcesLabel={v.sources} caseWord={v.case} />
         </div>
       </main>
       {summary.needsPerson && (

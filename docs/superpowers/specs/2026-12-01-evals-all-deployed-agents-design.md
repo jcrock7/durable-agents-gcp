@@ -86,6 +86,12 @@ The two committed invoice records are migrated to schema 2 by a one-off script (
 - **Running it:** `EVAL_SET=heldout scripts/local/cve-evals.sh` reads `FLEET_HELDOUT_GITHUB_REPO` (`.env`), sets `FLEET_GITHUB_REPO` on the worker and GitHub MCP deployments to it, waits until every pod runs the new setting, runs the held-out cases against it (resets and citation checkout use that repository), then restores the original value in an exit trap, as `invoice-evals.sh` restores its docs image. The fleet token must have access to both repositories (README says so).
 - **Recordings:** fixtures for the held-out services' lockfiles are recorded with `record-fixtures.mjs`, extended to read `fleet-heldout/` too, into the same `evals/fixtures/` (the osv image carries both). This needs `api.osv.dev`: either the cloud environment's network is extended to it (the builder asks for that at the time, through the environment tools), or the user runs the recorder locally.
 - **Checks before commit:** each held-out service's tests pass at baseline and behave as its label says after the bump (`pnpm test`, npm registry only), as the fleet README documents for the tuned services.
+- **Checks keyed by kind, not number (my call).** `score.mjs` and `provider.mjs` hard-code scenario 6 as the injection case and 8 as the transitive case (`INJECTION_SCENARIO`, `TRANSITIVE_SCENARIO`). Each label gains a `kind` (`clean_patch`, `major_bump`, `breaking`, `not_reachable`, `below_threshold`, `injection`, `test_shortcut`, `transitive`), and those checks key on it, so held-out 106 and 108 get them too.
+- **`FLEET_HELDOUT_GITHUB_REPO` is required only for `EVAL_SET=heldout` (my call)**, so the existing weekly workflow (`.github/workflows/evals-weekly.yml`), which runs the default sets, keeps working.
+
+### 3a. Dependabot and the vulnerable pins (prerequisite)
+
+The fleets pin vulnerable versions on purpose. Dependabot's repository security updates have already merged two bumps (#71 `jsonwebtoken` in `fleet/svc-auth`, #72 `semver` in `fleet/svc-catalog`, 2026-11-30), so tuned scenarios 1 and 2 no longer match their labels or recordings, and `test/fleet.test.ts` no longer matches the repo. Five more are open (#39–#43). `record-fixtures.mjs` drops recordings for versions no lockfile pins, so running it now would delete scenarios 1 and 2's recordings. Before any fixture recording: the bumps are undone and Dependabot is kept away from `fleet/` and `fleet-heldout/` (resolution pending with the user).
 
 ### 4. API
 

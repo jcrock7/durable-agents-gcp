@@ -11,6 +11,7 @@
     { "path": "apps/mcp-match-engine" },
     { "path": "apps/mcp-osv" },
     { "path": "templates/mcp-server" },
+    { "path": "templates/agent" },
     { "path": "apps/mcp-github" },
     { "path": "apps/mcp-sandbox-runner" },
     { "path": "apps/api" },

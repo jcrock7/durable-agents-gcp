@@ -18,6 +18,14 @@ function client() {
   return clientPromise;
 }
 
+/**
+ * An eval run's workflow id. It starts with "eval-", never the case prefix: the portal lists an agent's
+ * cases by that prefix, so eval runs stay out of it (as the invoice and research suites do).
+ */
+export function evalWorkflowId(runTag, caseId) {
+  return `eval-${runTag}-${agentConfig.name}-${caseId}`;
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function stateOf(handle) {
@@ -60,7 +68,7 @@ export default class CaseProvider {
   async callApi(_prompt, context) {
     const c = caseById(context.vars.id);
     const temporal = await client();
-    const workflowId = `${agentConfig.casePrefix}eval-${run}-${c.id}`;
+    const workflowId = evalWorkflowId(run, c.id);
     const started = Date.now();
     const handle = await temporal.workflow.start(agentConfig.workflowType, {
       taskQueue: agentConfig.taskQueue,

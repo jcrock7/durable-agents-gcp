@@ -5,6 +5,7 @@ import { generateItems, SEEDS } from "@agents/mcp-starter";
 import { describe, expect, it } from "vitest";
 import { agentConfig } from "../dist/agent.config.js";
 import { CASES, casesFor, SETS } from "../evals/cases.mjs";
+import { evalWorkflowId } from "../evals/provider.mjs";
 import { MEASURES, tally } from "../evals/report.mjs";
 import { scoreCase } from "../evals/score.mjs";
 import { selectCases } from "../evals/tests.mjs";
@@ -72,6 +73,14 @@ describe("eval cases", () => {
     expect(selectCases({ EVAL_CASES: "tuned-ITEM-0001" }).map((c: { id: string }) => c.id)).toEqual(["tuned-ITEM-0001"]);
     expect(selectCases({ EVAL_LIMIT: "3" })).toHaveLength(3);
     expect(() => selectCases({ EVAL_SET: "nope" })).toThrow(/EVAL_SET/);
+  });
+});
+
+describe("eval runs", () => {
+  it("never start with the case prefix, so the portal does not list them as cases", () => {
+    const id = evalWorkflowId("202612010930", "tuned-ITEM-0001");
+    expect(id).toBe(`eval-202612010930-${agentConfig.name}-tuned-ITEM-0001`);
+    expect(id.startsWith(agentConfig.casePrefix)).toBe(false);
   });
 });
 

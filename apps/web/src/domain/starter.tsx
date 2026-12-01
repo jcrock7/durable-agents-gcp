@@ -20,7 +20,10 @@ export function StarterCase({ detail, agent, me, onChanged }: CaseProps) {
   const calls: AnyState[] = s.toolCalls ?? [];
   const item: AnyState | undefined = s.item;
   const proposal: AnyState | undefined = s.proposal;
-  const reasons: string[] = s.route?.reasons ?? [];
+  // Why a person is needed, in the agent's words (its registry `reasons`); the raw codes when the API sent none.
+  const reasons: Array<{ key: string; text: string }> = detail.personReasons?.length
+    ? detail.personReasons.map((p) => ({ key: p.rule ?? p.label, text: p.label }))
+    : ((s.route?.reasons ?? []) as string[]).map((r) => ({ key: r, text: plain(r) }));
   const deadline = summary.needsPerson ? detail.deadline : undefined;
   const steps: Step[] = timeline.map((t, i) => {
     const mine = t.state === "now" && summary.needsPerson;
@@ -87,8 +90,8 @@ export function StarterCase({ detail, agent, me, onChanged }: CaseProps) {
         <h2 id="stops-h">{v.ruleStops}</h2>
         <ul className="rules">
           {reasons.map((r) => (
-            <RuleLine key={r} tone="note" label="Rule:">
-              {plain(r)}
+            <RuleLine key={r.key} tone="note" label="Rule:">
+              {r.text}
             </RuleLine>
           ))}
         </ul>

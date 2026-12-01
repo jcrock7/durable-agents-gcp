@@ -14,6 +14,8 @@ export interface CaseState {
   proposal?: Proposal & { version: number };
   route?: { needsPerson: boolean; reasons: string[] };
   decision?: { by: string; outcome: string; note?: string };
+  /** The person who last approved, sent back or escalated the proposal (the portal reads the approver here). */
+  reviewer?: string;
   timeline: Array<{ name: string; at: string; state: "done" | "now" | "failed"; detail?: string }>;
   usage: Array<{ step: string; costUsd: number; tokens?: number }>;
   sources: Array<{ id: number; label: string; ref: string }>;

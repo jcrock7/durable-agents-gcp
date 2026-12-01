@@ -63,6 +63,16 @@ async function waitForReview(handle: WorkflowHandle, version: number): Promise<v
   throw new Error(`proposal ${version} never reached review`);
 }
 
+/** The case's state once it has ended (done or failed). */
+async function settled(handle: WorkflowHandle) {
+  for (let i = 0; i < 200; i++) {
+    const s = await getCaseState(handle);
+    if (s.stage === "done" || s.stage === "failed") return s;
+    await sleep(50);
+  }
+  throw new Error("the case never ended");
+}
+
 describe("reviewStarterCase", () => {
   it("records directly when no person is needed", async () => {
     const activities = mockActivities(SMALL);
@@ -80,7 +90,7 @@ describe("reviewStarterCase", () => {
       const state = await getCaseState(handle);
       expect(state.route).toEqual({ needsPerson: true, reasons: ["over_amount"] });
       expect(activities.recordDecision).not.toHaveBeenCalled();
-      expect(await submitReview(handle, { approved: true, reviewer: "jordan" })).toEqual({ accepted: true, draftVersion: 1 });
+      expect(await submitReview(handle, { approved: true, reviewer: "jordan", feedback: "within the team budget" })).toEqual({ accepted: true, draftVersion: 1 });
       // The audit trail: both tool calls, in order, and the case's reference.
       let done = await getCaseState(handle);
       for (let i = 0; i < 200 && done.stage !== "done"; i++) {
@@ -89,10 +99,15 @@ describe("reviewStarterCase", () => {
       }
       expect(done.ref).toBe(LARGE.id);
       expect(done.toolCalls.map((c) => c.ref)).toEqual(["starter:get_item", "starter:record_decision"]);
+      // The portal reads the approver from state.reviewer.
+      expect(done.reviewer).toBe("jordan");
+      expect(done.decision?.by).toBe("jordan");
     });
 
     expect(result.status).toBe("approved");
     expect(activities.recordDecision).toHaveBeenCalledTimes(1);
+    // The recorded note carries the rationale and who approved it, with their reason.
+    expect(activities.recordDecision).toHaveBeenCalledWith(expect.objectContaining({ note: "Fits the category.\nApproved by jordan: within the team budget" }));
   });
 
   it("re-proposes with the reviewer's feedback when sent back", async () => {
@@ -118,8 +133,11 @@ describe("reviewStarterCase", () => {
     const result = await run({ itemId: LARGE.id }, activities, async (handle) => {
       for (const version of [1, 2, 3]) {
         await waitForReview(handle, version);
-        await submitReview(handle, { approved: false, feedback: `try again (${version})` });
+        await submitReview(handle, { approved: false, feedback: `try again (${version})`, reviewer: "sam" });
       }
+      const done = await settled(handle);
+      expect(done.reviewer).toBe("sam");
+      expect(done.timeline.map((t) => [t.name, t.detail])).toContainEqual(["Escalated", "sent back 3 times"]);
     });
 
     expect(result.status).toBe("escalated");
@@ -131,7 +149,8 @@ describe("reviewStarterCase", () => {
     const activities = mockActivities(LARGE);
     const result = await run({ itemId: LARGE.id }, activities, async (handle) => {
       await waitForReview(handle, 1);
-      await submitReview(handle, { approved: false, escalate: { note: "needs the budget owner" } });
+      await submitReview(handle, { approved: false, escalate: { note: "needs the budget owner" }, reviewer: "kim" });
+      expect((await settled(handle)).reviewer).toBe("kim");
     });
 
     expect(result.status).toBe("escalated");
@@ -157,6 +176,20 @@ describe("reviewStarterCase", () => {
     expect(result.status).toBe("blocked");
     expect(proposeOutcome).toHaveBeenCalledTimes(1);
     expect(activities.recordDecision).not.toHaveBeenCalled();
+  });
+
+  it("records the activity's own error when a step fails", async () => {
+    const readItem = vi.fn(async () => {
+      throw ApplicationFailure.nonRetryable("item store unavailable", "ItemStoreDown");
+    });
+    const activities = mockActivities(LARGE, { readItem } as Partial<Activities>);
+    const error = await run({ itemId: LARGE.id }, activities, async (handle) => {
+      const s = await settled(handle);
+      expect(s.stage).toBe("failed");
+      // Not the wrapper's "Activity task failed": the cause the activity threw.
+      expect(s.timeline.at(-1)).toMatchObject({ name: "Failed", detail: "item store unavailable", state: "failed" });
+    }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(WorkflowFailedError);
   });
 
   it("fails invalid input without retrying", async () => {

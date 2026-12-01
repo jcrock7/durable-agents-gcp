@@ -106,6 +106,11 @@ describe("planAgent", () => {
     expect(e.get("apps/worker/src/agents.ts")).toContain('import { probeAgentAgent } from "@agents/probe-agent";');
     expect(e.get("apps/api/src/registry.ts")).toContain('{ name: "mcp-probe-agent", kind: "Custom · stub tools" },');
     expect(e.get("apps/api/src/registry.ts")).toContain('    avatar: "probe-agent.svg",');
+    // Every reason code the route records has the portal's words, and alwaysFor names the category codes.
+    const entry = registryEntry(e.get("apps/api/src/registry.ts")!, NAME)!.text;
+    for (const code of ["over_amount:", "category_${category}", "proposed_rejection:"]) expect(entry).toContain(code);
+    expect(entry).toContain("alwaysFor: probeAgentConfig.approval.alwaysFor.map((category) => `category_${category}`)");
+    expect(c.get(`agents/general/${NAME}/src/route.ts`)).toMatch(/"over_amount"[\s\S]*`category_\$\{item\.category\}`[\s\S]*"proposed_rejection"/);
     expect(e.get("apps/api/src/demo.ts")).toContain('app.post("/api/demo/probe-agent-sample"');
     expect(e.get("scripts/lib/k8s.sh")).toContain('  "probe-agent=2"\n  # create-agent: budgets');
     expect(e.get("platform/k8s/overlays/gke/images.env.example")).toContain("MCP_PROBE_AGENT_IMAGE=us-central1-docker.pkg.dev/your-project-id/agents/mcp-probe-agent:abc1234");

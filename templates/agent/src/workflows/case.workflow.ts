@@ -88,6 +88,7 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
         return finish("expired");
       }
       const by = decision.reviewer ?? "reviewer";
+      state.reviewer = by;
       if (decision.escalate) {
         state.decision = { by, outcome: "escalated", note: decision.escalate.note };
         step("Escalated", decision.escalate.note);
@@ -95,13 +96,15 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
       }
       if (decision.approved) {
         step("Approved", by);
-        return await record(proposal, by, decision.feedback);
+        // The recorded note carries the rationale and who approved it, with their reason if they gave one.
+        return await record(proposal, by, `${proposal.rationale}\nApproved by ${by}${decision.feedback ? `: ${decision.feedback}` : ""}`);
       }
       const feedback = decision.feedback ?? "";
       step("Sent back", feedback);
       sentBack += 1;
       if (sentBack > agentConfig.review.maxRevisions) {
         state.decision = { by, outcome: "escalated", note: `sent back ${sentBack} times` };
+        step("Escalated", `sent back ${sentBack} times`);
         return finish("escalated");
       }
       proposal = await propose(item, { feedback, previous: proposal });
@@ -114,7 +117,9 @@ export async function reviewStarterCase(rawInput: CaseInput): Promise<CaseResult
       return finish("blocked");
     }
     state.stage = "failed";
-    step("Failed", error instanceof Error ? error.message : String(error), "failed");
+    // An activity's failure wraps the error it threw: show that one, not "Activity task failed".
+    const e = error as Error & { cause?: Error };
+    step("Failed", error instanceof Error ? (e.cause?.message ?? e.message) : String(error), "failed");
     throw error;
   }
 }

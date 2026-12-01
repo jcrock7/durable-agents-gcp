@@ -266,4 +266,9 @@ describe("generic case summary", () => {
     expect(summarize(agent, run, { stage: "proposing", invoiceId: "INV-1", usage: [] }).ref).toBe("INV-1");
     expect(summarize(agent, run, { stage: "proposing", usage: [] }).ref).toBe("inv-abc");
   });
+  it("a case's amount is its adjustment's, else its item's", () => {
+    expect(summarize(agent, run, { stage: "awaiting_review", item: { amountCents: 125_000 }, usage: [] }).amountCents).toBe(125_000);
+    expect(summarize(agent, run, { stage: "awaiting_review", adjustment: { amountCents: -4_200 }, item: { amountCents: 125_000 }, usage: [] }).amountCents).toBe(-4_200);
+    expect(summarize(agent, run, { stage: "awaiting_review", usage: [] }).amountCents).toBeUndefined();
+  });
 });

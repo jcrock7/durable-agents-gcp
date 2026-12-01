@@ -12,7 +12,7 @@
 
    `--industry` defaults to `general` and must be an existing `agents/<industry>/` folder. `--title` defaults to the name in title case. Add `--dry-run` first to see every file it would create and every line it would change. It writes nothing.
 
-   The command checks everything before it writes. If a check fails (a bad or taken name, a missing wiring marker), it stops and changes nothing.
+   The command runs every check before it writes anything. If a check fails, it stops and changes nothing. It refuses a name that is badly formed or already taken: an agent or MCP server folder, a registry id, a task queue, a case prefix that overlaps another, a workspace package (`@agents/<name>` or `@agents/mcp-<name>`, so not `api`, `worker` or `web`), or a name whose generated identifiers (`<name>Config`, `<Name>Case` and the like) already exist in a file it wires (so not `invoice`). A missing wiring marker stops it too.
 
 2. **Test.** `pnpm install && pnpm test`. No model calls, no cluster, no hand edits.
 
@@ -43,6 +43,8 @@ Some details worth knowing:
 - A gateway guardrail block ends the case as `blocked`, with nothing written.
 - Invalid input fails the case with `InvalidInput`.
 - Model output that fails its schema is retried like the other agents' (Temporal owns retries).
+- The route records reason codes (`over_amount`, `category_<category>`, `proposed_rejection`), and the generated registry entry gives the portal plain words for each in its `reasons` map. Change both together.
+- The person who approves, sends back or escalates is kept in `state.reviewer`, and the recorded note carries the rationale and who approved it.
 
 ## What to change first
 
@@ -58,11 +60,13 @@ The [starter README](../templates/agent/README.md) lists these in order. In shor
 
 ## Planned agents
 
-A "Coming soon" agent can be built in place. If `agents/<industry>/<name>/` holds only `business-case.md` (and optionally `README.md`), run `pnpm create-agent <name> --industry <industry>`. The generator keeps your files and the registry entry's name, purpose, pattern, blurb and avatar, and switches the entry to built. A folder with any other file in it is refused.
+A "Coming soon" agent can be built in place. If `agents/<industry>/<name>/` holds only `business-case.md` (and optionally `README.md`), run `pnpm create-agent <name> --industry <industry>`. The generator keeps your files and the registry entry's name, purpose, pattern, blurb, avatar and vocabulary, and switches the entry to built. A folder with any other file in it is refused. Run it with another `--industry` and the error names the right one.
 
 ## Run the evals
 
 `scripts/local/agent-evals.sh agents/<industry>/<name> [tuned|heldout|all]` runs the agent's promptfoo suite against k3d and writes `evals/RESULTS.md`. It costs cents with real models. With `LOCAL_MODELS=mock` it is free and checks only the plumbing.
+
+The held-out set's `heldOutSince` in `evals/sets.json` is the date you scaffolded the agent. Eval runs use workflow ids that start with `eval-`, not the case prefix, so they do not appear as cases in the portal.
 
 ## Paved road and off-road
 

@@ -139,3 +139,55 @@ describe("evals endpoints", () => {
     expect(agents.find((a) => a.id === "research-summarize")?.evals).toBeUndefined();
   });
 });
+
+describe("another agent's run records", () => {
+  const FINOPS = "finops-cost-sentinel";
+  // The layout agents/technology/finops-cost-sentinel/evals/record.mjs writes: its own measures, per-scenario pass rates, misses by id.
+  const finops = (over: Partial<RunRecord> = {}): RunRecord =>
+    ({
+      ...run({}),
+      runId: "20261130T0900Z-tuned",
+      agentId: FINOPS,
+      startedAt: "2026-11-30T09:00:00Z",
+      seed: 1117,
+      measures: [
+        { key: "cause", label: "Cause category matches the label", target: "85% or more", passed: 11, total: 12, rate: 11 / 12, met: true },
+        { key: "driver", label: "Top driver identified correctly", target: "90% or more", passed: 10, total: 12, rate: 10 / 12, met: false },
+        { key: "cost", label: "Cost per question, under $0.05", target: "100% under", passed: 15, total: 15, rate: 1, met: true, averageUsd: 0.008, highestUsd: 0.02, limitUsd: 0.05 },
+      ],
+      byScenario: [{ scenario: "idle_gpu", cases: 2, passedRate: 0.5, expected: "CE-A2-HIGHGPU-4G · idle" }],
+      misses: [{ id: "Q04", scenario: "commitment_expiry", failed: "driver: top driver was Compute Engine", rationale: "Compute Engine rose." }],
+      ...over,
+    }) as RunRecord;
+
+  function dirWith(agentId: string, records: unknown[]): string {
+    const dir = mkdtempSync(join(tmpdir(), "evals-"));
+    mkdirSync(join(dir, agentId, "runs"), { recursive: true });
+    records.forEach((r, i) => writeFileSync(join(dir, agentId, "runs", `${i}.json`), JSON.stringify(r)));
+    return dir;
+  }
+
+  it("validate with the agent's own measure names, scenario rates and misses keyed by id", () => {
+    const log = vi.fn();
+    const loaded = loadEvals(dirWith(FINOPS, [finops()]), FINOPS, log);
+    expect(log).not.toHaveBeenCalled();
+    expect(loaded.runs[0]!.misses).toEqual([expect.objectContaining({ id: "Q04" })]);
+    expect(loaded.runs[0]!.byScenario[0]).toMatchObject({ scenario: "idle_gpu", passedRate: 0.5 });
+  });
+
+  it("still read invoice misses keyed by invoiceId, and refuse a miss with no id", () => {
+    const log = vi.fn();
+    const inv = run({ misses: [{ invoiceId: "INV-20944", scenario: "missing_receipt", failed: "action", rationale: "x" }] as never });
+    const loaded = loadEvals(dirWith(AGENT, [inv, run({ runId: "bad", misses: [{ scenario: "s", failed: "f", rationale: "r" }] as never })]), AGENT, log);
+    expect(loaded.runs).toHaveLength(1);
+    expect(loaded.runs[0]!.misses[0]).toMatchObject({ id: "INV-20944", invoiceId: "INV-20944" });
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it("take the headline from the agent's own measure, else the first", () => {
+    expect(headline([finops()])).toMatchObject({ rate: "83.3%", passed: 10, total: 12, set: "tuned" });
+    const other = { ...finops(), agentId: "audit-evidence-collector" } as RunRecord;
+    expect(headline([other])).toMatchObject({ rate: "91.7%", passed: 11, total: 12 });
+    expect(headline([finops({ measures: finops().measures.filter((m) => m.key !== "driver") })])).toBeUndefined();
+  });
+});

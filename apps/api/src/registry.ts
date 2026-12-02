@@ -1,6 +1,7 @@
 // The agents the portal shows (ADR-0021). Built agents have a task queue and workflow types;
 // the rest are listed as "Coming soon".
 import { agentConfig as cveConfig } from "@agents/cve-remediator/config";
+import { agentConfig as finopsConfig } from "@agents/finops-cost-sentinel/config";
 import { agentConfig as invoiceConfig } from "@agents/invoice-exception-resolver/config";
 
 /**
@@ -218,11 +219,48 @@ export const AGENTS: AgentEntry[] = [
     name: "Cost Sentinel",
     purpose: "Explains cloud and GPU spend",
     pattern: "Analysis and explanation",
-    blurb: "Every Monday, explains what moved in cloud and GPU spend and why, and proposes a fix as a pull request.",
+    blurb: "Answers a plain-English question about cloud spend: what moved and why, with figures from governed queries, and proposes fixes for idle or oversized machines that a person approves. It changes nothing itself.",
     avatar: "finops-cost-sentinel.svg",
-    built: false,
-    tools: ["bigquery", "github"],
+    built: true,
+    taskQueue: finopsConfig.taskQueue,
+    caseType: "answerCostQuestion",
+    casePrefix: "cost-",
+    stateQuery: "caseState",
+    keyAlias: "agent-finops-cost-sentinel",
+    guardrails: [
+      "Billing data is read only through governed, parameterized queries: the model picks a tool and its parameters, never a SQL statement",
+      "Every figure in an answer comes from a tool result; a currency amount the model typed itself fails validation",
+      "The drivers plus an everything-else row must add up to the headline change to the cent, or the answer is flagged as not reconciled",
+      "Data and billing checks (missing export days, credits, adjustments) run before any usage explanation",
+      "Tag values and resource names are treated as untrusted data; instructions found in them block the case",
+      `Machines in production projects (${finopsConfig.waste.productionProjects.join(", ")}) are only ever rightsized or scheduled, never stopped`,
+      "The agent changes no infrastructure: recommendations are recorded for a person to approve or reject",
+      "Model calls go through the gateway, which enforces the agent's budget and checks for prompt injection",
+    ],
+    tools: ["finops-read", "finops-write"],
     models: "fast · smart",
+    schedule: {
+      reviewDays: finopsConfig.review.days,
+      onExpiry: "If nobody decides by then, the recommendations are recorded as not reviewed; nothing changes.",
+    },
+    approval: { alwaysFor: ["stop_idle", "rightsize", "schedule_hours"] },
+    writes: {
+      "github:create_branch": { label: "Change branch created", rule: "Only after a person approves the recommendations: one finops/ branch per case in the pinned repository." },
+      "github:push_files": { label: "Change file pushed", rule: "The approved changes as finops/changes/<case>.yaml, only after approval." },
+      "github:create_pull_request": { label: "Change request opened", rule: "Only after approval: the owning teams merge it, or close it to decline. The agent changes no infrastructure." },
+      "finops-write:record_answer": { label: "Answer recorded", rule: "Every answer is recorded with its evidence references as soon as it is written; recording an answer changes nothing and needs no approval." },
+      "finops-write:record_recommendation": { label: "Recommendation recorded", rule: "A recommendation is recorded as proposed when the waste scan finds it, before anyone decides; recording it changes nothing." },
+      "finops-write:set_recommendation_status": { label: "Recommendation decision recorded" },
+    },
+    caseTitle: ["{question}"],
+    vocabulary: {
+      case: "Question", cases: "Questions", sources: "Evidence", source: "Evidence Item", citePrefix: "E",
+      figures: "Change", ruleStops: "Guardrail Stops", proposal: "Recommendations", approve: "Approve Recommendations",
+      ruleName: "the reconciliation check", specialist: "Platform Lead", counterparty: "Owner",
+      searchHint: "Search by case or question",
+      sendBackHint: "Why the recommendations should not go ahead, e.g. the training job restarts next week",
+    },
+    layout: { case: { main: ["answer", "drivers", "data", "caveats", "proposal", "earlier", "sources", "followup"], margin: ["stops", "run"] } },
   },
   {
     id: "incident-commander",
@@ -279,4 +317,6 @@ export const MCP_SERVERS = [
   { name: "mcp-erp-write", kind: "MCP Toolbox · workflow only" },
   { name: "mcp-docs", kind: "Custom · document store" },
   { name: "mcp-match-engine", kind: "Custom · HPA on CPU" },
+  { name: "mcp-finops-read", kind: "MCP Toolbox · read-only role" },
+  { name: "mcp-finops-write", kind: "MCP Toolbox · workflow only" },
 ];

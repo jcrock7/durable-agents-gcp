@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@agents/cve-remediator": "workspace:*",
+    "@agents/finops-cost-sentinel": "workspace:*",
     "@agents/invoice-exception-resolver": "workspace:*",
     "@agents/telemetry": "workspace:*",
     "@fastify/static": "10.1.10",

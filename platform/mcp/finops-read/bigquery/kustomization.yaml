@@ -1,0 +1,34 @@
+# Opt-in component (M6): point mcp-finops-read at our own Cloud Billing export in BigQuery instead
+# of the synthetic bill in Postgres. Same tool names and parameters (tools.yaml here), so the agent
+# is unchanged. Before using it, run scripts/gcp/finops-bigquery.sh, which creates the finops
+# dataset's views (setup.sql) and grants this server's Kubernetes ServiceAccount read access through
+# GKE Workload Identity Federation (no key, no annotation). Then copy finops-bigquery.env.example to
+# finops-bigquery.env here (gitignored) and add the component to the GKE overlay:
+#   components:
+#     - ../../../mcp/finops-read/bigquery
+# GKE only: k3d has no Workload Identity. Not yet run against BigQuery.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+configMapGenerator:
+  # Replaces the Postgres tools with the BigQuery ones (the Deployment mounts this ConfigMap).
+  - name: mcp-finops-read-tools
+    behavior: replace
+    files:
+      - tools.yaml
+  - name: finops-bigquery
+    envs:
+      - finops-bigquery.env
+
+patches:
+  # The Postgres credentials go; the project the views live in comes in.
+  - target:
+      kind: Deployment
+      name: mcp-finops-read
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: FINOPS_BQ_PROJECT
+            valueFrom:
+              configMapKeyRef: { name: finops-bigquery, key: FINOPS_BQ_PROJECT }

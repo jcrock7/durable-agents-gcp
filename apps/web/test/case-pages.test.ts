@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../api/dist/app.js";
 import type { KubernetesSource, LiteLLMSource, RunInfo, TemporalSource } from "../../api/dist/sources.js";
 import { call, T, waiting as cveWaiting } from "../../api/test/fixtures/cve-case.js";
+import { approvedOpen as costOpen, C, dataGap as costDataGap, declined as costDeclined, waiting as costWaiting } from "../../api/test/fixtures/finops-case.js";
 import type { Agent, CaseDetail } from "../src/api.js";
 import { DOMAIN } from "../src/domain/index.js";
 
@@ -187,6 +188,10 @@ add("inv-20944", "resolveInvoiceException", invWaitingReceipt, "RUNNING", I(0));
 add("research-waiting", "researchAndSummarize", resWaiting, "RUNNING", R(0));
 add("research-old", "researchAndSummarize", resOld, "COMPLETED", R(0));
 add("research-cancelled", "researchAndSummarize", resCancelled, "TERMINATED", R(0));
+add("cost-2", "answerCostQuestion", costWaiting, "RUNNING", C(0));
+add("cost-3", "answerCostQuestion", costOpen, "RUNNING", C(0));
+add("cost-4", "answerCostQuestion", costDeclined, "COMPLETED", C(0));
+add("cost-5", "answerCostQuestion", costDataGap, "COMPLETED", C(0));
 
 const temporal: TemporalSource = {
   listRuns: vi.fn(async (q: string) => {
@@ -247,5 +252,19 @@ describe("case pages render the same from the same case", () => {
     expect(text(await render("research-waiting"))).toMatch(/Approve the brief on/);
     expect(text(await render("research-old"))).toMatch(/started before the portal kept the question/);
     expect(text(await render("research-cancelled"))).toMatch(/Cancelled by ops@example\.com/);
+    const cost = text(await render("cost-2"));
+    expect(cost).toMatch(/Why did ml-research spend go up over the last two weeks\?/);
+    expect(cost).toMatch(/Change \(compare_periods\) \+\$5,182\.18/);
+    expect(cost).toMatch(/CE-A2-HIGHGPU-4G .*\+\$4,935\.84/);
+    expect(cost).toMatch(/Everything else \+\$246\.34/);
+    expect(cost).toMatch(/gke-training-gpu-pool-1 .*\$10,717\.82/);
+    expect(cost).toMatch(/Approve Recommendations/);
+    expect(cost).toMatch(/Reject Recommendations/);
+    expect(cost).not.toMatch(/Send Back/);
+    const open = text(await render("cost-3"));
+    expect(open).toMatch(/Earlier Answers/);
+    expect(open).toMatch(/Ask a Follow-Up/);
+    expect(text(await render("cost-4"))).toMatch(/Declined .*Google Cloud only/);
+    expect(text(await render("cost-5"))).toMatch(/Missing export days\. The billing export has no rows for tw-staging on 2026-10-06 and 2026-10-07/);
   });
 });

@@ -1,0 +1,18 @@
+{
+  "tuned": {
+    "seed": 1117,
+    "heldOut": false,
+    "heldOutSince": null,
+    "frozenAtPrompt": null,
+    "exclude": [],
+    "description": "The labelled questions on the demo bill. The agent's prompts and skills are developed against these, so its score here is likely higher than on a bill it has not seen."
+  },
+  "heldout": {
+    "seed": 2207,
+    "heldOut": true,
+    "heldOutSince": "2026-11-30",
+    "frozenAtPrompt": "2026-11-30.1",
+    "exclude": [],
+    "description": "The same questions and planted causes on a bill generated from a different seed (different day-to-day noise and figures), never used to tune prompts or skills."
+  }
+}

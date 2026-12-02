@@ -36,9 +36,19 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The FinOps agent's MCP Toolbox tools are SQL statements; their tests run each one against
+      # a scratch database (agents/technology/finops-cost-sentinel/test/tools.test.ts). The runner
+      # image ships PostgreSQL with its service stopped, so no extra image is pulled.
+      - name: Start PostgreSQL for the SQL tool tests
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -q -c "ALTER USER postgres PASSWORD 'postgres'"
+
       # tsc -b, then every vitest suite. The Temporal workflow tests download Temporal's test
       # server on first use; they run against it locally with mocked activities.
       - run: pnpm test
+        env:
+          FINOPS_TEST_PG_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
 
   manifests:
     name: kustomize render and schema check

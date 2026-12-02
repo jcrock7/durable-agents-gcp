@@ -747,5 +747,10 @@ describe("github MCP server", () => {
       expect(() => assertBranch(BRANCH)).not.toThrow();
       expect(() => assertBranch("main")).toThrow(/cve\//);
     });
+
+    it("assertBranch also accepts the FinOps Cost Sentinel's finops/ change branches, and nothing else", () => {
+      expect(() => assertBranch("finops/cost-12")).not.toThrow();
+      for (const b of ["finops", "finops/", "finops/../main", "finops//x", "finopsx/y", "main"]) expect(() => assertBranch(b), b).toThrow(/finops\//);
+    });
   });
 });

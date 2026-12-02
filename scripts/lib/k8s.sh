@@ -9,6 +9,7 @@ AGENT_BUDGETS_USD=(
   "research-summarize=2"
   "invoice-exception-resolver=3"
   "cve-remediator=3"
+  "finops-cost-sentinel=3"
 )
 
 # Install the CloudNativePG operator (pinned in platform/services/postgres/operator) and wait for it.
@@ -196,6 +197,48 @@ ensure_erp_secrets() {
     apply_secret "$name" kubernetes.io/basic-auth "username=${user}" "password=$(random_password 32)"
     log "created Secret ${name}"
   done
+}
+
+# Postgres logins for the FinOps Cost Sentinel's MCP servers: finops_reader for finops-read,
+# finops_writer for finops-write. Synthetic data, so random passwords kept in the cluster, as above.
+ensure_finops_secrets() {
+  local pair name user
+  for pair in pg-finops-reader:finops_reader pg-finops-writer:finops_writer; do
+    name="${pair%%:*}"
+    user="${pair##*:}"
+    kubectl -n "$NS" get secret "$name" >/dev/null 2>&1 && continue
+    apply_secret "$name" kubernetes.io/basic-auth "username=${user}" "password=$(random_password 32)"
+    log "created Secret ${name}"
+  done
+}
+
+# Load the FinOps Cost Sentinel's synthetic bill (schema, grants and data) into database "finops".
+# The seed SQL is generated on this machine from the agent's seeded generator (same seed, same
+# bill; no image carries it) and piped into the Postgres primary.
+#   load_finops          load if the bill has no tables yet
+#   load_finops force    drop and reload (resets every recorded answer and recommendation)
+# FINOPS_SEED picks the generator seed (default 1117, the demo bill; the eval sets are in
+# agents/technology/finops-cost-sentinel/evals/sets.json).
+load_finops() {
+  local primary loaded out
+  kubectl -n "$NS" wait database.postgresql.cnpg.io/finops --for=jsonpath='{.status.applied}'=true --timeout=5m >/dev/null \
+    || die "database finops not created: kubectl -n $NS describe database finops"
+  primary="$(kubectl -n "$NS" get cluster.postgresql.cnpg.io/agents-pg -o jsonpath='{.status.currentPrimary}')"
+  loaded="$(kubectl -n "$NS" exec "$primary" -c postgres -- psql -tAq finops -c "select to_regclass('finops.costs') is not null")"
+  if [[ "$loaded" == "t" && "${1:-}" != "force" ]]; then
+    log "synthetic bill already loaded (scripts/local/finops-load.sh reloads it)"
+    return 0
+  fi
+  require_cmd node pnpm
+  log "generating the synthetic bill"
+  (cd "$REPO_ROOT" && pnpm install --frozen-lockfile >/dev/null && pnpm exec tsc -b agents/technology/finops-cost-sentinel)
+  out="$(mktemp -d)"
+  node "${REPO_ROOT}/agents/technology/finops-cost-sentinel/dist/data/cli.js" "$out" "${FINOPS_SEED:-1117}" >/dev/null
+  log "loading the synthetic bill (seed ${FINOPS_SEED:-1117}) into database finops"
+  kubectl -n "$NS" exec -i "$primary" -c postgres -- psql -q -v ON_ERROR_STOP=1 -d finops >/dev/null < "${out}/seed.sql"
+  rm -rf "$out"
+  log "synthetic bill: $(kubectl -n "$NS" exec "$primary" -c postgres -- psql -tAq finops -c \
+    "select count(*) || ' cost rows, ' || (select count(*) from finops.resources) || ' resources' from finops.costs")"
 }
 
 # Load the synthetic ERP (schema, grants and data) into database "erp". The seed SQL is generated
@@ -409,7 +452,7 @@ set_docs_image() {
 # Wait for the MCP servers.
 wait_for_mcp() {
   local d
-  for d in mcp-erp-read mcp-erp-write mcp-docs mcp-match-engine mcp-osv mcp-github mcp-sandbox-runner; do
+  for d in mcp-erp-read mcp-erp-write mcp-finops-read mcp-finops-write mcp-docs mcp-match-engine mcp-osv mcp-github mcp-sandbox-runner; do
     if [[ "$d" == mcp-github ]] && ! kubectl -n "$NS" get secret mcp-github-token >/dev/null 2>&1; then
       warn "mcp-github skipped: Secret mcp-github-token does not exist (set FLEET_GITHUB_TOKEN and FLEET_GITHUB_REPO in .env and apply again)"
       continue
@@ -417,7 +460,7 @@ wait_for_mcp() {
     kubectl -n "$NS" rollout status "deployment/$d" --timeout=3m >/dev/null \
       || warn "$d not ready yet: kubectl -n $NS logs deploy/$d"
   done
-  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-docs, mcp-match-engine, mcp-osv, mcp-github, mcp-sandbox-runner (check: scripts/local/mcp-verify.sh, scripts/local/sandbox-verify.sh)"
+  log "MCP servers ready: mcp-erp-read, mcp-erp-write, mcp-finops-read, mcp-finops-write, mcp-docs, mcp-match-engine, mcp-osv, mcp-github, mcp-sandbox-runner (check: scripts/local/mcp-verify.sh, scripts/local/sandbox-verify.sh)"
 }
 
 # The portal API's LiteLLM key (Secret litellm-portal-key, PORTAL_LITELLM_KEY): a user with the

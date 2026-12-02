@@ -1,6 +1,7 @@
 // Eval runs for the portal's Evals page: the sets (agents/<industry>/<agent>/evals/sets.json) and
 // one record per complete eval run (evals/runs/*.json, written by the agent's report.mjs), read
-// from <evalsDir>/<agentId>/. A file that is not a valid record is skipped, never fatal.
+// from <evalsDir>/<agentId>/. A file that is not a valid record is skipped, never fatal. The record
+// layout (schema 1) is shared by every agent; each agent names its own measures and scenarios.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
@@ -8,7 +9,8 @@ import { z } from "zod";
 const rate = z.number().min(0).max(1).nullable();
 
 export const MeasureSchema = z.object({
-  key: z.enum(["type", "action", "citations", "person", "cost", "durability"]),
+  /** The agent's own measure name: "action" and "type" for the invoice agent, "driver" and "cause" for the cost agent. */
+  key: z.string().min(1),
   label: z.string(),
   target: z.string(),
   passed: z.number().int().nullable(),
@@ -40,9 +42,25 @@ export const RunRecordSchema = z.object({
   totalCostUsd: z.number().nullable(),
   measures: z.array(MeasureSchema),
   byScenario: z.array(
-    z.object({ scenario: z.string(), cases: z.number().int(), typeRate: rate, actionRate: rate, blockedRate: rate, expected: z.string() }),
+    z.object({
+      scenario: z.string(),
+      cases: z.number().int(),
+      /** The invoice agent's rates per scenario. */
+      typeRate: rate.optional(),
+      actionRate: rate.optional(),
+      blockedRate: rate.optional(),
+      /** Cases in the scenario that passed every check, for agents that record that instead. */
+      passedRate: rate.optional(),
+      expected: z.string(),
+    }),
   ),
-  misses: z.array(z.object({ invoiceId: z.string(), scenario: z.string(), failed: z.string(), rationale: z.string() })),
+  /** One per case that failed a check. `id` names the case; invoice records written before it name it `invoiceId`. */
+  misses: z.array(
+    z
+      .object({ id: z.string().min(1).optional(), invoiceId: z.string().min(1).optional(), scenario: z.string(), failed: z.string(), rationale: z.string() })
+      .refine((m) => m.id !== undefined || m.invoiceId !== undefined, { message: "a miss needs an id" })
+      .transform((m) => ({ ...m, id: (m.id ?? m.invoiceId)! })),
+  ),
   backfilled: z.boolean(),
   source: z.string().nullable(),
   notes: z.array(z.string()),
@@ -132,12 +150,27 @@ export function evalsResponse(agentId: string, { sets, runs }: LoadedEvals): Eva
   };
 }
 
+/** The measure each agent's headline pass rate comes from. An agent not listed: its run's first measure. */
+export const HEADLINE_MEASURE: Record<string, string> = {
+  "invoice-exception-resolver": "action",
+  "finops-cost-sentinel": "driver",
+};
+
+/** The measure a run's headline rate comes from (HEADLINE_MEASURE, else the first). */
+export const headlineMeasure = (run: RunRecord): Measure | undefined => {
+  const key = HEADLINE_MEASURE[run.agentId] ?? run.measures[0]?.key;
+  return run.measures.find((m) => m.key === key);
+};
+
 /** The pass rate the agent page and Overview show: latest held-out run, else latest tuned run. */
 export function headline(runs: RunRecord[]): EvalHeadline | undefined {
-  const scored = (set: string) =>
-    runs.find((r) => r.set === set && r.measures.some((m) => m.key === "action" && m.rate !== null && m.passed !== null && m.total !== null));
+  const scoredMeasure = (r: RunRecord) => {
+    const m = headlineMeasure(r);
+    return m && m.rate !== null && m.passed !== null && m.total !== null ? m : undefined;
+  };
+  const scored = (set: string) => runs.find((r) => r.set === set && scoredMeasure(r));
   const run = scored("heldout") ?? scored("tuned");
-  const action = run?.measures.find((m) => m.key === "action");
-  if (!run || !action || action.rate === null) return undefined;
-  return { rate: `${(100 * action.rate).toFixed(1)}%`, passed: action.passed!, total: action.total!, set: run.set, runId: run.runId, startedAt: run.startedAt, casesRan: run.casesRan, casesPlanned: run.casesPlanned };
+  const m = run ? scoredMeasure(run) : undefined;
+  if (!run || !m || m.rate === null) return undefined;
+  return { rate: `${(100 * m.rate).toFixed(1)}%`, passed: m.passed!, total: m.total!, set: run.set, runId: run.runId, startedAt: run.startedAt, casesRan: run.casesRan, casesPlanned: run.casesPlanned };
 }

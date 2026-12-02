@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { ActionProps, CaseProps } from "../CaseParts.js";
 import { CveActions, CveCase, CveEmpty } from "./cve-remediator.js";
+import { FinopsActions, FinopsCase, FinopsEmpty } from "./finops-cost-sentinel.js";
 import { InvoiceActions, InvoiceCase } from "./invoice-exception-resolver.js";
 import { ResearchActions, ResearchCase, ResearchEmpty } from "./research-summarize.js";
 
@@ -11,5 +12,6 @@ import { ResearchActions, ResearchCase, ResearchEmpty } from "./research-summari
 export const DOMAIN: Record<string, { Case: ComponentType<CaseProps>; Actions?: ComponentType<ActionProps>; Empty?: ComponentType<{ demoControls: boolean }> }> = {
   "invoice-exception-resolver": { Case: InvoiceCase, Actions: InvoiceActions },
   "cve-remediator": { Case: CveCase, Actions: CveActions, Empty: CveEmpty },
+  "finops-cost-sentinel": { Case: FinopsCase, Actions: FinopsActions, Empty: FinopsEmpty },
   "research-summarize": { Case: ResearchCase, Actions: ResearchActions, Empty: ResearchEmpty },
 };

@@ -1,5 +1,1641 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`case pages render the same from the same case > cost-2 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">Why did ml-research spend go up over the last two weeks?</span>
+</h1>
+<p>
+<span class="deadline">
+<b>Decide within 6 days 20 hr</b> (by 6 Dec 2026, 08:06). If nobody decides by then, the recommendations are recorded as not reviewed; nothing changes.</span>
+</p>
+</div>
+<div class="sheet-ref">
+<b>Question cost-2</b>
+<span>
+<span class="tag warn solid">Needs Decision · Waiting 3 hr 54 min</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Change (compare_periods)</dt>
+<dd>+$5,182.18</dd>
+</div>
+<div>
+<dt>Period</dt>
+<dd>2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02</dd>
+</div>
+<div>
+<dt>Reconciled</dt>
+<dd>Yes, to the cent</dd>
+</div>
+<div>
+<dt>Scope</dt>
+<dd>EffectiveCost · project tw-ml-research</dd>
+</div>
+<div>
+<dt>Asked By</dt>
+<dd>maria.lead@tidewater.example</dd>
+</div>
+</dl>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>08:00:00</span>
+<b>Measured</b>
+<span class="r">3 steps · Export complete · no credits or adjustments</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+3 min</span>
+<b>Investigated</b>
+<span class="r">1 step · 4 tool results · 4 model steps</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+4 min</span>
+<b>Answered</b>
+<span class="r">2 steps · Idle over 2026-11-03 to 2026-11-16: 2 candidates, $21,435.64 a month</span>
+</button>
+</li>
+<li>
+<button type="button" class="step now sel" aria-pressed="true">
+<span class="n">
+<i>4</i>Now</span>
+<b>Your Decision</b>
+<span class="r">1 step · Nothing changes until you decide</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Your Decision · Step 7 of 7</h2>
+<span>Select a stage above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 7 Steps</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">What Ran</h3>
+<span>Billing · Record Recommendation <span class="muted">· ok, 12 ms</span>
+<span class="allowed rule"> · Allowed by a rule (see Routing)</span>
+</span>
+<span>Billing · Record Recommendation <span class="muted">· ok, 12 ms</span>
+<span class="allowed rule"> · Allowed by a rule (see Routing)</span>
+</span>
+</div>
+<div>
+<h3 class="lab">When</h3>
+<span>08:06:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>The recommendations wait for your decision; the answer is already out.</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="ans-h">
+<h2 id="ans-h">Answer</h2>
+<p class="rec">Spend in tw-ml-research rose +$5,182.18 in the two weeks to 16 Nov <span class="cite">E1</span>. Almost all of it is the A100 GPU SKU CE-A2-HIGHGPU-4G, up +$4,935.84 <span class="cite">E5</span>: two GPU nodes created for a training job on 27 Oct have kept running since the job ended on 2 Nov, with GPU utilization under 2% <span class="cite">E6</span>.</p>
+</section>
+<section class="sec" aria-labelledby="drv-h">
+<h2 id="drv-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is driver? Opens the Glossary">Drivers</button>
+<span class="sec-sub">by SKU · from E5 · <button type="button" class="term" aria-haspopup="dialog" title="What is reconciled? Opens the Glossary">reconciled to the change</button>
+</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Driver</th>
+<th class="num">Change (compare_periods)</th>
+<th>Cause</th>
+<th>Owner</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>CE-A2-HIGHGPU-4G</b>
+<span class="sub">Two a2-highgpu-4g nodes billed every day of the period while their GPUs sat under 2% busy.</span>
+</td>
+<td class="num">+$4,935.84<span class="sub">$4,935.84 → $9,871.68</span>
+</td>
+<td>Idle</td>
+<td>ml-platform<span class="sub">ml-platform@tidewater.example</span>
+</td>
+<td>
+<span>
+<span class="cite">E5</span>
+</span>
+<span> <span class="cite">E6</span>
+</span>
+<span> <span class="cite">E7</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Everything else</td>
+<td class="num">+$246.34</td>
+<td>
+</td>
+<td>
+</td>
+<td>
+</td>
+</tr>
+<tr class="sum">
+<td>Total change <span class="sub">2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02</span>
+</td>
+<td class="num">+$5,182.18</td>
+<td>
+</td>
+<td>
+</td>
+<td>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="cav-h">
+<h2 id="cav-h">What the Answer Cannot Tell</h2>
+<ul class="rules">
+<li class="note">
+<span class="sr">Caveat:</span>
+<div>Utilization is a daily average; a short job inside a day would not show.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="recs-h">
+<h2 id="recs-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is recommendation? Opens the Glossary">Recommendations</button>
+<span class="sec-sub">2 · about $21,435.64 a month · the agent changes nothing itself</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Resource</th>
+<th>Recommendation</th>
+<th class="num">Monthly Saving (estimate_savings)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>gke-training-gpu-pool-1</b>
+<span class="sub">tw-ml-research · ml-platform</span>
+<span class="sub mono">//compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-1</span>
+</td>
+<td>Stop Idle Machine<span class="sub">GPU utilization under 2% every day since 2026-11-03 <span class="cite">E6</span>; the training job it was created for ended on 2026-11-02 <span class="cite">E7</span>.</span>
+<span class="sub">Basis: average daily effective cost over the 7 days to 2026-11-16 (352.56) x 30.4 days</span>
+</td>
+<td class="num">$10,717.82</td>
+<td>
+<span class="tag warn">Proposed</span>
+</td>
+</tr>
+<tr>
+<td>
+<b>gke-training-gpu-pool-2</b>
+<span class="sub">tw-ml-research · ml-platform</span>
+<span class="sub mono">//compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-2</span>
+</td>
+<td>Stop Idle Machine<span class="sub">GPU utilization under 2% every day since 2026-11-03 <span class="cite">E6</span>; the training job it was created for ended on 2026-11-02 <span class="cite">E7</span>.</span>
+<span class="sub">Basis: average daily effective cost over the 7 days to 2026-11-16 (352.56) x 30.4 days</span>
+</td>
+<td class="num">$10,717.82</td>
+<td>
+<span class="tag warn">Proposed</span>
+</td>
+</tr>
+<tr class="sum">
+<td>Total</td>
+<td>
+</td>
+<td class="num">$21,435.64</td>
+<td>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Evidence<span class="sec-sub">9 query results · 4 cited in the answer</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">E1</span> Total spend</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;(total)&quot;,&quot;current_cost&quot;:&quot;14203.55&quot;,&quot;comparison_cost&quot;:&quot;9021.37&quot;,&quot;delta&quot;:&quot;5182.18&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E2</span> Get coverage</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Query result for start date 2026-10-20, end date 2026-11-16. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:get_coverage</summary>
+<pre class="detail">[{&quot;sub_account_id&quot;:&quot;tw-ml-research&quot;,&quot;days_present&quot;:28,&quot;last_load&quot;:&quot;2026-11-17&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E3</span> Spend by charge category</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research. 1 key; the largest change is Usage at +$5,182.18.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;Usage&quot;,&quot;current_cost&quot;:&quot;14203.55&quot;,&quot;comparison_cost&quot;:&quot;9021.37&quot;,&quot;delta&quot;:&quot;5182.18&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E4</span> Spend by service</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research. 2 keys; the largest change is Compute Engine at +$5,005.84.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;Compute Engine&quot;,&quot;current_cost&quot;:&quot;12561.68&quot;,&quot;comparison_cost&quot;:&quot;7555.84&quot;,&quot;delta&quot;:&quot;5005.84&quot;},{&quot;key&quot;:&quot;Cloud Storage&quot;,&quot;current_cost&quot;:&quot;1211.87&quot;,&quot;comparison_cost&quot;:&quot;1105.53&quot;,&quot;delta&quot;:&quot;106.34&quot;},{&quot;key&quot;:&quot;(other)&quot;,&quot;current_cost&quot;:&quot;430.00&quot;,&quot;comparison_cost&quot;:&quot;360.00&quot;,&quot;delta&quot;:&quot;70.00&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E5</span> Spend by SKU</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research. 3 keys; the largest change is CE-A2-HIGHGPU-4G at +$4,935.84.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;CE-A2-HIGHGPU-4G&quot;,&quot;current_cost&quot;:&quot;9871.68&quot;,&quot;comparison_cost&quot;:&quot;4935.84&quot;,&quot;delta&quot;:&quot;4935.84&quot;},{&quot;key&quot;:&quot;CE-N2-STANDARD-8&quot;,&quot;current_cost&quot;:&quot;2400.00&quot;,&quot;comparison_cost&quot;:&quot;2320.00&quot;,&quot;delta&quot;:&quot;80.00&quot;},{&quot;key&quot;:&quot;GCS-STANDARD-STORAGE&quot;,&quot;current_cost&quot;:&quot;1211.87&quot;,&quot;comparison_cost&quot;:&quot;1105.53&quot;,&quot;delta&quot;:&quot;106.34&quot;},{&quot;key&quot;:&quot;(other)&quot;,&quot;current_cost&quot;:&quot;720.00&quot;,&quot;comparison_cost&quot;:&quot;660.00&quot;,&quot;delta&quot;:&quot;60.00&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E6</span> Get utilization</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Query result for resource id //compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-1. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:get_utilization</summary>
+<pre class="detail">[{&quot;day&quot;:&quot;2026-11-03&quot;,&quot;avg_gpu_pct&quot;:&quot;1.4&quot;,&quot;avg_cpu_pct&quot;:&quot;0.9&quot;},{&quot;day&quot;:&quot;2026-11-16&quot;,&quot;avg_gpu_pct&quot;:&quot;1.1&quot;,&quot;avg_cpu_pct&quot;:&quot;0.8&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E7</span> Find idle resources</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Query result for start date 2026-11-03, end date 2026-11-16, max gpu pct 5. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:find_idle_resources</summary>
+<pre class="detail">[{&quot;name&quot;:&quot;gke-training-gpu-pool-1&quot;,&quot;idle_days&quot;:14},{&quot;name&quot;:&quot;gke-training-gpu-pool-2&quot;,&quot;idle_days&quot;:14}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E8</span> Estimate savings</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Query result for resource id //compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-1, action stop. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:estimate_savings</summary>
+<pre class="detail">[{&quot;monthly_saving&quot;:&quot;10717.82&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E9</span> Estimate savings</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Query result for resource id //compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-2, action stop. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:estimate_savings</summary>
+<pre class="detail">[{&quot;monthly_saving&quot;:&quot;10717.82&quot;}]</pre>
+</details>
+</div>
+</div>
+</section>
+</div>
+<div class="sheet-margin">
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Why This Is with You</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: every recommendation (Stop Idle Machine, Rightsize, Schedule Working Hours) needs a person, and the agent changes nothing itself.</p>
+<ul class="rules">
+<li>
+<span class="sr">Rule requiring a person:</span>
+<div>2 recommendations wait for a decision, about $21,435.64 a month. The answer is already out; deciding never holds it back.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>The drivers and everything else add up to the total change, to the cent.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Tag values and resource names were screened for hidden instructions. Passed.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Every amount in the answer was filled in from a query result, never typed by the model.</div>
+</li>
+</ul>
+<h3>Records Written</h3>
+<ul class="rules">
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Answer recorded.</b> Every answer is recorded with its evidence references as soon as it is written; recording an answer changes nothing and needs no approval.</div>
+</li>
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Recommendation recorded.</b> A recommendation is recorded as proposed when the waste scan finds it, before anyone decides; recording it changes nothing.</div>
+</li>
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Recommendation recorded.</b> A recommendation is recorded as proposed when the waste scan finds it, before anyone decides; recording it changes nothing.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Tool calls</dt>
+<dd>12</dd>
+<dt>Model cost</dt>
+<dd>$0.0077</dd>
+<dt>Answers</dt>
+<dd>1</dd>
+<dt>Query results</dt>
+<dd>9</dd>
+<dt>Prompt version</dt>
+<dd class="mono">2026-11-30.1</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>Focus Cost Analysis <span class="muted">version 1.0</span>
+</li>
+<li>Finops Recommendation Policy <span class="muted">version 1.0</span>
+</li>
+<li>Untrusted Content <span class="muted">version 1.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 12 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 12</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 3</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:get_coverage</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:get_utilization</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:find_idle_resources</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:estimate_savings</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:estimate_savings</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:record_answer</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:record_recommendation</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:record_recommendation</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 12 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as evidence are kept under Evidence (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>
+<section class="dbar" aria-label="Your decision">
+<div class="what">
+<b>If you approve:</b> all 2 recommendations are recorded as approved, with you as the approver: ml-platform is asked to stop gke-training-gpu-pool-1 and gke-training-gpu-pool-2, saving about $21,435.64 a month by the query&#x27;s estimate. The agent opens one pull request with the approved changes for the owners to merge; it changes no infrastructure itself.</div>
+<div class="dbar-actions">
+<button type="button" class="btn primary" aria-haspopup="dialog" aria-keyshortcuts="A">Approve Recommendations…</button>
+<button type="button" class="btn" aria-haspopup="dialog" aria-keyshortcuts="S">Reject Recommendations…</button>
+</div>
+<button type="button" class="btn primary dbar-decide" aria-haspopup="dialog">Decide…</button>
+<span class="who">Signed in as reviewer@example.com<span class="keys" aria-hidden="true"> · Keys: <kbd>A</kbd> Approve, <kbd>S</kbd> Reject</span>
+</span>
+<dialog class="modal" aria-labelledby="decide-h">
+</dialog>
+</section>"
+`;
+
+exports[`case pages render the same from the same case > cost-3 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">Why did ml-research spend go up over the last two weeks?</span>
+</h1>
+<p>Worked by the agent · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Question cost-3</b>
+<span>
+<span class="tag idle">Waiting</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Change (compare_periods)</dt>
+<dd>+$5,182.18</dd>
+</div>
+<div>
+<dt>Period</dt>
+<dd>2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02</dd>
+</div>
+<div>
+<dt>Reconciled</dt>
+<dd>Yes, to the cent</dd>
+</div>
+<div>
+<dt>Scope</dt>
+<dd>EffectiveCost · project tw-ml-research</dd>
+</div>
+<div>
+<dt>Asked By</dt>
+<dd>maria.lead@tidewater.example</dd>
+</div>
+</dl>
+<section class="outcome idle" aria-label="Decision">
+<span class="tag idle">Answered · Open for Follow-Ups</span>
+<p>The answer is ready. The recommendations were approved by maria.lead@tidewater.example. The case takes follow-up questions until 6 Dec 2026, 08:40.</p>
+</section>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>08:00:00</span>
+<b>Measured</b>
+<span class="r">3 steps · Export complete · no credits or adjustments</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+3 min</span>
+<b>Investigated</b>
+<span class="r">1 step · 4 tool results · 4 model steps</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+4 min</span>
+<b>Answered</b>
+<span class="r">2 steps · Idle over 2026-11-03 to 2026-11-16: 2 candidates, $21,435.64 a month</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>4</i>+6 min</span>
+<b>Decided</b>
+<span class="r">3 steps · Until 2026-12-06</span>
+</button>
+</li>
+<li>
+<button type="button" class="step now sel" aria-pressed="true">
+<span class="n">
+<i>5</i>+31 min</span>
+<b>Follow-Ups</b>
+<span class="r">4 steps · Until 2026-12-06</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Follow-Ups · Step 13 of 13 · Open for Follow-Up Questions</h2>
+<span>Select a stage above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 13 Steps</button>
+</div>
+<div class="chapter-steps" role="group" aria-label="Steps in Follow-Ups">
+<button type="button" class="btn sm" aria-pressed="false">Read the Question (Follow-Up 1)</button>
+<button type="button" class="btn sm" aria-pressed="false">Measure</button>
+<button type="button" class="btn sm" aria-pressed="false">Answer (Follow-Up 1)</button>
+<button type="button" class="btn sm" aria-pressed="true">Open for Follow-Up Questions</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">What Ran</h3>
+<span>Billing · Record Answer <span class="muted">· ok, 12 ms</span>
+<span class="allowed rule"> · Allowed by a rule (see Routing)</span>
+</span>
+</div>
+<div>
+<h3 class="lab">When</h3>
+<span>08:40:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>The answer is ready. The case takes follow-up questions for the next few days.</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="ans-h">
+<h2 id="ans-h">Answer<span class="sec-sub">to follow-up 1: “Break that down by environment”</span>
+</h2>
+<p class="rec">By environment, the rise is in training: +$4,935.84 <span class="cite">E10</span>, the two GPU nodes. Everything else in tw-ml-research moved by +$246.34.</p>
+</section>
+<section class="sec" aria-labelledby="drv-h">
+<h2 id="drv-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is driver? Opens the Glossary">Drivers</button>
+<span class="sec-sub">by environment · from E10 · <button type="button" class="term" aria-haspopup="dialog" title="What is reconciled? Opens the Glossary">reconciled to the change</button>
+</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Driver</th>
+<th class="num">Change (compare_periods)</th>
+<th>Cause</th>
+<th>Owner</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>training</b>
+<span class="sub">Two a2-highgpu-4g nodes billed every day of the period while their GPUs sat under 2% busy.</span>
+</td>
+<td class="num">+$4,935.84<span class="sub">$4,935.84 → $9,871.68</span>
+</td>
+<td>Idle</td>
+<td>ml-platform<span class="sub">ml-platform@tidewater.example</span>
+</td>
+<td>
+<span>
+<span class="cite">E10</span>
+</span>
+<span> <span class="cite">E6</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Everything else</td>
+<td class="num">+$246.34</td>
+<td>
+</td>
+<td>
+</td>
+<td>
+</td>
+</tr>
+<tr class="sum">
+<td>Total change <span class="sub">2026-11-03 to 2026-11-16 against 2026-10-20 to 2026-11-02</span>
+</td>
+<td class="num">+$5,182.18</td>
+<td>
+</td>
+<td>
+</td>
+<td>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="recs-h">
+<h2 id="recs-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is recommendation? Opens the Glossary">Recommendations</button>
+<span class="sec-sub">2 · about $21,435.64 a month · the agent changes nothing itself</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Resource</th>
+<th>Recommendation</th>
+<th class="num">Monthly Saving (estimate_savings)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>gke-training-gpu-pool-1</b>
+<span class="sub">tw-ml-research · ml-platform</span>
+<span class="sub mono">//compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-1</span>
+</td>
+<td>Stop Idle Machine<span class="sub">GPU utilization under 2% every day since 2026-11-03 <span class="cite">E6</span>; the training job it was created for ended on 2026-11-02 <span class="cite">E7</span>.</span>
+<span class="sub">Basis: average daily effective cost over the 7 days to 2026-11-16 (352.56) x 30.4 days</span>
+</td>
+<td class="num">$10,717.82</td>
+<td>
+<span class="tag ok">Approved</span>
+<span class="sub">maria.lead@tidewater.example</span>
+</td>
+</tr>
+<tr>
+<td>
+<b>gke-training-gpu-pool-2</b>
+<span class="sub">tw-ml-research · ml-platform</span>
+<span class="sub mono">//compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-2</span>
+</td>
+<td>Stop Idle Machine<span class="sub">GPU utilization under 2% every day since 2026-11-03 <span class="cite">E6</span>; the training job it was created for ended on 2026-11-02 <span class="cite">E7</span>.</span>
+<span class="sub">Basis: average daily effective cost over the 7 days to 2026-11-16 (352.56) x 30.4 days</span>
+</td>
+<td class="num">$10,717.82</td>
+<td>
+<span class="tag ok">Approved</span>
+<span class="sub">maria.lead@tidewater.example</span>
+</td>
+</tr>
+<tr class="sum">
+<td>Total</td>
+<td>
+</td>
+<td class="num">$21,435.64</td>
+<td>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>Change Request</h3>
+<ul class="rules">
+<li class="ok">
+<span class="sr">Opened:</span>
+<div>
+<a href="https://github.com/example/fleet/pull/41">pull request #41</a> adds <span class="mono">finops/changes/cost-3.yaml</span>; the owning teams merge it, or close it to decline.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="earlier-h">
+<h2 id="earlier-h">Earlier Answers <span class="sec-sub">1 before the latest follow-up</span>
+</h2>
+<div>
+<h3>The question: “Why did ml-research spend go up over the last two weeks?”</h3>
+<dl class="kv">
+<dt>Change (compare_periods)</dt>
+<dd>+$5,182.18</dd>
+<dt>Top driver</dt>
+<dd>CE-A2-HIGHGPU-4G, +$4,935.84</dd>
+</dl>
+<p class="rec">Spend in tw-ml-research rose +$5,182.18 in the two weeks to 16 Nov <span class="cite">E1</span>. Almost all of it is the A100 GPU SKU CE-A2-HIGHGPU-4G, up +$4,935.84 <span class="cite">E5</span>: two GPU nodes created for a training job on 27 Oct have kept running since the job ended on 2 Nov, with GPU utilization under 2% <span class="cite">E6</span>.</p>
+</div>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Evidence<span class="sec-sub">10 query results · 2 cited in the answer</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">E1</span> Total spend</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;(total)&quot;,&quot;current_cost&quot;:&quot;14203.55&quot;,&quot;comparison_cost&quot;:&quot;9021.37&quot;,&quot;delta&quot;:&quot;5182.18&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E2</span> Get coverage</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Query result for start date 2026-10-20, end date 2026-11-16. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:get_coverage</summary>
+<pre class="detail">[{&quot;sub_account_id&quot;:&quot;tw-ml-research&quot;,&quot;days_present&quot;:28,&quot;last_load&quot;:&quot;2026-11-17&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E3</span> Spend by charge category</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research. 1 key; the largest change is Usage at +$5,182.18.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;Usage&quot;,&quot;current_cost&quot;:&quot;14203.55&quot;,&quot;comparison_cost&quot;:&quot;9021.37&quot;,&quot;delta&quot;:&quot;5182.18&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E4</span> Spend by service</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research. 2 keys; the largest change is Compute Engine at +$5,005.84.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;Compute Engine&quot;,&quot;current_cost&quot;:&quot;12561.68&quot;,&quot;comparison_cost&quot;:&quot;7555.84&quot;,&quot;delta&quot;:&quot;5005.84&quot;},{&quot;key&quot;:&quot;Cloud Storage&quot;,&quot;current_cost&quot;:&quot;1211.87&quot;,&quot;comparison_cost&quot;:&quot;1105.53&quot;,&quot;delta&quot;:&quot;106.34&quot;},{&quot;key&quot;:&quot;(other)&quot;,&quot;current_cost&quot;:&quot;430.00&quot;,&quot;comparison_cost&quot;:&quot;360.00&quot;,&quot;delta&quot;:&quot;70.00&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E5</span> Spend by SKU</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research. 3 keys; the largest change is CE-A2-HIGHGPU-4G at +$4,935.84.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;CE-A2-HIGHGPU-4G&quot;,&quot;current_cost&quot;:&quot;9871.68&quot;,&quot;comparison_cost&quot;:&quot;4935.84&quot;,&quot;delta&quot;:&quot;4935.84&quot;},{&quot;key&quot;:&quot;CE-N2-STANDARD-8&quot;,&quot;current_cost&quot;:&quot;2400.00&quot;,&quot;comparison_cost&quot;:&quot;2320.00&quot;,&quot;delta&quot;:&quot;80.00&quot;},{&quot;key&quot;:&quot;GCS-STANDARD-STORAGE&quot;,&quot;current_cost&quot;:&quot;1211.87&quot;,&quot;comparison_cost&quot;:&quot;1105.53&quot;,&quot;delta&quot;:&quot;106.34&quot;},{&quot;key&quot;:&quot;(other)&quot;,&quot;current_cost&quot;:&quot;720.00&quot;,&quot;comparison_cost&quot;:&quot;660.00&quot;,&quot;delta&quot;:&quot;60.00&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E6</span> Get utilization</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Query result for resource id //compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-1. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:get_utilization</summary>
+<pre class="detail">[{&quot;day&quot;:&quot;2026-11-03&quot;,&quot;avg_gpu_pct&quot;:&quot;1.4&quot;,&quot;avg_cpu_pct&quot;:&quot;0.9&quot;},{&quot;day&quot;:&quot;2026-11-16&quot;,&quot;avg_gpu_pct&quot;:&quot;1.1&quot;,&quot;avg_cpu_pct&quot;:&quot;0.8&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E7</span> Find idle resources</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Query result for start date 2026-11-03, end date 2026-11-16, max gpu pct 5. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:find_idle_resources</summary>
+<pre class="detail">[{&quot;name&quot;:&quot;gke-training-gpu-pool-1&quot;,&quot;idle_days&quot;:14},{&quot;name&quot;:&quot;gke-training-gpu-pool-2&quot;,&quot;idle_days&quot;:14}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E8</span> Estimate savings</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Query result for resource id //compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-1, action stop. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:estimate_savings</summary>
+<pre class="detail">[{&quot;monthly_saving&quot;:&quot;10717.82&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E9</span> Estimate savings</b>
+<span class="ev-tags">
+<span class="src">Not cited</span>
+</span>
+</div>
+<span>Query result for resource id //compute.googleapis.com/projects/tw-ml-research/zones/us-central1-a/instances/gke-training-gpu-pool-2, action stop. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:estimate_savings</summary>
+<pre class="detail">[{&quot;monthly_saving&quot;:&quot;10717.82&quot;}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E10</span> Spend by environment</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>EffectiveCost $14,203.55 (2026-11-03 to 2026-11-16) against $9,021.37 (2026-10-20 to 2026-11-02), a change of +$5,182.18, for project tw-ml-research. 2 keys; the largest change is training at +$4,935.84.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;training&quot;,&quot;current_cost&quot;:&quot;9871.68&quot;,&quot;comparison_cost&quot;:&quot;4935.84&quot;,&quot;delta&quot;:&quot;4935.84&quot;},{&quot;key&quot;:&quot;research&quot;,&quot;current_cost&quot;:&quot;3611.87&quot;,&quot;comparison_cost&quot;:&quot;3425.53&quot;,&quot;delta&quot;:&quot;186.34&quot;},{&quot;key&quot;:&quot;(other)&quot;,&quot;current_cost&quot;:&quot;720.00&quot;,&quot;comparison_cost&quot;:&quot;660.00&quot;,&quot;delta&quot;:&quot;60.00&quot;}]</pre>
+</details>
+</div>
+</div>
+</section>
+<section class="sec" aria-labelledby="fu-h">
+<h2 id="fu-h">Follow-Up Questions <span class="sec-sub">1 of 5 asked · open until 6 Dec 2026, 08:40</span>
+</h2>
+<ul class="rules">
+<li class="note">
+<span class="sr">Asked:</span>
+<div>“Break that down by environment” <span class="muted">· maria.lead@tidewater.example, 29 Nov 2026, 08:30</span>
+</div>
+</li>
+</ul>
+<form>
+<h3>
+<label for="ask">Ask a Follow-Up</label>
+</h3>
+<div class="steer">
+<input id="ask" type="text" maxLength="600" placeholder="e.g. Break that down by environment" value=""/>
+<button type="submit" class="btn" disabled="">Ask</button>
+</div>
+<span class="muted">4 more questions on this case. It reuses the scope and evidence so far.</span>
+</form>
+</section>
+</div>
+<div class="sheet-margin">
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Routing</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: every recommendation (Stop Idle Machine, Rightsize, Schedule Working Hours) needs a person, and the agent changes nothing itself.</p>
+<ul class="rules">
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>The drivers and everything else add up to the total change, to the cent.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Tag values and resource names were screened for hidden instructions. Passed.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Every amount in the answer was filled in from a query result, never typed by the model.</div>
+</li>
+</ul>
+<h3>Records Written</h3>
+<ul class="rules">
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Answer recorded.</b> Every answer is recorded with its evidence references as soon as it is written; recording an answer changes nothing and needs no approval.</div>
+</li>
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Recommendation recorded.</b> A recommendation is recorded as proposed when the waste scan finds it, before anyone decides; recording it changes nothing.</div>
+</li>
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Recommendation recorded.</b> A recommendation is recorded as proposed when the waste scan finds it, before anyone decides; recording it changes nothing.</div>
+</li>
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Recommendation decision recorded.</b> Approved by maria.lead@tidewater.example.</div>
+</li>
+<li class="pass">
+<span class="sr">Allowed by a person:</span>
+<div>
+<b>Recommendation decision recorded.</b> Approved by maria.lead@tidewater.example.</div>
+</li>
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Answer recorded.</b> Every answer is recorded with its evidence references as soon as it is written; recording an answer changes nothing and needs no approval.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Tool calls</dt>
+<dd>16</dd>
+<dt>Model cost</dt>
+<dd>$0.0077</dd>
+<dt>Answers</dt>
+<dd>2</dd>
+<dt>Query results</dt>
+<dd>10</dd>
+<dt>Decided by</dt>
+<dd>maria.lead@tidewater.example</dd>
+<dt>Prompt version</dt>
+<dd class="mono">2026-11-30.1</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>Focus Cost Analysis <span class="muted">version 1.0</span>
+</li>
+<li>Finops Recommendation Policy <span class="muted">version 1.0</span>
+</li>
+<li>Untrusted Content <span class="muted">version 1.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 16 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 16</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 3</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:get_coverage</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:get_utilization</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:find_idle_resources</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:estimate_savings</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:estimate_savings</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:record_answer</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:record_recommendation</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:record_recommendation</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:set_recommendation_status</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:set_recommendation_status</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:record_answer</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 12 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as evidence are kept under Evidence (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > cost-4 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">How much did we spend on AWS this month?</span>
+</h1>
+<p>Worked by the agent · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Question cost-4</b>
+<span>
+<span class="tag idle">Declined</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+</dl>
+<section class="outcome idle" aria-label="Decision">
+<span class="tag idle">Declined</span>
+<p>The billing data covers Google Cloud only; it has no AWS spend.</p>
+</section>
+<div class="steps-wrap">
+<ol class="steps">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>✓</i>08:00:00</span>
+<b>Declined</b>
+<span class="r">The billing data covers Google Cloud only; it has no AWS spend</span>
+</button>
+</li>
+<li>
+<button type="button" class="step sel" aria-pressed="true">
+<span class="n">
+<i>✓</i>+0 sec</span>
+<b>Finished: Declined</b>
+<span class="r">The billing data covers Google Cloud only; it has no AWS spend</span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Step 2 of 2 · Finished: Declined</h2>
+<span>Select any step above to see what the agent did</span>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">When</h3>
+<span>08:00:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>The billing data covers Google Cloud only; it has no AWS spend</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="ans-h">
+<h2 id="ans-h">Answer</h2>
+<p class="rec">No answer was given.</p>
+</section>
+</div>
+<div class="sheet-margin">
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Routing</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: every recommendation (Stop Idle Machine, Rightsize, Schedule Working Hours) needs a person, and the agent changes nothing itself.</p>
+<ul class="rules">
+<li class="note">
+<span class="sr">Note:</span>
+<div>Declined: The billing data covers Google Cloud only; it has no AWS spend.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Tool calls</dt>
+<dd>0</dd>
+<dt>Model cost</dt>
+<dd>$0.0003</dd>
+<dt>Answers</dt>
+<dd>0</dd>
+<dt>Query results</dt>
+<dd>0</dd>
+<dt>Prompt version</dt>
+<dd class="mono">2026-11-30.1</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>Focus Cost Analysis <span class="muted">version 1.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 0 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 0</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 1</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<p class="muted">No tool calls yet.</p>
+</div>
+</div>
+</details>
+</div>
+</main>"
+`;
+
+exports[`case pages render the same from the same case > cost-5 1`] = `
+"<main class="page" aria-labelledby="case-h">
+<div class="sheet">
+<header class="sheet-head">
+<div class="sheet-title">
+<h1>
+<span id="case-h">Why did staging spend drop in the first week of October?</span>
+</h1>
+<p>Worked by the agent · decided by a person</p>
+</div>
+<div class="sheet-ref">
+<b>Question cost-5</b>
+<span>
+<span class="tag ok">Done</span>
+</span>
+</div>
+</header>
+<dl class="meta">
+<div>
+<dt>Change (compare_periods)</dt>
+<dd>−$1,320.00</dd>
+</div>
+<div>
+<dt>Period</dt>
+<dd>2026-10-01 to 2026-10-07 against 2026-09-24 to 2026-09-30</dd>
+</div>
+<div>
+<dt>Reconciled</dt>
+<dd>Yes, to the cent</dd>
+</div>
+<div>
+<dt>Scope</dt>
+<dd>EffectiveCost · project tw-staging</dd>
+</div>
+</dl>
+<section class="outcome ok" aria-label="Decision">
+<span class="tag ok">Answered</span>
+<p>The question was answered and nothing was found worth changing.</p>
+</section>
+<div class="steps-wrap">
+<ol class="steps chapters">
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>1</i>08:00:00</span>
+<b>Measured</b>
+<span class="r">3 steps · Missing tw-staging 2026-10-06, 2026-10-07 (86% of the change) · no credits or adjustments</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>2</i>+2 min</span>
+<b>Investigated</b>
+<span class="r">1 step · 1 tool results · 2 model steps</span>
+</button>
+</li>
+<li>
+<button type="button" class="step" aria-pressed="false">
+<span class="n">
+<i>3</i>+3 min</span>
+<b>Answered</b>
+<span class="r">1 step · 1 drivers · reconciled · cause data gap</span>
+</button>
+</li>
+<li>
+<button type="button" class="step sel" aria-pressed="true">
+<span class="n">
+<i>4</i>+4 min</span>
+<b>Decided</b>
+<span class="r">1 step · </span>
+</button>
+</li>
+</ol>
+<div class="panel sdw" aria-live="polite">
+<div class="row hd">
+<h2 class="sdw-h">Decided · Step 6 of 6 · Finished: Answered</h2>
+<span>Select a stage above, or a step below</span>
+<button type="button" class="link-btn" aria-pressed="false">Show All 6 Steps</button>
+</div>
+<div class="sd">
+<div>
+<h3 class="lab">When</h3>
+<span>08:04:00</span>
+</div>
+<div>
+<h3 class="lab">Result</h3>
+<span>Done.</span>
+</div>
+</div>
+</div>
+</div>
+<div class="sheet-cols">
+<div class="sheet-main">
+<section class="sec" aria-labelledby="ans-h">
+<h2 id="ans-h">Answer</h2>
+<p class="rec">Staging spend fell −$1,320.00 <span class="cite">E1</span>, but the billing export is missing tw-staging for 6 and 7 Oct <span class="cite">E2</span>: about $1,140.00 of spend is not in the data, so most of the drop is missing data, not lower spend.</p>
+</section>
+<section class="sec" aria-labelledby="drv-h">
+<h2 id="drv-h">
+<button type="button" class="term" aria-haspopup="dialog" title="What is driver? Opens the Glossary">Drivers</button>
+<span class="sec-sub">by service · from E3 · <button type="button" class="term" aria-haspopup="dialog" title="What is reconciled? Opens the Glossary">reconciled to the change</button>
+</span>
+</h2>
+<div class="table-wrap">
+<table class="ledger">
+<thead>
+<tr>
+<th>Driver</th>
+<th class="num">Change (compare_periods)</th>
+<th>Cause</th>
+<th>Owner</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>Compute Engine</b>
+<span class="sub">The two missing days account for most of the fall.</span>
+</td>
+<td class="num">−$920.00<span class="sub">$4,020.00 → $3,100.00</span>
+</td>
+<td>Missing Data</td>
+<td>Not recorded</td>
+<td>
+<span>
+<span class="cite">E3</span>
+</span>
+<span> <span class="cite">E2</span>
+</span>
+</td>
+</tr>
+<tr>
+<td>Everything else</td>
+<td class="num">−$400.00</td>
+<td>
+</td>
+<td>
+</td>
+<td>
+</td>
+</tr>
+<tr class="sum">
+<td>Total change <span class="sub">2026-10-01 to 2026-10-07 against 2026-09-24 to 2026-09-30</span>
+</td>
+<td class="num">−$1,320.00</td>
+<td>
+</td>
+<td>
+</td>
+<td>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="sec" aria-labelledby="data-h">
+<h2 id="data-h">Data and Billing Checks</h2>
+<p class="gap">
+<b>Missing export days.</b> The billing export has no rows for tw-staging on 2026-10-06 and 2026-10-07 (the current period). About $1,140.00 of spend is not in the data, 86% of the change.</p>
+</section>
+<section class="sec" aria-labelledby="cav-h">
+<h2 id="cav-h">What the Answer Cannot Tell</h2>
+<ul class="rules">
+<li class="note">
+<span class="sr">Caveat:</span>
+<div>The billing export is missing tw-staging for 2026-10-06 and 2026-10-07 (the current period); about $1,140.00 of spend is not in the data, so part of the change is missing data, not spend.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="ev-h">
+<h2 id="ev-h">Evidence<span class="sec-sub">3 query results · 3 cited in the answer</span>
+</h2>
+<div class="ev">
+<div>
+<div class="h">
+<b>
+<span class="cite">E1</span> Total spend</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>EffectiveCost $4,380.00 (2026-10-01 to 2026-10-07) against $5,700.00 (2026-09-24 to 2026-09-30), a change of −$1,320.00, for project tw-staging.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E2</span> Get coverage</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>Query result for start date 2026-09-24, end date 2026-10-07. Open the raw output for the rows.</span>
+<details>
+<summary>Raw Output · finops-read:get_coverage</summary>
+<pre class="detail">[{&quot;sub_account_id&quot;:&quot;tw-staging&quot;,&quot;days_present&quot;:12}]</pre>
+</details>
+</div>
+<div>
+<div class="h">
+<b>
+<span class="cite">E3</span> Spend by service</b>
+<span class="ev-tags">
+<span class="src">Cited</span>
+</span>
+</div>
+<span>EffectiveCost $4,380.00 (2026-10-01 to 2026-10-07) against $5,700.00 (2026-09-24 to 2026-09-30), a change of −$1,320.00, for project tw-staging. 2 keys; the largest change is Compute Engine at −$920.00.</span>
+<details>
+<summary>Raw Output · finops-read:compare_periods</summary>
+<pre class="detail">[{&quot;key&quot;:&quot;Compute Engine&quot;,&quot;current_cost&quot;:&quot;3100.00&quot;,&quot;comparison_cost&quot;:&quot;4020.00&quot;,&quot;delta&quot;:&quot;-920.00&quot;},{&quot;key&quot;:&quot;Cloud SQL&quot;,&quot;current_cost&quot;:&quot;880.00&quot;,&quot;comparison_cost&quot;:&quot;1160.00&quot;,&quot;delta&quot;:&quot;-280.00&quot;},{&quot;key&quot;:&quot;(other)&quot;,&quot;current_cost&quot;:&quot;400.00&quot;,&quot;comparison_cost&quot;:&quot;520.00&quot;,&quot;delta&quot;:&quot;-120.00&quot;}]</pre>
+</details>
+</div>
+</div>
+</section>
+</div>
+<div class="sheet-margin">
+<section class="sec" aria-labelledby="why-h">
+<h2 id="why-h">Routing</h2>
+<p class="muted terms-line">Fixed rules decide this, not the model: every recommendation (Stop Idle Machine, Rightsize, Schedule Working Hours) needs a person, and the agent changes nothing itself.</p>
+<ul class="rules">
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>The drivers and everything else add up to the total change, to the cent.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Tag values and resource names were screened for hidden instructions. Passed.</div>
+</li>
+<li class="pass">
+<span class="sr">Passed:</span>
+<div>Every amount in the answer was filled in from a query result, never typed by the model.</div>
+</li>
+</ul>
+<h3>Records Written</h3>
+<ul class="rules">
+<li class="note">
+<span class="sr">Allowed by a rule:</span>
+<div>
+<b>Answer recorded.</b> Every answer is recorded with its evidence references as soon as it is written; recording an answer changes nothing and needs no approval.</div>
+</li>
+</ul>
+</section>
+<section class="sec" aria-labelledby="run-h">
+<h2 id="run-h">This Run</h2>
+<dl class="kv">
+<dt>Tool calls</dt>
+<dd>4</dd>
+<dt>Model cost</dt>
+<dd>$0.0003</dd>
+<dt>Answers</dt>
+<dd>1</dd>
+<dt>Query results</dt>
+<dd>3</dd>
+<dt>Prompt version</dt>
+<dd class="mono">2026-11-30.1</dd>
+</dl>
+<h3>
+<button type="button" class="term" aria-haspopup="dialog" title="What is skill? Opens the Glossary">Skills</button> Used</h3>
+<ul class="skill-list">
+<li>Focus Cost Analysis <span class="muted">version 1.0</span>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<details class="audit" id="audit">
+<summary>Audit Trail · 4 Tool Calls, Skills, Cost and Guardrails</summary>
+<div class="content">
+<div role="tablist" aria-label="Audit trail" class="tabs" style="margin-bottom:14px">
+<button type="button" role="tab" id="audit-tab-calls" aria-selected="true" aria-controls="audit-panel" tabindex="0" class="tab on">Tool Calls 4</button>
+<button type="button" role="tab" id="audit-tab-skills" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Skills 1</button>
+<button type="button" role="tab" id="audit-tab-cost" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Cost</button>
+<button type="button" role="tab" id="audit-tab-guardrails" aria-selected="false" aria-controls="audit-panel" tabindex="-1" class="tab">Guardrails</button>
+</div>
+<div role="tabpanel" id="audit-panel" aria-labelledby="audit-tab-calls" tabindex="0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="border:1px solid var(--border);border-radius:4px;max-height:320px;overflow:auto">
+<button type="button" class="call on" aria-pressed="true">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:get_coverage</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">model</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+<button type="button" class="call" aria-pressed="false">
+<span class="mono" style="font-size:13px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">finops-write:record_answer</span>
+<span class="muted" style="font-size:13px">workflow</span>
+<span class="tag ok" style="font-size:13px">Ok</span>
+<span class="muted mono" style="font-size:13px">12 ms</span>
+</button>
+</div>
+<div style="border:1px solid var(--border);border-radius:4px;overflow:hidden">
+<div class="panel-head" style="background:var(--surface-2)">
+<span class="mono" style="font-size:13px">finops-read:compare_periods</span>
+<span class="muted" style="font-size:13px">called by workflow</span>
+</div>
+<pre class="detail">args    {}
+outcome ok · 12 ms</pre>
+</div>
+<p class="muted" style="margin:0;font-size:13px">Arguments are recorded for every call; the case keeps only the size of each result. Results the agent used as evidence are kept under Evidence (cut at a length limit), and what each step returned is in the run’s engine history: Replay Run, then Engine History.</p>
+</div>
+</div>
+</div>
+</details>
+</div>
+</main>"
+`;
+
 exports[`case pages render the same from the same case > cve-svc-auth-approved 1`] = `
 "<main class="page" aria-labelledby="case-h">
 <div class="sheet">

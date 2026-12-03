@@ -106,6 +106,7 @@ replacements:
     targets:
       - select: { kind: Deployment, name: worker }
         fieldPaths: ["spec.template.spec.containers.[name=worker].image"]
+  # create-agent: image-replacements
   - source: { kind: ConfigMap, name: cluster-settings, fieldPath: data.PROJECT_ID }
     targets:
       - select: { kind: ConfigMap, name: litellm-env }

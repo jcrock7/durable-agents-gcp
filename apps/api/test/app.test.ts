@@ -76,10 +76,11 @@ afterAll(async () => app.close());
 describe("portal API", () => {
   it("lists every agent, with live figures for built ones and Coming soon for the rest", async () => {
     const agents = (await app.inject("/api/agents")).json();
-    expect(agents).toHaveLength(6);
+    // Counted from the registry, so an agent added by pnpm create-agent keeps this passing.
+    expect(agents).toHaveLength(AGENTS.length);
     const inv = agents.find((a: { id: string }) => a.id === "invoice-exception-resolver");
     expect(inv).toMatchObject({ status: "needs_review", needsPerson: 1, runs24h: 3, spend: { spentUsd: 2.85, budgetUsd: 3 } });
-    expect(agents.filter((a: { status: string }) => a.status === "coming_soon")).toHaveLength(2);
+    expect(agents.filter((a: { status: string }) => a.status === "coming_soon")).toHaveLength(AGENTS.filter((a) => !a.built).length);
   });
 
   it("lists a case once, from its newest run", async () => {
@@ -214,7 +215,7 @@ describe("portal API", () => {
   it("builds Mission Control: health, figures, boundary events and servers", async () => {
     const m = (await app.inject("/api/mission")).json();
     expect(m.platform.every((p: { ok: boolean }) => p.ok)).toBe(true);
-    expect(m.kpis).toMatchObject({ agentsLive: 4, agentsTotal: 6, needPerson: 1, stoppedByRule24h: 1, spendUsd: 2.85 });
+    expect(m.kpis).toMatchObject({ agentsLive: AGENTS.filter((a) => a.built).length, agentsTotal: AGENTS.length, needPerson: 1, stoppedByRule24h: 1, spendUsd: 2.85 });
     const kinds = m.events.map((e: { kind: string }) => e.kind);
     expect(kinds).toEqual(expect.arrayContaining(["Guardrail", "Allow-list", "Threshold", "Budget"]));
     expect(m.servers.map((s: { name: string }) => s.name)).toContain("mcp-match-engine");
@@ -222,7 +223,8 @@ describe("portal API", () => {
 
   it("gives each live agent its outcomes by day for the last 7 days, and its rates", async () => {
     const m = (await app.inject("/api/mission")).json();
-    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(["invoice-exception-resolver", "cve-remediator", "finops-cost-sentinel", "research-summarize"]);
+    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(AGENTS.filter((a) => a.built).map((a) => a.id));
+    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(expect.arrayContaining(["invoice-exception-resolver", "cve-remediator", "finops-cost-sentinel", "research-summarize"]));
     const inv = m.agents[0];
     expect(inv.days).toHaveLength(7);
     // Today: one case waiting on a person, one stopped by a guardrail.
@@ -253,5 +255,20 @@ describe("research case summary", () => {
     expect(old).toMatchObject({ ref: "RESEARCH-ABC", title: "Research question not recorded", costRecorded: false, needsPerson: true });
     const fresh = summarize(agent, run, { stage: "awaiting_review", question: "Why?", usage: [{ costUsd: 0.002 }], draft: { summary: "x" }, draftVersion: 1 });
     expect(fresh).toMatchObject({ title: "Why?", costRecorded: true, costUsd: 0.002 });
+  });
+});
+
+describe("generic case summary", () => {
+  const agent = AGENTS.find((a) => a.id === "invoice-exception-resolver")!;
+  const run = { workflowId: "inv-abc", runId: "r", type: "resolveInvoiceException", status: "RUNNING", startTime: "2026-12-01T00:00:00Z" } as RunInfo;
+  it("a case with state.ref uses it as the case reference", () => {
+    expect(summarize(agent, run, { stage: "proposing", ref: "ITEM-0001", invoiceId: "INV-1", usage: [] }).ref).toBe("ITEM-0001");
+    expect(summarize(agent, run, { stage: "proposing", invoiceId: "INV-1", usage: [] }).ref).toBe("INV-1");
+    expect(summarize(agent, run, { stage: "proposing", usage: [] }).ref).toBe("inv-abc");
+  });
+  it("a case's amount is its adjustment's, else its item's", () => {
+    expect(summarize(agent, run, { stage: "awaiting_review", item: { amountCents: 125_000 }, usage: [] }).amountCents).toBe(125_000);
+    expect(summarize(agent, run, { stage: "awaiting_review", adjustment: { amountCents: -4_200 }, item: { amountCents: 125_000 }, usage: [] }).amountCents).toBe(-4_200);
+    expect(summarize(agent, run, { stage: "awaiting_review", usage: [] }).amountCents).toBeUndefined();
   });
 });

@@ -1,0 +1,40 @@
+{
+  "name": "@agents/starter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reads an item through MCP tools, proposes an outcome, routes it by policy, and records the decision after review where a person must approve",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./config": {
+      "types": "./dist/agent.config.d.ts",
+      "default": "./dist/agent.config.js"
+    }
+  },
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "dependencies": {
+    "@agents/agent-kit": "workspace:*",
+    "@temporalio/activity": "1.25.0",
+    "@temporalio/client": "1.25.0",
+    "@temporalio/common": "1.25.0",
+    "@temporalio/workflow": "1.25.0",
+    "ai": "7.0.162",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@agents/mcp-starter": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@temporalio/testing": "1.25.0",
+    "@temporalio/worker": "1.25.0"
+  }
+}

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "tsc -b",
+    "create-agent": "tsc -b packages/create-agent && node packages/create-agent/dist/main.js",
     "clean": "tsc -b --clean",
     "test": "tsc -b && vitest run",
     "test:watch": "vitest"

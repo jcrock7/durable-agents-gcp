@@ -63,6 +63,24 @@ describe("personReasonsOf", () => {
     ]);
   });
 
+  it("labels every code a scaffolded agent's route records, from its registry entry", () => {
+    // The entry pnpm create-agent writes (packages/create-agent/src/snippets.ts agentEntry), for alwaysFor ["services"].
+    const agent = {
+      approval: { amountCents: 50_000, alwaysFor: ["category_services"] },
+      reasons: {
+        over_amount: { label: "At or over the approval amount" },
+        category_services: { label: "A services item always needs a person" },
+        proposed_rejection: { label: "A proposed rejection always needs a person" },
+      },
+    };
+    const r = personReasonsOf({ route: { needsPerson: true, reasons: ["over_amount", "category_services", "proposed_rejection"] } }, agent);
+    expect(r).toEqual([
+      { kind: "rule", group: "policy", label: "At or over the approval amount", rule: "over_amount" },
+      { kind: "always", group: "policy", label: "A services item always needs a person", rule: "category_services" },
+      { kind: "rule", group: "policy", label: "A proposed rejection always needs a person", rule: "proposed_rejection" },
+    ]);
+  });
+
   it("names the risk or evidence reason for an escalation, and nothing when no rule needed a person", () => {
     expect(personReasonsOf({ route: { path: "escalate", needsPerson: true, reasons: ["possible fraud", "bank details changed"] } })).toEqual([{ kind: "fraud", group: "risk", label: "Possible fraud", rule: "possible fraud; bank details changed" }]);
     expect(personReasonsOf({ route: { path: "escalate", needsPerson: true, reasons: ["no contract price on file"] } })[0]?.kind).toBe("evidence");
@@ -104,5 +122,28 @@ describe("override", () => {
     const timeline = [{ name: "Approved", at: T(5), detail: "ap.lead · reason: buyer confirmed by phone" }];
     expect(decisionOf({ reviewer: "ap.lead", route: { policyFit: { fits: false } }, timeline })?.againstPolicy).toBe(true);
     expect(decisionOf({ reviewer: "ap.lead", route: { policyFit: { fits: true } }, timeline })?.againstPolicy).toBeUndefined();
+  });
+});
+
+describe("a generated agent's timeline", () => {
+  // The starter template (templates/agent) writes these step names; the portal must read them.
+  const state = {
+    stage: "awaiting_review",
+    timeline: [
+      { name: "Read item", at: T(1), state: "done" },
+      { name: "Waiting for approval", at: T(2), state: "now", detail: "version 1" },
+    ],
+  };
+
+  it("has a review deadline while it waits", () => {
+    expect(deadlineOf(state, 7, "If nobody decides by then, the case ends as expired.")).toEqual({
+      expiresAt: "2026-11-28T10:02:00.000Z",
+      onExpiry: "If nobody decides by then, the case ends as expired.",
+    });
+  });
+
+  it("reads a person's escalation and its note", () => {
+    const d = decisionOf({ ...state, stage: "done", reviewer: "kim", timeline: [...state.timeline, { name: "Escalated by reviewer", at: T(5), detail: "needs the budget owner" }] });
+    expect(d).toMatchObject({ reviewer: "kim", escalatedAt: T(5), escalationNote: "needs the budget owner" });
   });
 });

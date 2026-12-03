@@ -1,0 +1,99 @@
+# mcp-starter: the stub MCP server a scaffolded agent starts with (templates/mcp-server). Stateless
+# apart from decisions held in memory (lost on restart), read-mostly, one replica. No credentials and
+# no outbound calls: the NetworkPolicy below allows DNS egress only.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mcp-starter
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-starter
+  labels:
+    app.kubernetes.io/name: mcp-starter
+    app.kubernetes.io/component: mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-starter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mcp-starter
+        app.kubernetes.io/component: mcp-server # network policies: reachable from the worker only
+    spec:
+      serviceAccountName: mcp-starter
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # "node" in the base image
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: starter
+          image: MCP_STARTER_IMAGE # replaced per environment from images.env (see the overlays)
+          env:
+            - name: ALLOWED_HOSTS
+              value: mcp-starter,mcp-starter.agents,mcp-starter.agents.svc,mcp-starter.agents.svc.cluster.local,localhost
+          ports:
+            - name: mcp
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-starter
+  labels:
+    app.kubernetes.io/name: mcp-starter
+    app.kubernetes.io/component: mcp-server
+spec:
+  selector:
+    app.kubernetes.io/name: mcp-starter
+  ports:
+    - name: mcp
+      port: 8080
+      targetPort: mcp
+---
+# DNS only: the server makes no outbound calls.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-starter-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-starter
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

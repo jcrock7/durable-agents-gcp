@@ -25,4 +25,5 @@ resources:
   - osv
   - github
   - sandbox-runner
+  # create-agent: mcp-resources
   - networkpolicies.yaml

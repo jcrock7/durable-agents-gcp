@@ -1,0 +1,21 @@
+{
+  "name": "@agents/mcp-starter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stub MCP server over synthetic purchase requests: the tools a scaffolded agent starts with",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@agents/mcp-server-kit": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

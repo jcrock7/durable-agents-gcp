@@ -4,6 +4,7 @@ import { CveActions, CveCase, CveEmpty } from "./cve-remediator.js";
 import { FinopsActions, FinopsCase, FinopsEmpty } from "./finops-cost-sentinel.js";
 import { InvoiceActions, InvoiceCase } from "./invoice-exception-resolver.js";
 import { ResearchActions, ResearchCase, ResearchEmpty } from "./research-summarize.js";
+// create-agent: web-domain-import
 
 /**
  * Each built agent's domain layer (docs/design/agent-portal/agent-screen-guidelines.md): its case sheet, its
@@ -14,4 +15,5 @@ export const DOMAIN: Record<string, { Case: ComponentType<CaseProps>; Actions?: 
   "cve-remediator": { Case: CveCase, Actions: CveActions, Empty: CveEmpty },
   "finops-cost-sentinel": { Case: FinopsCase, Actions: FinopsActions, Empty: FinopsEmpty },
   "research-summarize": { Case: ResearchCase, Actions: ResearchActions, Empty: ResearchEmpty },
+  // create-agent: web-domain
 };

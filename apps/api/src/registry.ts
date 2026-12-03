@@ -3,6 +3,7 @@
 import { agentConfig as cveConfig } from "@agents/cve-remediator/config";
 import { agentConfig as finopsConfig } from "@agents/finops-cost-sentinel/config";
 import { agentConfig as invoiceConfig } from "@agents/invoice-exception-resolver/config";
+// create-agent: api-import
 
 /**
  * The words an agent's own screens use (docs/design/agent-portal/agent-screen-guidelines.md).
@@ -203,6 +204,7 @@ export const AGENTS: AgentEntry[] = [
     },
     layout: { case: { main: ["proposal", "advisories", "figures", "tests", "patch", "sources"], margin: ["stops", "run", "recheck"] } },
   },
+  // create-agent: api-agents
   {
     id: "audit-evidence-collector",
     name: "Audit Collector",
@@ -283,7 +285,7 @@ export const AGENTS: AgentEntry[] = [
     name: "Research Analyst",
     purpose: "Writes cited research briefs",
     pattern: "Platform reference agent",
-    blurb: "The template agent: researches a question from allow-listed sources and writes a cited brief for review.",
+    blurb: "Researches a question from allow-listed sources and writes a cited brief for review.",
     avatar: "research-summarize.svg",
     built: true,
     taskQueue: "research-summarize",
@@ -319,4 +321,5 @@ export const MCP_SERVERS = [
   { name: "mcp-match-engine", kind: "Custom · HPA on CPU" },
   { name: "mcp-finops-read", kind: "MCP Toolbox · read-only role" },
   { name: "mcp-finops-write", kind: "MCP Toolbox · workflow only" },
+  // create-agent: api-mcp-servers
 ];

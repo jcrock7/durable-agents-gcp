@@ -106,7 +106,7 @@ export function createGithubServer(deps: GithubServerDeps): McpServer {
     "create_branch",
     {
       description:
-        "Create a branch cve/... at the given commit (not at main's head). Returns created false when it already exists at that sha; fails when it exists elsewhere, unless resetIfNoOpenPr is true and no open pull request uses the branch: then the branch is moved to the commit (reset true). Workflow only.",
+        "Create a branch cve/... or finops/... at the given commit (not at main's head). Returns created false when it already exists at that sha; fails when it exists elsewhere, unless resetIfNoOpenPr is true and no open pull request uses the branch: then the branch is moved to the commit (reset true). Workflow only.",
       inputSchema: { branch: z.string().min(1).max(200), sha, resetIfNoOpenPr: z.boolean().optional() },
       annotations: write,
     },
@@ -117,7 +117,7 @@ export function createGithubServer(deps: GithubServerDeps): McpServer {
     "push_files",
     {
       description:
-        "Commit the given files to a cve/... branch as one commit on top of baseSha, which must be the branch head. Other files are untouched. A retry after success returns the same commit. Workflow only.",
+        "Commit the given files to a cve/... or finops/... branch as one commit on top of baseSha, which must be the branch head. Other files are untouched. A retry after success returns the same commit. Workflow only.",
       inputSchema: {
         branch: z.string().min(1).max(200),
         baseSha: sha,
@@ -132,7 +132,7 @@ export function createGithubServer(deps: GithubServerDeps): McpServer {
   server.registerTool(
     "create_pull_request",
     {
-      description: "Open a pull request from a cve/... branch into main, or return the open one for that head (existed true). Labels are created if missing. Workflow only.",
+      description: "Open a pull request from a cve/... or finops/... branch into main, or return the open one for that head (existed true). Labels are created if missing. Workflow only.",
       inputSchema: { head: z.string().min(1).max(200), title: z.string().min(1).max(300), body: z.string().max(65_000), labels: z.array(label).max(10) },
       annotations: write,
     },

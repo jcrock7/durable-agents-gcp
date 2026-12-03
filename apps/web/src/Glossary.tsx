@@ -35,7 +35,10 @@ const TERMS: Array<[string, string]> = [
   ["Exposure", "Whether the service actually uses the flawed part of the package. The agent reads the service's code and says reachable, not reachable or unknown, citing the lines it relied on. Unknown always goes to a person."],
   ["Sandbox", "A locked-down, throwaway environment where the agent installs the upgrade and runs the service's tests, first on the unchanged code and then with the upgrade. Install scripts are off and the tests run without network access."],
   ["Diff policy", "A fixed check on any code change the agent writes: only the service's own files, a small number of lines, and no import of a package the service does not already depend on. A change that fails it is never tested or proposed."],
-  ["Override", "An approval a person gave against the policy check, with the reason they recorded. Marked on the case, in the queue and on the Overview."],
+  ["Driver", "One part of a change in cloud spend, such as a SKU, a project or an application, with how much it moved between the two periods. The figures come from a governed query (compare_periods), never from the model."],
+  ["Reconciled", "The drivers plus an “everything else” row add up to the total change, to the cent. An answer whose drivers do not add up is marked as not reconciled."],
+  ["Recommendation", "A change the Cost Sentinel proposes for an idle or oversized machine (stop it, make it smaller, or run it only in working hours), with the monthly saving a query estimated. A person approves or rejects it; the agent changes nothing itself."],
+  ["Override","An approval a person gave against the policy check, with the reason they recorded. Marked on the case, in the queue and on the Overview."],
 ];
 
 const slug = (term: string) => `gloss-${term.toLowerCase().replace(/[^a-z]+/g, "-").replace(/-+$/, "")}`;

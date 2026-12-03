@@ -1,5 +1,6 @@
 import type { AgentRegistration } from "@agents/agent-kit";
 import { cveRemediatorAgent } from "@agents/cve-remediator";
+import { finopsCostSentinelAgent } from "@agents/finops-cost-sentinel";
 import { invoiceExceptionResolverAgent } from "@agents/invoice-exception-resolver";
 import { researchSummarizeAgent } from "@agents/research-summarize";
 // create-agent: worker-import
@@ -9,5 +10,6 @@ export const agents: AgentRegistration[] = [
   researchSummarizeAgent,
   invoiceExceptionResolverAgent,
   cveRemediatorAgent,
+  finopsCostSentinelAgent,
   // create-agent: worker-list
 ];

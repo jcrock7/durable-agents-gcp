@@ -1,0 +1,109 @@
+# finops-write: the FinOps Cost Sentinel's write tools (MCP Toolbox for Databases, flat config
+# format). Connects as Postgres role finops_writer: INSERT on answers and recommendations, UPDATE of
+# a recommendation's status and decision only; it cannot read the bill. The workflow calls these;
+# the model never sees them (workflowOnly in agent.config.ts). Every write is idempotent on its
+# natural key, so a retried activity records its row once.
+kind: source
+name: finops
+type: postgres
+host: ${FINOPS_HOST}
+port: 5432
+database: finops
+user: ${FINOPS_USER}
+password: ${FINOPS_PASSWORD}
+---
+kind: tool
+name: record_answer
+type: postgres-sql
+source: finops
+description: Record the answer to one question on a case (seq 1 for the first question, 2 for the first follow-up, and so on). Returns the answer id; recording the same case and seq again returns the same id.
+parameters:
+  - name: case_id
+    type: string
+    description: The case's workflow id, for example cost-12.
+  - name: seq
+    type: integer
+    description: Which question on the case this answers, from 1.
+  - name: question
+    type: string
+    description: The question as asked.
+  - name: status
+    type: string
+    description: The case status at the time, for example answered or declined.
+  - name: answer
+    type: string
+    description: The answer as a JSON object (scope, headline change, drivers, caveats, evidence references).
+  - name: run_id
+    type: string
+    description: The Temporal workflow id of the run.
+statement: |
+  WITH ins AS (
+    INSERT INTO finops.answers (case_id, seq, question, status, answer, run_id)
+    VALUES ($1::text, $2::int, $3::text, $4::text, $5::jsonb, $6::text)
+    ON CONFLICT (case_id, seq) DO NOTHING
+    RETURNING id
+  )
+  SELECT id AS answer_id FROM ins
+  UNION ALL
+  SELECT id FROM finops.answers WHERE case_id = $1::text AND seq = $2::int
+  LIMIT 1;
+---
+kind: tool
+name: record_recommendation
+type: postgres-sql
+source: finops
+description: Record a proposed recommendation for a resource, with the saving from finops-read estimate_savings. Returns its id; recording the same case, type and resource again returns the same id.
+parameters:
+  - name: case_id
+    type: string
+    description: The case's workflow id.
+  - name: type
+    type: string
+    description: stop_idle, rightsize or schedule_hours.
+  - name: resource_id
+    type: string
+    description: The full resource id.
+  - name: rationale
+    type: string
+    description: One line on why, with its evidence references.
+  - name: monthly_saving
+    type: string
+    description: The monthly saving in dollars, as estimate_savings returned it.
+  - name: evidence_refs
+    type: string
+    description: Evidence references, comma-separated, for example E4,E7.
+  - name: run_id
+    type: string
+    description: The Temporal workflow id of the run.
+statement: |
+  WITH ins AS (
+    INSERT INTO finops.recommendations (case_id, type, resource_id, rationale, monthly_saving, evidence_refs, run_id)
+    VALUES ($1::text, $2::text, $3::text, $4::text, $5::numeric, string_to_array($6::text, ','), $7::text)
+    ON CONFLICT (case_id, type, resource_id) DO NOTHING
+    RETURNING id
+  )
+  SELECT id AS recommendation_id FROM ins
+  UNION ALL
+  SELECT id FROM finops.recommendations WHERE case_id = $1::text AND type = $2::text AND resource_id = $3::text
+  LIMIT 1;
+---
+kind: tool
+name: set_recommendation_status
+type: postgres-sql
+source: finops
+description: Record a person's decision on a recommendation (approved or rejected), or that nobody decided in time (expired), with who decided.
+parameters:
+  - name: recommendation_id
+    type: integer
+    description: The id record_recommendation returned.
+  - name: status
+    type: string
+    description: approved, rejected or expired.
+  - name: decided_by
+    type: string
+    description: Who decided, or an empty string when it expired.
+statement: |
+  UPDATE finops.recommendations
+     SET status = $2::text, decided_by = NULLIF($3::text, ''), decided_at = now()
+   WHERE id = $1::bigint
+  RETURNING id AS recommendation_id, status, decided_by, decided_at::text;

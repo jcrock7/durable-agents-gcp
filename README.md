@@ -7,7 +7,7 @@ A reference architecture for running AI agents on Google Cloud that **finish the
 - **Secure by default:** one public entry point behind Google sign-in (IAP), no credentials in application code (Workload Identity), and no secrets in this public repo.
 - **Disposable:** Terraform creates the GKE environment when needed and destroys it when idle, with cost guardrails that alert on forecast overspend and enforce a hard cap.
 
-> **Status:** the platform, the agent portal and two agents (Research Analyst, Invoice Exception Resolver) run end to end on k3d, and the GKE session scripts are in place. The CVE Remediator and FinOps Cost Sentinel are being built. Live status is on [GitHub issues](https://github.com/jcrock7/durable-agents-gcp/issues); the latest audit is [`docs/status/2026-11-29-plan-audit.md`](docs/status/2026-11-29-plan-audit.md).
+> **Status:** the platform, the agent portal and two agents (Research Analyst, Invoice Exception Resolver) run end to end on k3d, and the GKE session scripts are in place. The CVE Remediator and FinOps Cost Sentinel are built and tested but not yet run on a cluster. Live status is on [GitHub issues](https://github.com/jcrock7/durable-agents-gcp/issues); the latest audit is [`docs/status/2026-11-29-plan-audit.md`](docs/status/2026-11-29-plan-audit.md).
 
 ## Architecture
 
@@ -79,7 +79,7 @@ Organized by what things belong to: one folder per agent, and the platform by la
 ├── agents/                       # By industry, then one self-contained folder per agent (agents/README.md)
 │   ├── general/                  # Industry-neutral: research-summarize, invoice-exception-resolver (built; runs on k3d), audit-evidence-collector
 │   ├── financial-services/       # Example applications of the patterns, with business cases
-│   └── technology/, manufacturing/, healthcare/   # Technology: cve-remediator (built; not yet run on a cluster), finops-cost-sentinel (in progress), incident-commander (planned)
+│   └── technology/, manufacturing/, healthcare/   # Technology: cve-remediator (built; not yet run on a cluster), finops-cost-sentinel (built; not yet run on a cluster), incident-commander (planned)
 ├── apps/
 │   ├── api/                      # Agent portal: Fastify API + the built UI, one Deployment (+ Dockerfile, k8s)
 │   ├── web/                      # Agent portal UI (React + Vite), served by api
@@ -178,7 +178,7 @@ Details: [SETUP.md §4](docs/SETUP.md#4-security--secrets-hygiene-public-repo-ru
 - [ ] CI: deterministic checks on every pull request; promptfoo evals once a week ([#30](https://github.com/jcrock7/durable-agents-gcp/issues/30))
 - [ ] OpenTelemetry tracing end to end, exported to Cloud Trace ([#31](https://github.com/jcrock7/durable-agents-gcp/issues/31))
 - [ ] Verification scenarios scripted: worker failure, prompt injection, budget cap, approval, trace ([#26](https://github.com/jcrock7/durable-agents-gcp/issues/26))
-- [ ] FinOps Cost Sentinel ([#29](https://github.com/jcrock7/durable-agents-gcp/issues/29))
+- [x] FinOps Cost Sentinel: governed SQL tools (MCP Toolbox) over a synthetic FOCUS bill, the question workflow with reconciled, cited answers and approved waste fixes, portal case view and eval suite; tested against Postgres and Temporal's test server, not yet run on a cluster, evals not yet run ([#29](https://github.com/jcrock7/durable-agents-gcp/issues/29), `agents/technology/finops-cost-sentinel`)
 - [ ] A recorded GKE session with the portal and the invoice agent, with actual cost per session
 - [ ] Audit Evidence Collector, then Incident Commander ([ADR-0019](docs/adr/0019-pattern-agent-portfolio.md) build order)
 - [ ] Developer experience and platform engineering additions ([#8](https://github.com/jcrock7/durable-agents-gcp/issues/8))

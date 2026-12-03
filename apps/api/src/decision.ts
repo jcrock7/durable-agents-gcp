@@ -229,7 +229,7 @@ export function researchOf(state: AnyState | undefined): ResearchCoverage | unde
  */
 export function deadlineOf(state: AnyState | undefined, reviewDays: number | undefined, onExpiry?: string): { expiresAt: string; onExpiry: string } | undefined {
   if (!state || !reviewDays || state.stage !== "awaiting_review") return undefined;
-  const waiting = lastAt(Array.isArray(state.timeline) ? state.timeline : [], /^waiting for approval$/i);
+  const waiting = lastAt(Array.isArray(state.timeline) ? state.timeline : [], /^waiting for (approval|a decision)$/i);
   if (!waiting) return undefined;
   return {
     expiresAt: new Date(Date.parse(String(waiting.at)) + reviewDays * 86_400_000).toISOString(),

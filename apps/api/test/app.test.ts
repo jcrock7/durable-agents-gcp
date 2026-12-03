@@ -224,7 +224,7 @@ describe("portal API", () => {
   it("gives each live agent its outcomes by day for the last 7 days, and its rates", async () => {
     const m = (await app.inject("/api/mission")).json();
     expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(AGENTS.filter((a) => a.built).map((a) => a.id));
-    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(expect.arrayContaining(["invoice-exception-resolver", "cve-remediator", "research-summarize"]));
+    expect(m.agents.map((a: { agentId: string }) => a.agentId)).toEqual(expect.arrayContaining(["invoice-exception-resolver", "cve-remediator", "finops-cost-sentinel", "research-summarize"]));
     const inv = m.agents[0];
     expect(inv.days).toHaveLength(7);
     // Today: one case waiting on a person, one stopped by a guardrail.

@@ -1,5 +1,5 @@
 // Demo controls for the Live Run view (docs/superpowers/specs/2026-11-20-live-run-view-design.md).
-// Registered only when DEMO_CONTROLS=true: start a sample invoice case or a sample vulnerability case,
+// Registered only when DEMO_CONTROLS=true: start a sample invoice, vulnerability or cost-question case,
 // and hard-kill the worker running a model step so the audience watches Temporal fail the case over
 // to another worker.
 import { caseIdOf } from "@agents/cve-remediator/client";
@@ -7,6 +7,7 @@ import { caseIdOf } from "@agents/cve-remediator/client";
 import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { z } from "zod";
+import { startCostQuestion } from "./finops.js";
 import type { KubernetesSource, TemporalSource } from "./sources.js";
 
 /**
@@ -31,6 +32,13 @@ export const SAMPLE_PREFIX = `${SAMPLE_INVOICE.toLowerCase()}-demo-`;
  * puts the fleet back.
  */
 export const CVE_SAMPLE = { service: "svc-catalog", package: "semver", advisories: ["GHSA-c2qf-rxjj-qqgw"] };
+
+/**
+ * The Cost Sentinel's sample: the demo question of the synthetic bill (Q02 in
+ * agents/technology/finops-cost-sentinel/README.md), two A100 GPU nodes in tw-ml-research left idle
+ * after a training job. Each press asks it again as a new case, numbered like any other question.
+ */
+export const FINOPS_SAMPLE_QUESTION = "Why did ml-research spend go up over the last two weeks?";
 
 /** Activities that heartbeat, so a killed worker is noticed within the 20s heartbeat timeout. */
 export const MODEL_ACTIVITIES = [
@@ -80,6 +88,12 @@ export function registerDemo(app: FastifyInstance, deps: { temporal: TemporalSou
       if ((error as Error | undefined)?.name !== "WorkflowExecutionAlreadyStartedError") throw error;
     }
     return { workflowId };
+  });
+
+  app.post("/api/demo/finops-sample", async (req) => {
+    const user = req.headers["x-goog-authenticated-user-email"];
+    const asker = typeof user === "string" && user ? user.replace(/^accounts\.google\.com:/, "") : undefined;
+    return { workflowId: await startCostQuestion(temporal, FINOPS_SAMPLE_QUESTION, asker) };
   });
 
   // A research brief from the portal: the same workflow and input as the README's command line.

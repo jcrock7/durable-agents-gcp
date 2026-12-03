@@ -162,7 +162,7 @@ describe("planAgent", () => {
     expect(entry.text).toContain('purpose: "Screens evidence for IT controls",');
     expect(entry.text).toContain('casePrefix: "audit-evidence-collector-",');
     // Still before the other planned entries, and the api-agents marker is untouched.
-    expect(registry.indexOf('id: "audit-evidence-collector"')).toBeLessThan(registry.indexOf('id: "finops-cost-sentinel"'));
+    expect(registry.indexOf('id: "audit-evidence-collector"')).toBeLessThan(registry.indexOf('id: "incident-commander"'));
     expect(markerCount(registry, "api-agents")).toBe(1);
     expect(p.creates.has("apps/web/public/avatars/audit-evidence-collector.svg")).toBe(false);
     expect(p.creates.has("agents/general/audit-evidence-collector/business-case.md")).toBe(true);
@@ -222,11 +222,11 @@ describe("planAgent", () => {
     expect(entry.text).toContain(vocab);
     // A fake planned entry with its own vocabulary, on one line.
     const fake = registry.replace(
-      '    id: "finops-cost-sentinel",',
-      '    id: "finops-cost-sentinel",\n    vocabulary: { case: "Cost Spike", cases: "Cost Spikes" },',
+      '    id: "audit-evidence-collector",',
+      '    id: "audit-evidence-collector",\n    vocabulary: { case: "Control", cases: "Controls" },',
     );
-    const q = planAgent(overlay(real, { "apps/api/src/registry.ts": fake }), { name: "finops-cost-sentinel", industry: "general" });
-    expect(registryEntry(q.edits.get("apps/api/src/registry.ts")!, "finops-cost-sentinel")!.text).toContain('  vocabulary: { case: "Cost Spike", cases: "Cost Spikes" },');
+    const q = planAgent(overlay(real, { "apps/api/src/registry.ts": fake }), { name: "audit-evidence-collector", industry: "general" });
+    expect(registryEntry(q.edits.get("apps/api/src/registry.ts")!, "audit-evidence-collector")!.text).toContain('  vocabulary: { case: "Control", cases: "Controls" },');
   });
 
   it("refuses a title holding starter, and a bad name, with the problem named", () => {

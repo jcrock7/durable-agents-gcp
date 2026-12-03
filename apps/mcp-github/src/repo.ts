@@ -15,12 +15,19 @@ export function parseRepo(value: string | undefined): Repo {
   return { owner: m[1]!, name: m[2]! };
 }
 
-/** Every branch this server writes starts with `cve/`, so a bug elsewhere can never write to main. */
-export const BRANCH_PREFIX = "cve/";
+/**
+ * Every branch this server writes starts with one of these, so a bug elsewhere can never write to
+ * main: `cve/` for the CVE Remediator's upgrades, `finops/` for the FinOps Cost Sentinel's approved
+ * change requests.
+ */
+export const BRANCH_PREFIXES = ["cve/", "finops/"] as const;
+/** The CVE Remediator's prefix (its branch names are built from it). */
+export const BRANCH_PREFIX = BRANCH_PREFIXES[0];
 
 export function assertBranch(branch: string): void {
-  if (!branch.startsWith(BRANCH_PREFIX) || !/^[A-Za-z0-9._/-]+$/.test(branch) || branch.includes("..") || branch.endsWith("/") || branch.endsWith(".lock") || branch.includes("//") || branch.length > 200) {
-    throw new Error(`branch must be a valid name starting with ${BRANCH_PREFIX}`);
+  const prefixed = BRANCH_PREFIXES.some((p) => branch.startsWith(p) && branch.length > p.length);
+  if (!prefixed || !/^[A-Za-z0-9._/-]+$/.test(branch) || branch.includes("..") || branch.endsWith("/") || branch.endsWith(".lock") || branch.includes("//") || branch.length > 200) {
+    throw new Error(`branch must be a valid name starting with ${BRANCH_PREFIXES.join(" or ")}`);
   }
 }
 

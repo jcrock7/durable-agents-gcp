@@ -65,6 +65,7 @@ install_cnpg_operator
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 ensure_platform_secrets local
 ensure_erp_secrets
+ensure_finops_secrets
 ensure_github_token env
 
 if [[ -f "$ADC_FILE" ]]; then
@@ -92,6 +93,7 @@ kubectl -n "$NS" rollout status deployment/api --timeout=2m
 wait_for_services
 wait_for_mcp
 load_erp
+load_finops
 ensure_litellm_ui_admin
 ensure_litellm_agent_keys
 ensure_litellm_portal_key

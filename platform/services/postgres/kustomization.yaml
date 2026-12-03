@@ -1,6 +1,6 @@
 # Postgres for the app, agent results, pgvector embeddings and LiteLLM spend logs (ADR-0007).
 # Requires the CloudNativePG operator (./operator) and the Secrets pg-app, pg-litellm,
-# pg-erp-reader and pg-erp-writer, which the apply scripts create.
+# pg-erp-reader, pg-erp-writer, pg-finops-reader and pg-finops-writer, which the apply scripts create.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -8,3 +8,4 @@ resources:
   - cluster.yaml
   - database.yaml
   - database-erp.yaml
+  - database-finops.yaml

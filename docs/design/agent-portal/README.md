@@ -35,7 +35,7 @@ At phone width the regions stack: sidebar, then the agent header, case list, cas
 | `invoice-exception-resolver` | Invoice Resolver | Works invoices the ERP could not match | Building |
 | `cve-remediator` | Vulnerability Patcher | Patches vulnerable dependencies by PR | Coming soon |
 | `audit-evidence-collector` | Audit Collector | Screens evidence for IT controls | Coming soon |
-| `finops-cost-sentinel` | Cost Sentinel | Explains cloud and GPU spend | Coming soon |
+| `finops-cost-sentinel` | Cost Sentinel | Explains cloud and GPU spend | Built |
 | `incident-commander` | Incident Commander | Triages alerts and proposes fixes | Coming soon |
 | `research-summarize` | Research Analyst | Writes cited research briefs | Built |
 

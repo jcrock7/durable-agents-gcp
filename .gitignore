@@ -80,5 +80,9 @@ platform/k8s/overlays/*/sandbox.env
 
 # ---------- Generated synthetic data ----------
 agents/general/invoice-exception-resolver/data/out/
+agents/technology/finops-cost-sentinel/data/out/
 
 .superpowers/
+
+# FinOps Cost Sentinel on our own BigQuery billing export (platform/mcp/finops-read/bigquery)
+platform/mcp/finops-read/bigquery/finops-bigquery.env

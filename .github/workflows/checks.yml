@@ -1,4 +1,4 @@
-name: ci
+name: Checks
 
 # Deterministic checks on every pull request and every push to main. Nothing here calls a model
 # or Google Cloud, so a run costs nothing and gives the same answer every time. The promptfoo

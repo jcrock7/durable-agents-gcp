@@ -29,7 +29,7 @@ while IFS= read -r candidate; do
     base_sha="$candidate"
     break
   fi
-done < <(jq -r '.workflow_runs[]? | select((.display_title // "") | (startswith("Main: changed") or startswith("Main: all"))) | .head_sha' <<<"$runs_json")
+done < <(jq -r '.workflow_runs[]? | select((.display_title // "") | test("^(Deploy|Secret scan): (changed|all)$")) | .head_sha' <<<"$runs_json")
 
 append_summary "CI base for \`${TARGET_SHA:0:12}\`: \`${base_sha}\`"
 printf '%s\n' "$base_sha"

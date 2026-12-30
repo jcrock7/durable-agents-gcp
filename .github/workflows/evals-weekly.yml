@@ -1,8 +1,8 @@
-name: evals-weekly
+name: Evals
 
 # The agents' promptfoo suites (ADR-0009), once a week and on demand: the Invoice Exception
 # Resolver, the research agent (tuned and held-out sets), then the CVE Remediator.
-# It calls real models, so it doesn't run on pull requests (ci.yml runs the deterministic checks).
+# It calls real models, so it doesn't run on pull requests (checks.yml runs the deterministic checks).
 #
 # How it runs: the whole platform on k3d inside the runner (scripts/local/k3d-up.sh and
 # apply-k8s.sh, as on a workstation), then scripts/local/invoice-evals.sh, research-evals.sh and

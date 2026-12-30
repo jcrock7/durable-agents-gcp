@@ -28,6 +28,12 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 2
 fi
 
+_self_path="${BASH_SOURCE[0]}"
+if [[ "$_self_path" == */* ]]; then
+  SCRIPT_DIR="$(cd "${_self_path%/*}" && pwd)"
+else
+  SCRIPT_DIR="$(pwd)"
+fi
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
@@ -40,10 +46,24 @@ HIGH_RISK_SKIPS=()
 FAILURES=0
 LANG_CHECKS_RAN=0
 HAS_NON_DOC_CODE=0
+REQUIRED_SKIP_NAME=""
+BEHIND_TARGET=0
 
 record_check() {
   local name="$1" status="$2"
   CHECK_LINES+=("  ${name}: ${status}")
+  case "$status" in
+    SKIP*|WARN*)
+      case "$name" in
+        semgrep|shellcheck|comments|fetch|conflicts) ;;
+        *)
+          if [[ -z "$REQUIRED_SKIP_NAME" ]]; then
+            REQUIRED_SKIP_NAME="$name"
+          fi
+          ;;
+      esac
+      ;;
+  esac
 }
 
 run_check() {
@@ -95,9 +115,25 @@ resolve_base() {
 }
 
 BASE_REF="$(resolve_base)"
+if [[ "$BASE_REF" == origin/* ]]; then
+  fetch_log="$LOG_DIR/fetch.log"
+  if ! GIT_TERMINAL_PROMPT=0 git fetch origin "${BASE_REF#origin/}" >"$fetch_log" 2>&1; then
+    record_check "fetch" "WARN (could not fetch ${BASE_REF})"
+  fi
+fi
+
 MERGE_BASE="$BASE_REF"
 if [[ "$BASE_REF" != "$EMPTY_TREE" ]]; then
   MERGE_BASE="$(git merge-base "$BASE_REF" HEAD 2>/dev/null || printf '%s' "$BASE_REF")"
+fi
+
+START_HEAD=""
+if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
+  START_HEAD="$(git rev-parse HEAD)"
+fi
+DIRTY_BEFORE=0
+if [[ -n "$(git status --porcelain 2>/dev/null || true)" ]]; then
+  DIRTY_BEFORE=1
 fi
 
 array_contains() {
@@ -183,13 +219,16 @@ is_high_risk_path() {
       ;;
   esac
   case "$lower" in
+    sessions.md|*/theme/tokens.*|*/ui/tokens.*) return 1 ;;
+  esac
+  case "$lower" in
     *auth*|*token*|*secret*|*jwt*|*session*|.env|*.env|.env.*|*/.env.*|.dev.vars|.dev.vars.*|*/.dev.vars*)
       return 0 ;;
     *.tf|platform/*|*k8s*|*kustomiz*|wrangler.*|*/wrangler.*|eas.json|*/eas.json|cloudflared/*|.github/workflows/*|dockerfile*|*/dockerfile*|docker-compose*|*/docker-compose*)
       return 0 ;;
     claude.md|*/claude.md|agents.md|*/agents.md|factory.yml|.gate.conf)
       return 0 ;;
-    *migration*|*alembic*|*drizzle*|*.sql|*schema*|*guardrail*|*prompt*|evals/*|*/evals/*|*vllm*)
+    *migration*|*alembic*|*drizzle*|*.sql|schema.*|packages/schema/*|*db/*schema*|*guardrail*|*prompt*|evals/*|*/evals/*|*vllm*)
       return 0 ;;
     *)
       return 1 ;;
@@ -217,6 +256,104 @@ if [[ ${#CHANGED_FILES[@]} -gt 0 ]]; then
       RISK_PATHS+=("$f")
     fi
   done
+fi
+
+join_comma() {
+  if [[ $# -eq 0 ]]; then
+    printf 'none'
+    return 0
+  fi
+  printf '%s\n' "$@" | paste -sd, -
+}
+
+emit_report() {
+  local tested_line=""
+  local cur_head=""
+  cur_head="$(git rev-parse HEAD 2>/dev/null || true)"
+  if [[ "$BEHIND_TARGET" -eq 1 ]]; then
+    tested_line="TESTED: none (behind ${BASE_REF})"
+  elif [[ "$FAILURES" -gt 0 ]]; then
+    tested_line="TESTED: none (checks failed)"
+  elif [[ "$BASE_REF" == "$EMPTY_TREE" || "$BASE_REF" == "HEAD~1" || "$HAS_HEAD" -eq 0 ]]; then
+    tested_line="TESTED: none (no target branch)"
+  elif [[ -n "$REQUIRED_SKIP_NAME" ]]; then
+    tested_line="TESTED: none (${REQUIRED_SKIP_NAME} did not run)"
+  elif [[ "$DIRTY_BEFORE" -eq 1 || -n "$(git status --porcelain 2>/dev/null || true)" ]]; then
+    tested_line="TESTED: none (uncommitted changes)"
+  elif [[ "$cur_head" != "$START_HEAD" ]]; then
+    tested_line="TESTED: none (HEAD changed during the run)"
+  else
+    local target_sha12 head_sha12
+    target_sha12="$(git rev-parse --short=12 "$BASE_REF")"
+    head_sha12="$(git rev-parse --short=12 HEAD)"
+    tested_line="TESTED: ${BASE_REF}@${target_sha12} HEAD@${head_sha12}"
+  fi
+
+  printf 'BASE: %s\n' "$BASE_REF"
+  printf 'RISK: %s\n' "$RISK"
+  printf 'FILES_CHANGED: %d\n' "${#CHANGED_FILES[@]}"
+  printf 'DIFF_STAT: %s\n' "$DIFF_STAT"
+  if [[ ${#RISK_PATHS[@]} -gt 0 ]]; then
+    printf 'RISK_PATHS: %s\n' "$(join_comma "${RISK_PATHS[@]}")"
+  else
+    printf 'RISK_PATHS: none\n'
+  fi
+  printf 'EVALS_CHANGED: %s\n' "$EVALS_CHANGED"
+  printf 'CHECKS:\n'
+  if [[ ${#CHECK_LINES[@]} -gt 0 ]]; then
+    local line
+    for line in "${CHECK_LINES[@]}"; do
+      printf '%s\n' "$line"
+    done
+  fi
+  if [[ ${#HIGH_RISK_SKIPS[@]} -gt 0 ]]; then
+    printf 'HIGH_RISK_SKIPS: %s\n' "$(join_comma "${HIGH_RISK_SKIPS[@]}")"
+  else
+    printf 'HIGH_RISK_SKIPS: none\n'
+  fi
+  if [[ -n "${GATE_VERIFY_HINT:-}" ]]; then
+    printf 'VERIFY_HINT: %s\n' "$GATE_VERIFY_HINT"
+  fi
+  printf '%s\n' "$tested_line"
+  printf 'LOG_DIR: %s\n' "$LOG_DIR"
+
+  if [[ ${#FAILED_LOGS[@]} -gt 0 ]]; then
+    printf '\nFAILURE TAILS:\n'
+    local entry fname flog
+    for entry in "${FAILED_LOGS[@]}"; do
+      fname="${entry%%|*}"
+      flog="${entry#*|}"
+      printf -- '--- %s (%s) ---\n' "$fname" "$flog"
+      tail -n 25 "$flog" || true
+    done
+    exit 1
+  fi
+  exit 0
+}
+
+if [[ "$BASE_REF" != "$EMPTY_TREE" && "$BASE_REF" != "HEAD~1" && "$HAS_HEAD" -eq 1 ]]; then
+  if ! git merge-base --is-ancestor "$BASE_REF" HEAD 2>/dev/null; then
+    BEHIND_TARGET=1
+    record_check "up-to-date" "FAIL"
+    utd_log="$LOG_DIR/up-to-date.log"
+    printf 'update from %s and re-run the gate\n' "$BASE_REF" > "$utd_log"
+    FAILED_LOGS+=("up-to-date|${utd_log}")
+    FAILURES=$((FAILURES + 1))
+
+    mt_rc=0
+    git merge-tree --write-tree "$BASE_REF" HEAD >/dev/null 2>&1 || mt_rc=$?
+    if [[ "$mt_rc" -eq 1 ]]; then
+      record_check "conflicts" "FAIL"
+      cf_log="$LOG_DIR/conflicts.log"
+      printf 'merge conflicts with %s\n' "$BASE_REF" > "$cf_log"
+      FAILED_LOGS+=("conflicts|${cf_log}")
+      FAILURES=$((FAILURES + 1))
+    elif [[ "$mt_rc" -gt 1 ]]; then
+      record_check "conflicts" "SKIP (git merge-tree unsupported)"
+    fi
+
+    emit_report
+  fi
 fi
 
 # Load optional .gate.conf overrides (language commands & semgrep config only)
@@ -384,6 +521,8 @@ if [[ -f "pyproject.toml" || -f "pytest.ini" ]]; then
     elif command -v ruff >/dev/null 2>&1; then
       LANG_CHECKS_RAN=1
       run_check "ruff" "ruff check ." || true
+    elif [[ -f "ruff.toml" || -f ".ruff.toml" ]] || grep -q '^\[tool\.ruff' pyproject.toml 2>/dev/null; then
+      record_check "ruff" "SKIP (ruff not installed)"
     fi
   fi
 fi
@@ -427,10 +566,15 @@ if [[ ${#CHANGED_FILES[@]} -gt 0 ]]; then
           continue
         fi
         run_node_dir_checks "$REPO_ROOT/$sub" "${sub}:" 0
-      elif [[ "$ROOT_PY_RAN" -eq 0 && -f "$sub/pyproject.toml" ]]; then
-        if command -v pytest >/dev/null 2>&1; then
+      elif [[ "$ROOT_PY_RAN" -eq 0 && -z "${GATE_TEST_CMD+x}" && -f "$sub/pyproject.toml" ]]; then
+        if [[ -f "$sub/uv.lock" ]] && command -v uv >/dev/null 2>&1; then
+          LANG_CHECKS_RAN=1
+          run_check "${sub}:pytest" "cd $(printf '%q' "$REPO_ROOT/$sub") && uv run pytest" || true
+        elif command -v pytest >/dev/null 2>&1; then
           LANG_CHECKS_RAN=1
           run_check "${sub}:pytest" "cd $(printf '%q' "$REPO_ROOT/$sub") && pytest" || true
+        else
+          record_check "${sub}:pytest" "SKIP (pytest not installed)"
         fi
       fi
     done
@@ -497,21 +641,22 @@ else
   record_check "secrets-regex" "PASS"
 fi
 
-# Delta-scoped gitleaks
-if command -v gitleaks >/dev/null 2>&1; then
-  gl_log="$LOG_DIR/gitleaks.log"
+# Delta-scoped gitleaks (required)
+gl_log="$LOG_DIR/gitleaks.log"
+gl_bin="$(bash "$SCRIPT_DIR/ensure-gitleaks.sh" 2>"$gl_log" || true)"
+if [[ -n "$gl_bin" && -x "$gl_bin" ]]; then
   gl_ok=1
   if [[ "$BASE_REF" == "$EMPTY_TREE" && "$HAS_HEAD" -eq 1 ]]; then
-    if ! gitleaks git --no-banner --redact --log-opts="HEAD" >"$gl_log" 2>&1; then
+    if ! "$gl_bin" git --no-banner --redact --log-opts="HEAD" >"$gl_log" 2>&1; then
       gl_ok=0
     fi
   elif [[ "$BASE_REF" != "$EMPTY_TREE" ]] && [[ "$(git rev-list --count "${MERGE_BASE}..HEAD" 2>/dev/null || echo 0)" -gt 0 ]]; then
-    if ! gitleaks git --no-banner --redact --log-opts="${MERGE_BASE}..HEAD" >"$gl_log" 2>&1; then
+    if ! "$gl_bin" git --no-banner --redact --log-opts="${MERGE_BASE}..HEAD" >"$gl_log" 2>&1; then
       gl_ok=0
     fi
   fi
   if [[ "$gl_ok" -eq 1 ]] && [[ -n "$(git diff --cached --name-only 2>/dev/null || true)" ]]; then
-    if ! gitleaks protect --staged --no-banner --redact >>"$gl_log" 2>&1; then
+    if ! "$gl_bin" protect --staged --no-banner --redact >>"$gl_log" 2>&1; then
       gl_ok=0
     fi
   fi
@@ -523,10 +668,9 @@ if command -v gitleaks >/dev/null 2>&1; then
     FAILURES=$((FAILURES + 1))
   fi
 else
-  record_check "gitleaks" "SKIP (gitleaks not installed)"
-  if [[ "$RISK" == "HIGH" ]]; then
-    HIGH_RISK_SKIPS+=("gitleaks")
-  fi
+  record_check "gitleaks" "FAIL"
+  FAILED_LOGS+=("gitleaks|${gl_log}")
+  FAILURES=$((FAILURES + 1))
 fi
 
 # Offline-safe, telemetry-off Semgrep scoped to changed files
@@ -676,48 +820,4 @@ PYEOF
   fi
 fi
 
-join_comma() {
-  if [[ $# -eq 0 ]]; then
-    printf 'none'
-    return 0
-  fi
-  printf '%s\n' "$@" | paste -sd, -
-}
-
-# Emit compact report
-printf 'BASE: %s\n' "$BASE_REF"
-printf 'RISK: %s\n' "$RISK"
-printf 'FILES_CHANGED: %d\n' "${#CHANGED_FILES[@]}"
-printf 'DIFF_STAT: %s\n' "$DIFF_STAT"
-if [[ ${#RISK_PATHS[@]} -gt 0 ]]; then
-  printf 'RISK_PATHS: %s\n' "$(join_comma "${RISK_PATHS[@]}")"
-else
-  printf 'RISK_PATHS: none\n'
-fi
-printf 'EVALS_CHANGED: %s\n' "$EVALS_CHANGED"
-printf 'CHECKS:\n'
-for line in "${CHECK_LINES[@]}"; do
-  printf '%s\n' "$line"
-done
-if [[ ${#HIGH_RISK_SKIPS[@]} -gt 0 ]]; then
-  printf 'HIGH_RISK_SKIPS: %s\n' "$(join_comma "${HIGH_RISK_SKIPS[@]}")"
-else
-  printf 'HIGH_RISK_SKIPS: none\n'
-fi
-if [[ -n "${GATE_VERIFY_HINT:-}" ]]; then
-  printf 'VERIFY_HINT: %s\n' "$GATE_VERIFY_HINT"
-fi
-printf 'LOG_DIR: %s\n' "$LOG_DIR"
-
-if [[ ${#FAILED_LOGS[@]} -gt 0 ]]; then
-  printf '\nFAILURE TAILS:\n'
-  for entry in "${FAILED_LOGS[@]}"; do
-    fname="${entry%%|*}"
-    flog="${entry#*|}"
-    printf -- '--- %s (%s) ---\n' "$fname" "$flog"
-    tail -n 25 "$flog" || true
-  done
-  exit 1
-fi
-
-exit 0
+emit_report

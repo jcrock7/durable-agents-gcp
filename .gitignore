@@ -86,3 +86,14 @@ agents/technology/finops-cost-sentinel/data/out/
 
 # FinOps Cost Sentinel on our own BigQuery billing export (platform/mcp/finops-read/bigquery)
 platform/mcp/finops-read/bigquery/finops-bigquery.env
+
+# ---------- Agent workspaces ----------
+.delegate/
+.worktrees/
+.dev.vars
+
+# Semgrep Rules License: local use only, no redistribution
+.agents/skills/code-security/
+.agents/skills/llm-security/
+.claude/skills/code-security/
+.claude/skills/llm-security/

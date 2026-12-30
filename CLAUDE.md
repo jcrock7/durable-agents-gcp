@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+@AGENTS.md
+
 ## What this repo is
 
 A reference architecture for running AI agents on Google Cloud that finish the job, safely and on budget. Agent runs are durable (Temporal), every model call goes through one gateway (LiteLLM on Vertex AI), and the GKE environment is created when needed and destroyed when idle (Terraform, with cost guardrails). The repo is public: never commit secrets. Overview and architecture: `README.md`.

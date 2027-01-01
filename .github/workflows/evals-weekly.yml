@@ -29,6 +29,8 @@ name: Evals
 #   FLEET_ADMIN_TOKEN         secret: a token with admin rights on the fleet repository only, for
 #                             fleet/reset.sh (force-pushes main back to baseline). Never this repo.
 # Without them the scheduled run skips the CVE suite with a warning; choosing "cve" fails instead.
+# Full runs on main also summarise the promptfoo results into evals.json (counts and scores only,
+# never prompts or outputs) and publish it to the orphan eval-results branch.
 
 on:
   schedule:
@@ -147,9 +149,16 @@ jobs:
           FLEET_GITHUB_TOKEN: ${{ env.RUN_CVE == '1' && secrets.FLEET_GITHUB_TOKEN || '' }}
         run: scripts/local/apply-k8s.sh
 
+      - name: Prepare eval JSON directory
+        env:
+          EVAL_JSON_DIR: ${{ runner.temp }}/eval-json
+        run: mkdir -p "$EVAL_JSON_DIR"
+
       # Remove the committed results first, so a run that fails early can't be judged on them.
       - name: Run the invoice evals
         if: env.SUITES == 'all' || env.SUITES == 'invoice'
+        env:
+          EVAL_RESULTS_JSON: ${{ runner.temp }}/eval-json/invoice.json
         run: |
           rm -f agents/general/invoice-exception-resolver/evals/RESULTS.md
           scripts/local/invoice-evals.sh
@@ -158,6 +167,7 @@ jobs:
         if: (env.SUITES == 'all' || env.SUITES == 'research') && !cancelled()
         env:
           EVAL_SCENARIOS: ""
+          EVAL_RESULTS_JSON: ${{ runner.temp }}/eval-json/research.json
         run: |
           rm -f agents/general/research-summarize/evals/RESULTS.md
           scripts/local/research-evals.sh
@@ -170,6 +180,7 @@ jobs:
         env:
           EVAL_SCENARIOS: ""
           GH_TOKEN: ${{ secrets.FLEET_ADMIN_TOKEN }}
+          EVAL_RESULTS_JSON: ${{ runner.temp }}/eval-json/cve.json
         run: |
           gh auth setup-git
           rm -f agents/technology/cve-remediator/evals/RESULTS.md
@@ -192,6 +203,43 @@ jobs:
             agents/technology/cve-remediator/evals/RESULTS.md
           if-no-files-found: warn
 
+      - name: Summarise evals
+        if: always() && !inputs.limit && !inputs.scenarios
+        env:
+          EVAL_JSON_DIR: ${{ runner.temp }}/eval-json
+          EVAL_OUT_DIR: ${{ runner.temp }}/evals
+        run: |
+          inputs=()
+          for suite in invoice research cve; do
+            file="${EVAL_JSON_DIR}/${suite}.json"
+            [[ -f "$file" ]] && inputs+=("$file")
+          done
+          if (( ${#inputs[@]} == 0 )); then
+            echo "No eval result JSON files found; skipping evals.json."
+            exit 0
+          fi
+          prev="${EVAL_OUT_DIR}/previous.json"
+          mkdir -p "$EVAL_OUT_DIR"
+          rc=0
+          git ls-remote --exit-code --heads origin eval-results >/dev/null 2>&1 || rc=$?
+          if (( rc == 0 )); then
+            git fetch --depth=1 origin eval-results
+            git show FETCH_HEAD:evals.json > "$prev"
+          elif (( rc == 2 )); then
+            echo "No eval-results branch yet; starting fresh."
+          else
+            echo "::error::Failed to check origin eval-results branch (exit ${rc})"
+            exit "$rc"
+          fi
+          node scripts/eval-results.mjs "${inputs[@]}" --previous "$prev" --out "${EVAL_OUT_DIR}/evals.json"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && !inputs.limit && !inputs.scenarios
+        with:
+          name: eval-summary
+          path: ${{ runner.temp }}/evals/evals.json
+          if-no-files-found: ignore
+
       # A missed target (a ❌ in a results file's measures) fails the run, so it shows on the
       # Actions page and GitHub emails the repository's watchers.
       - name: Check targets
@@ -213,3 +261,48 @@ jobs:
           [[ "$RUN_CVE" == 1 ]] && check agents/technology/cve-remediator/evals/RESULTS.md "Targets" "By scenario"
           (( failed == 0 )) && echo "All targets met."
           exit "$failed"
+
+  publish-evals:
+    name: Publish evals
+    needs: agent-evals
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Download eval summary
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: eval-summary
+          path: ${{ runner.temp }}/eval-summary
+
+      - name: Publish evals.json to eval-results
+        env:
+          EVALS_FILE: ${{ runner.temp }}/eval-summary/evals.json
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: ""
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: ""
+        run: |
+          if [[ ! -f "$EVALS_FILE" ]]; then
+            echo "No eval-summary artifact found; nothing to publish."
+            exit 0
+          fi
+          blob="$(git hash-object -w "$EVALS_FILE")"
+          tree="$(printf '100644 blob %s\tevals.json\n' "$blob" | git mktree)"
+          parent_args=()
+          rc=0
+          git ls-remote --exit-code --heads origin eval-results >/dev/null 2>&1 || rc=$?
+          if (( rc == 0 )); then
+            git fetch --depth=1 origin eval-results
+            parent_args=(-p FETCH_HEAD)
+          elif (( rc != 2 )); then
+            echo "::error::Failed to check origin eval-results branch (exit ${rc})"
+            exit "$rc"
+          fi
+          commit="$(git commit-tree "$tree" "${parent_args[@]}" -m "Update evals.json")"
+          git push origin "${commit}:refs/heads/eval-results"

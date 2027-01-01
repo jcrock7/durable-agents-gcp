@@ -19,6 +19,7 @@
 #   EVAL_SCENARIOS=price_overcharge,wrong_po  only these scenarios  (partial: not recorded)
 #   EVAL_PER_SCENARIO=2                        the first 2 of each   (partial: not recorded)
 #   EVAL_LIMIT=10                              only the first 10     (partial: not recorded)
+#   EVAL_RESULTS_JSON=/path/to/invoice.json    also copy the promptfoo results file here
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/k8s.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/images.sh"
@@ -94,6 +95,11 @@ started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_SHARING=1 \
   EVAL_SET="$EVAL_SET" EVAL_RUN="$(date -u +%m%d%H%M)" TEMPORAL_ADDRESS=localhost:7233 \
   npx -y "promptfoo@${PROMPTFOO_VERSION}" eval -c promptfooconfig.yaml -o "$out" --no-progress-bar) || true
+
+if [[ -n "${EVAL_RESULTS_JSON:-}" && -f "$out" ]]; then
+  mkdir -p "$(dirname "$EVAL_RESULTS_JSON")"
+  cp "$out" "$EVAL_RESULTS_JSON"
+fi
 
 EVAL_SET="$EVAL_SET" EVAL_STARTED_AT="$started" EVAL_RECORD_DIR="$record_dir" \
   node "${AGENT}/evals/report.mjs" "$out" "$report" "$models"

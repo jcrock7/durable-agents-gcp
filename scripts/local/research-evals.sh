@@ -12,6 +12,7 @@
 #   EVAL_SET=tuned|heldout|all   which set (default all)
 #   EVAL_CASES=apollo-11,crispr  only these cases
 #   EVAL_LIMIT=5                 only the first 5 cases
+#   EVAL_RESULTS_JSON=/path/to/research.json  also copy the promptfoo results file here
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/k8s.sh"
 
@@ -35,5 +36,10 @@ out="$(mktemp -d)/results.json"
   PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_SHARING=1 \
   EVAL_RUN="$(date -u +%m%d%H%M)" TEMPORAL_ADDRESS=localhost:7233 \
   npx -y "promptfoo@${PROMPTFOO_VERSION}" eval -c promptfooconfig.yaml -o "$out" --no-progress-bar) || true
+
+if [[ -n "${EVAL_RESULTS_JSON:-}" && -f "$out" ]]; then
+  mkdir -p "$(dirname "$EVAL_RESULTS_JSON")"
+  cp "$out" "$EVAL_RESULTS_JSON"
+fi
 
 node "${AGENT}/evals/report.mjs" "$out" "${AGENT}/evals/RESULTS.md" "$models"
